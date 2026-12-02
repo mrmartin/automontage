@@ -78,16 +78,58 @@ def voiced_runs(a: Analysis) -> list[tuple[int, int]]:
 
 
 def split_syllables(a: Analysis, r0: int, r1: int) -> list[tuple[int, int]]:
-    """Cut a voiced run at loudness valleys."""
+    """Cut a voiced run at loudness valleys.
+
+    A sonorant consonant between two vowels (e-le-ven) barely dips in the full
+    voice band but darkens the spectrum: the vowel band drops by much more.
+    Such a valley counts too; one where both bands fall alike is just a
+    sound getting softer and stays under the full-band rule.
+    """
     p = a.profile
-    L = a.loud_smooth[r0:r1]
     min_len = max(2, int(round(p.min_note_s / a.hop_s)))
-    if r1 - r0 < 2 * min_len:
+    n = r1 - r0
+    if n < 2 * min_len:
         return [(r0, r1)]
-    valleys, _ = find_peaks(-L, prominence=p.dip_db, distance=min_len)
-    cuts = [v for v in valleys if v >= min_len and (r1 - r0) - v >= min_len]
-    bounds = [0, *cuts, r1 - r0]
+    full = -a.loud_smooth[r0:r1]
+    fv, fprops = find_peaks(full, prominence=0.0)
+    fprom = fprops["prominences"]
+    cuts = [int(v) for v, pr in zip(fv, fprom) if pr >= p.dip_db]
+    if a.loud_vowel is not None:
+        vv, vprops = find_peaks(-a.loud_vowel[r0:r1], prominence=p.dip_db, distance=min_len)
+        for v, pr in zip(vv, vprops["prominences"]):
+            near = np.abs(fv - v) <= min_len // 2
+            full_drop = float(fprom[near].max()) if near.any() else 0.0
+            if pr - full_drop >= p.dip_db:
+                cuts.append(int(v))
+    merged: list[int] = []
+    for v in sorted(c for c in cuts if min_len <= c <= n - min_len):
+        if merged and v - merged[-1] < min_len:
+            continue    # the same valley seen twice
+        merged.append(v)
+    bands = [a.loud_smooth[r0:r1]] + ([a.loud_vowel[r0:r1]] if a.loud_vowel is not None else [])
+    bounds = _drop_slopes(bands, [0, *merged, n])
     return [(r0 + b0, r0 + b1) for b0, b1 in zip(bounds[:-1], bounds[1:])]
+
+
+def _drop_slopes(bands: list[np.ndarray], bounds: list[int]) -> list[int]:
+    """A stretch whose loudness peaks at the same edge in every band has no vowel
+    of its own: it is the slope of its neighbour (cuts found in different bands)."""
+    changed = True
+    while changed and len(bounds) > 2:
+        changed = False
+        for k in range(len(bounds) - 1):
+            b0, b1 = bounds[k], bounds[k + 1]
+            edge = max(2, (b1 - b0) // 6)
+            peaks = [b0 + int(np.argmax(L[b0:b1])) for L in bands]
+            if all(j - b0 < edge for j in peaks) and k > 0:
+                del bounds[k]          # falling away from the cut before: join the left
+            elif all(b1 - 1 - j < edge for j in peaks) and k + 1 < len(bounds) - 1:
+                del bounds[k + 1]      # rising into the cut after: join the right
+            else:
+                continue
+            changed = True
+            break
+    return bounds
 
 
 def fit_pieces(t: np.ndarray, s: np.ndarray, min_len: int, sigma: float = 0.3,
@@ -248,8 +290,71 @@ def _audible_glide(delta_st: float, dur_s: float, min_st: float) -> bool:
     return abs(delta_st) >= max(min_st, 2.0 * 0.16 / max(dur_s, 1e-3))
 
 
+def _nucleus(a: Analysis, i0: int, i1: int) -> tuple[int, int]:
+    """The loud core of a syllable, where its pitch is heard (Mertens' Prosogram).
+
+    The pitch of a fading tail or of the onset before the vowel is at full
+    strength is barely perceived; it should not become a note of its own.
+    """
+    left_db, right_db = a.profile.nucleus_db
+    L = a.loud_smooth[i0:i1]
+    k = int(np.argmax(L))
+    lo, hi = k, k + 1
+    while lo > 0 and L[lo - 1] >= L[k] - left_db:
+        lo -= 1
+    while hi < len(L) and L[hi] >= L[k] - right_db:
+        hi += 1
+    # an edge that lasts long enough to be a note of its own (a held, fading
+    # note at the end of a melisma) is heard as such
+    long_edge = int(round(0.12 / a.hop_s))
+    if lo >= long_edge:
+        lo = 0
+    if len(L) - hi >= long_edge:
+        hi = len(L)
+    return i0 + lo, i0 + hi
+
+
 def syllable_events(a: Analysis, i0: int, i1: int, group: int) -> list[Event]:
-    """Describe one syllable as one or more notes."""
+    """Describe one syllable as one or more notes, timed over the whole syllable."""
+    if a.profile.nucleus_db is None:
+        return _contour_events(a, i0, i1, group)
+    n0, n1 = _nucleus(a, i0, i1)
+    if (n1 - n0) * a.hop_s < a.profile.min_note_s:
+        n0, n1 = i0, i1
+    events = _absorb_crumbs(_contour_events(a, n0, n1, group), 1.4 * a.profile.min_note_s)
+    if events:
+        t0, t1 = float(a.times[i0]), float(a.times[i0] + (i1 - i0) * a.hop_s)
+        for e in events:
+            if e.onset <= events[0].onset + 1e-9:
+                e.onset = t0
+        events[-1].offset = max(events[-1].offset, t1)
+    return events
+
+
+def _absorb_crumbs(events: list[Event], min_heard: float) -> list[Event]:
+    """A pitch held too briefly inside a syllable to be heard as a tone of its
+    own belongs to its neighbour (the one nearer in pitch)."""
+    events = list(events)
+    while len(events) > 1:
+        cands = [k for k, e in enumerate(events) if not e.grace and e.dur < min_heard]
+        if not cands:
+            break
+        k = min(cands, key=lambda q: events[q].dur)
+        e = events[k]
+        nbrs = [q for q in (k - 1, k + 1) if 0 <= q < len(events) and not events[q].grace]
+        if not nbrs:
+            break
+        q = min(nbrs, key=lambda q: abs(events[q].pitch - e.pitch))
+        keep = events[q]
+        keep.onset, keep.offset = min(keep.onset, e.onset), max(keep.offset, e.offset)
+        if q < k:
+            keep.gliss = e.gliss
+        del events[k]
+    return events
+
+
+def _contour_events(a: Analysis, i0: int, i1: int, group: int) -> list[Event]:
+    """Describe the pitch contour of frames i0..i1 as one or more notes."""
     p = a.profile
     hop = a.hop_s
     t = a.times[i0:i1]
@@ -390,8 +495,47 @@ def segment(a: Analysis) -> list[Event]:
     if perc and pitched_time > 0 and perc_time < 0.5 * pitched_time:
         perc = [e for e in perc if all(e.onset < t0 - 0.25 or e.onset > t1 + 0.25 for t0, t1 in taken)]
     events.extend(perc)
+    if a.profile.nucleus_db is not None:
+        events.extend(toneless_syllables(a, events, group + len(perc)))
     events.sort(key=lambda e: (e.onset, not e.grace))
     return events
+
+
+def toneless_syllables(a: Analysis, events: list[Event], group0: int) -> list[Event]:
+    """Syllables inside an utterance whose voice is too rough or creaky to give a
+    pitch (a creaky "o'clock" at the end of a statement).  They still take their
+    place in the rhythm, written without a definite pitch.
+    """
+    p = a.profile
+    pitched = [e for e in events if e.pitch is not None]
+    if len(pitched) < 2:
+        return []
+    hop = a.hop_s
+    L = a.loud_smooth
+    peak_loud = float(np.percentile(a.loud, 99.5))
+    min_len = max(2, int(round(p.min_note_s / hop)))
+    peaks, props = find_peaks(L, prominence=p.dip_db, height=max(a.gate_db + 10.0, peak_loud - 20.0),
+                              distance=min_len)
+    first, last = min(e.onset for e in pitched), max(e.offset for e in pitched)
+    out: list[Event] = []
+    for k, lb, rb in zip(peaks, props["left_bases"], props["right_bases"]):
+        t = float(a.times[k])
+        if not first - 0.3 <= t <= last + 0.5:
+            continue        # outside the utterance
+        if any(e.onset - 0.03 <= t <= e.offset + 0.03 for e in events):
+            continue
+        # a vowel lasts; a burst or a click does not
+        n0, n1 = _nucleus(a, int(lb), int(rb) + 1)
+        if (n1 - n0) * hop < p.min_note_s:
+            continue
+        # the syllable reaches from valley to valley, but never into a neighbour
+        t0 = max([float(a.times[lb])] + [e.offset for e in events if e.offset <= t])
+        t1 = min([float(a.times[rb])] + [e.onset for e in events if e.onset >= t])
+        if t1 - t0 < p.min_note_s:
+            continue
+        out.append(Event(onset=t0, offset=t1, pitch=None, loud=float(L[k]), group=group0 + len(out),
+                         centroid=float(np.median(a.centroid[n0:n1]))))
+    return out
 
 
 def _tidy(events: list[Event], a: Analysis) -> list[Event]:

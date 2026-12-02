@@ -20,6 +20,8 @@ class PitchTrack:
     f0: np.ndarray           # Hz, NaN where unvoiced
     voiced_prob: np.ndarray  # 0..1, probability mass of periodic candidates
     hop_s: float
+    diff: np.ndarray | None = None   # 1 - NCC per frame and lag (for voicing hysteresis)
+    sr: int = 0
 
 
 def _frames(y: np.ndarray, frame: int, hop: int) -> np.ndarray:
@@ -58,6 +60,7 @@ def pyin(
     switch_prob: float = 0.01,
     max_jump_st_per_s: float = 300.0,
     unvoiced_weight: float = 0.25,
+    beta_b: float = 8.0,
 ) -> PitchTrack:
     tau_min = max(2, int(np.floor(sr / fmax)))
     tau_max = min(int(np.ceil(sr / fmin)), frame // 2)
@@ -70,7 +73,7 @@ def pyin(
     mid = seg[:, 1:-1]
     is_trough = (mid < seg[:, :-2]) & (mid <= seg[:, 2:])
     thresholds = np.linspace(0.01, 1.0, 100)
-    prior = np.diff(beta_dist.cdf(np.linspace(0.0, 1.0, 101), 2.0, 8.0))
+    prior = np.diff(beta_dist.cdf(np.linspace(0.0, 1.0, 101), 2.0, beta_b))
 
     n_bins = int(np.ceil(12 * np.log2(fmax / fmin) * bins_per_semitone)) + 1
     obs = np.zeros((n, n_bins))
@@ -162,4 +165,178 @@ def pyin(
             b, state = code // 2, code % 2
 
     times = np.arange(n) * hop_s
-    return PitchTrack(times=times, f0=f0, voiced_prob=voiced_prob, hop_s=hop_s)
+    return PitchTrack(times=times, f0=f0, voiced_prob=voiced_prob, hop_s=hop_s, diff=d, sr=sr)
+
+
+def _trough_near(d_row: np.ndarray, f: float, sr: int, half_st: float) -> tuple[float, float]:
+    """Deepest point of one frame's difference function within half_st of f; (value, Hz)."""
+    tau_max = len(d_row) - 1
+    lo = max(2, int(np.floor(sr / (f * 2 ** (half_st / 12)))))
+    hi = min(tau_max - 1, int(np.ceil(sr / (f * 2 ** (-half_st / 12)))))
+    if hi <= lo:
+        return 2.0, f
+    k = lo + int(np.argmin(d_row[lo : hi + 1]))
+    a, b, c = d_row[k - 1], d_row[k], d_row[k + 1]
+    if a < b or c < b:
+        return 2.0, f      # still falling at the window's edge: no trough here
+    den = a - 2 * b + c
+    shift = float(np.clip(0.5 * (a - c) / den, -1, 1)) if den > 1e-12 else 0.0
+    return float(b), sr / (k + shift)
+
+
+def _strong_frames(tr: PitchTrack, tau_min: int, seed_d: float, min_run: int) -> np.ndarray:
+    """f0 of frames whose period is unmistakable on their own (NaN elsewhere).
+
+    The tracker's switching penalty drops such frames when their neighbours are
+    rough.
+    """
+    d = tr.diff
+    n = d.shape[0]
+    f = np.full(n, np.nan)
+    for t in range(n):
+        row = d[t, tau_min:]
+        inner = row[1:-1]
+        trough = (inner <= row[:-2]) & (inner <= row[2:])
+        if not trough.any():
+            continue
+        k = 1 + int(np.argmin(np.where(trough, inner, np.inf)))
+        if row[k] >= seed_d:
+            continue
+        # a nearly as good trough at a half or third of the period is the true one
+        tau = k + tau_min
+        for div in (3, 2):
+            j = int(round(tau / div)) - tau_min
+            if j < 1:
+                continue
+            j = j - 1 + int(np.argmin(row[j - 1 : j + 2]))
+            if row[j] <= row[k] + 0.05:
+                tau = j + tau_min
+                break
+        f[t] = tr.sr / tau
+    # a run of agreeing frames (min_run of them) is evidence enough
+    st = 12 * np.log2(np.where(np.isnan(f), 1.0, f))
+    link = ~np.isnan(f[1:]) & ~np.isnan(f[:-1]) & (np.abs(np.diff(st)) < 1.0)
+    keep = np.zeros(n, dtype=bool)
+    t = 0
+    while t < n - 1:
+        if not link[t]:
+            t += 1
+            continue
+        u = t
+        while u < n - 1 and link[u]:
+            u += 1
+        if u - t + 1 >= min_run:
+            keep[t : u + 1] = True
+        t = u + 1
+    f[~keep] = np.nan
+    return f
+
+
+def hold_voicing(tr: PitchTrack, allowed: np.ndarray, nucleus: np.ndarray, max_d: float, seed_d: float,
+                 fmin: float, fmax: float, half_st: float = 1.0, max_miss_s: float = 0.015) -> np.ndarray:
+    """Voicing with hysteresis: a confidently voiced run continues into neighbouring
+    frames as long as the period it had stays present (1 - NCC below max_d).
+
+    A rough or creaky voice keeps its period but loses the clean correlation the
+    tracker needs to start a run; the vowel is still heard as one pitched sound.
+    Single rough frames are tolerated for up to max_miss_s, shorter than any
+    consonant.  Besides the tracker's own runs, a run may start where the period
+    is unmistakable for a few frames at the loudness peak of a syllable (nucleus);
+    noise does neither, so it is never continued.
+    """
+    if tr.diff is None:
+        return tr.f0.copy()
+    max_miss = max(1, int(round(max_miss_s / tr.hop_s)))
+    f0 = _extend(tr, tr.f0.copy(), allowed, max_d, half_st, max_miss)
+    min_run = max(2, int(round(0.015 / tr.hop_s)))
+    strong = _strong_frames(tr, max(2, int(np.floor(tr.sr / fmax))), seed_d, min_run)
+    strong[~(allowed & nucleus) | ~np.isnan(f0) | (strong < fmin)] = np.nan
+    for r0, r1 in _nan_runs(~np.isnan(strong)):
+        # a seed running into the tracked voice at another pitch is a formant
+        # ringing at the vowel onset or a stray octave, not a second voice
+        clash = False
+        for t, inner in ((r0 - 1, r0), (r1, r1 - 1)):
+            if 0 <= t < len(f0) and not np.isnan(f0[t]):
+                clash |= abs(12 * np.log2(f0[t] / strong[inner])) > 1.0
+        if not clash:
+            f0[r0:r1] = strong[r0:r1]
+    return _extend(tr, f0, allowed, max_d, half_st, max_miss)
+
+
+def _nan_runs(mask: np.ndarray) -> list[tuple[int, int]]:
+    d = np.diff(np.concatenate([[0], mask.astype(np.int8), [0]]))
+    return list(zip(np.flatnonzero(d == 1), np.flatnonzero(d == -1)))
+
+
+def _extend(tr: PitchTrack, f0: np.ndarray, allowed: np.ndarray, max_d: float,
+            half_st: float, max_miss: int) -> np.ndarray:
+    """Continue every voiced run forwards and backwards along its own period."""
+    n = len(f0)
+    for step in (1, -1):
+        order = range(1, n) if step == 1 else range(n - 2, -1, -1)
+        ref = np.nan        # last confidently held pitch
+        pending: list[int] = []
+        for t in order:
+            if not np.isnan(f0[t]):
+                ref, pending = f0[t], []
+                continue
+            if np.isnan(ref) or not allowed[t]:
+                f0[pending] = np.nan
+                ref, pending = np.nan, []
+                continue
+            val, f = _trough_near(tr.diff[t], ref, tr.sr, half_st)
+            f0[t] = f
+            if val < max_d:
+                ref, pending = f, []
+            else:
+                pending.append(t)
+                if len(pending) > max_miss:
+                    f0[pending] = np.nan
+                    ref, pending = np.nan, []
+        f0[pending] = np.nan
+    return f0
+
+
+def octave_consistency(tr: PitchTrack, f0: np.ndarray, max_dev_st: float = 9.0,
+                       margin: float = 0.05) -> np.ndarray:
+    """Move a voiced stretch an octave towards the rest of the sound when the
+    period there fits nearly as well.
+
+    Every periodic frame also correlates at twice its period, and a rough voice
+    often correlates at half of it; which one wins can flip from stretch to
+    stretch.  One speaker stays within about an octave, so a stretch lying
+    farther than max_dev_st from the median of everything else is taken as
+    the same voice heard in the wrong octave when the evidence allows.
+    """
+    if tr.diff is None:
+        return f0
+    f0 = f0.copy()
+    voiced = ~np.isnan(f0)
+    runs = _nan_runs(voiced)
+    if len(runs) < 2:
+        return f0
+    st = 12 * np.log2(np.where(voiced, f0, 1.0) / 440.0)
+    for r0, r1 in runs:
+        others = voiced.copy()
+        others[r0:r1] = False
+        if others.sum() < r1 - r0:
+            continue    # the rest is no firmer a reference than this stretch
+        ref = float(np.median(st[others]))
+        dev = float(np.median(st[r0:r1])) - ref
+        if abs(dev) <= max_dev_st:
+            continue
+        factor = 0.5 if dev > 0 else 2.0
+        cur, alt, new = [], [], []
+        for t in range(r0, r1):
+            cur.append(_trough_near(tr.diff[t], f0[t], tr.sr, 0.5)[0])
+            v, f = _trough_near(tr.diff[t], f0[t] * factor, tr.sr, 1.0)
+            alt.append(v)
+            new.append(f)
+        # every period also fits at its double, so going down needs the lower
+        # octave to fit as well within measuring error (a clean voice has near-zero
+        # troughs, so a small absolute gap there is decisive); going up, nearly as well
+        c, v = float(np.mean(cur)), float(np.mean(alt))
+        if (v <= c + margin) if factor == 2.0 else (v <= 1.05 * c + 0.005):
+            f0[r0:r1] = new
+            st[r0:r1] = 12 * np.log2(np.asarray(new) / 440.0)
+    return f0
