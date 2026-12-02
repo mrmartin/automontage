@@ -59,7 +59,9 @@ def transcribe(y: np.ndarray, sr: int, opts: Options | None = None) -> Transcrip
             np.array([e.pitch for e in steady]),
             np.array([e.dur / (1.0 + 4.0 * e.stability) for e in steady]),
         )
-        if conc > 0.55 and len(steady) >= 4:
+        # only a source that holds its pitches (an instrument, a singer) has a tuning to follow
+        held = float(np.median([e.stability for e in steady]))
+        if conc > 0.7 and len(steady) >= 5 and held < 0.25:
             shift = off
 
     r = quantise(events, bpm=opts.bpm, meter=opts.meter, fast=a.profile.name == "high")

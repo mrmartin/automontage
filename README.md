@@ -9,13 +9,22 @@ command-line tool that does this for an audio file: it separates the tone, the c
 a sound from whatever it says, and engraves them.
 
 ```
-$ napevky examples/kennedy.wav -f svg,pdf,mid
-kennedy.wav: 13 notes, Allegretto (quarter = 121), senza misura, bass clef, voice register
+$ napevky examples/kennedy.wav --title "“Ask not what your country can do for you”"
+kennedy.wav: 12 notes, Allegretto (quarter = 111), senza misura, bass clef, voice register -> examples/kennedy.svg
 ```
 
 ![Ask not what your country can do for you](examples/kennedy.svg)
 
-More examples, each made from the open-licensed recording next to it, are in [`examples/`](examples/).
+A hymn tune on a trumpet has a pulse, so it gets bars, and its own tuning is noted underneath:
+
+![Jesu, geh voran](examples/hymn.svg)
+
+A robin, three octaves up:
+
+![Robin](examples/robin.svg)
+
+More in [`examples/`](examples/), each made from the open-licensed recording beside it
+(a question, a reader, a trumpet lick, a rooster).
 
 ## Install
 
@@ -136,7 +145,7 @@ The tests synthesise melodies with known notes, rhythms and metres and check tha
 check that every score the program writes is valid, complete in every bar, and engraves.
 
 The program was developed against 48 open-licensed recordings of speech in several languages and moods,
-birds, animals, instruments and noises; the ones that may be redistributed are in `examples/` with their
+birds, animals, instruments and noises; a few whose licences plainly allow redistribution are in `examples/` with their
 attributions.
 
 ## Recordings

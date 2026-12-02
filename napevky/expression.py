@@ -150,6 +150,7 @@ def describe(r: Rhythm, profile_name: str) -> dict:
         stats["slope"] = float(np.polyfit(t, p, 1, w=w)[0]) if len(p) > 2 and np.ptp(t) > 0 else 0.0
         stats["gliss_share"] = float(np.mean([q.ev.gliss for q in pitched]))
         k = max(1, len(p) // 3)
+        stats["final_rise"] = float(p[-1] - np.median(p))   # a question ends above where the phrase lives
         stats["final_move"] = float(np.mean(p[-k:]) - np.mean(p[:-k])) if len(p) > k else 0.0
     loud = np.array([q.ev.loud for q in notes])
     stats["loud_spread"] = float(np.std(loud))
@@ -191,6 +192,6 @@ def character_word(stats: dict, profile_name: str) -> str:
         return "espressivo"
     if rng < 3.5:
         return "monotono"
-    if stats.get("final_move", 0) > 2.5:
+    if stats.get("final_move", 0) > 2.5 and stats.get("final_rise", 0) > 3.0:
         return "interrogativo"
     return ""

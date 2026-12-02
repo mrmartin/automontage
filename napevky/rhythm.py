@@ -299,6 +299,9 @@ def quantise(events: list[Event], *, bpm: float | None = None, meter: str = "aut
                 main[lead].offset = max(main[lead].offset, main[i].offset)
         graces = graces + pending_graces.get(id(main[lead]), [])
         graces = [g for g in graces if g.pitch is not None] if main[lead].pitch is not None else []
+        # an ornament on the pitch of its own main note says nothing
+        if main[lead].pitch is not None:
+            graces = [g for g in graces if round(g.pitch) != round(main[lead].pitch)]
         kept.append((p, main[lead], graces[-3:], float(origins[lead])))
 
     # --- beat subdivisions from the onsets -----------------------------------
