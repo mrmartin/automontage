@@ -478,25 +478,50 @@ def unpitched_events(a: Analysis, taken: list[tuple[float, float]], group0: int)
 
 
 def segment(a: Analysis) -> list[Event]:
+    from .gestures import pulse_trains
+
+    high = a.profile.name == "high"
     events: list[Event] = []
     group = 0
     for r0, r1 in voiced_runs(a):
+        run_group = group
         for s0, s1 in split_syllables(a, r0, r1):
             evs = syllable_events(a, s0, s1, group)
+            if high:
+                # a bird's element is one unbroken trace: its loudness ripples are
+                # not articulations, so the whole trace is one slurred gesture
+                for e in evs:
+                    e.group = run_group
             events.extend(evs)
             group += 1
     events = _tidy(events, a)
-    pitched_time = sum(e.dur for e in events)
-    taken = [(e.onset, e.offset) for e in events]
+    if high:
+        events = _merge_flutter(events, a)
+    events = _drop_tails(events, a)
+    events = _slides(events, a)
+    events = _rough_calls(events, a)
+    pitched = [e for e in events if e.pitch is not None]
+    rough = [e for e in events if e.pitch is None]
+    pitched_time = sum(e.dur for e in pitched)
+    # a rough call owns its own attack, not every attack that follows inside its span
+    taken = [(e.onset, e.offset) for e in pitched] + [(e.onset, e.onset + 0.03) for e in rough]
+    group = max([e.group for e in events], default=-1) + 1
     perc = unpitched_events(a, taken, group)
+    for r in rough:
+        later = [p.onset for p in perc if r.onset + 0.03 < p.onset < r.offset]
+        if later:
+            r.offset = min(later)
     perc_time = sum(e.dur for e in perc)
     # consonant bursts in speech are not percussion: keep unpitched events only
     # when they are isolated from the voice or dominate the recording
     if perc and pitched_time > 0 and perc_time < 0.5 * pitched_time:
-        perc = [e for e in perc if all(e.onset < t0 - 0.25 or e.onset > t1 + 0.25 for t0, t1 in taken)]
+        ptaken = [(e.onset, e.offset) for e in pitched]
+        perc = [e for e in perc if all(e.onset < t0 - 0.25 or e.onset > t1 + 0.25 for t0, t1 in ptaken)]
     events.extend(perc)
     if a.profile.nucleus_db is not None:
         events.extend(toneless_syllables(a, events, group + len(perc)))
+    events.sort(key=lambda e: (e.onset, not e.grace))
+    events = pulse_trains(a, events)
     events.sort(key=lambda e: (e.onset, not e.grace))
     return events
 
@@ -535,6 +560,243 @@ def toneless_syllables(a: Analysis, events: list[Event], group0: int) -> list[Ev
             continue
         out.append(Event(onset=t0, offset=t1, pitch=None, loud=float(L[k]), group=group0 + len(out),
                          centroid=float(np.median(a.centroid[n0:n1]))))
+    return out
+
+
+def _frames(a: Analysis, t0: float, t1: float) -> tuple[int, int]:
+    n = len(a.times)
+    i0 = int(np.clip(round(t0 / a.hop_s), 0, n - 1))
+    i1 = int(np.clip(round(t1 / a.hop_s), i0 + 1, n))
+    return i0, i1
+
+
+def _line(a: Analysis, e: Event, core: float = 1.0) -> tuple[float, float] | None:
+    """Least-squares line through the pitch inside an event: (slope st/s, rms
+    residual st), or None if too few frames.
+
+    ``core`` < 1 measures only the middle of the event, away from the
+    transitions into its neighbours.
+    """
+    trim = 0.5 * (1.0 - core) * e.dur
+    i0, i1 = _frames(a, e.onset + trim, e.offset - trim)
+    s = a.pitch[i0:i1]
+    ok = ~np.isnan(s)
+    if ok.sum() < 4:
+        return None
+    t = a.times[i0:i1][ok]
+    if t[-1] - t[0] <= 0:
+        return None
+    x = t - t[0]
+    y = s[ok]
+    if len(y) >= 5:
+        y = medfilt(y, 5)   # frame jitter is not structure
+    b, c = np.polyfit(x, y, 1)
+    return float(b), float(np.sqrt(np.mean((y - (c + b * x)) ** 2)))
+
+
+def _slope(a: Analysis, e: Event, core: float = 1.0) -> float | None:
+    ln = _line(a, e, core)
+    return None if ln is None else ln[0]
+
+
+def _contiguous(e: Event, f: Event, a: Analysis) -> bool:
+    return f.onset - e.offset <= max(2.5 * a.hop_s, 0.006)
+
+
+def _drop_tails(events: list[Event], a: Analysis) -> list[Event]:
+    """A faint short fragment just after a much louder sound at the same pitch
+    is its decay or echo (and forward-masked besides), not a new note."""
+    out: list[Event] = []
+    for e in events:
+        if e.pitch is not None and not e.grace and e.dur < 0.12:
+            src = [x for x in out if x.pitch is not None and 0.0 <= e.onset - x.offset <= 0.25
+                   and abs(x.pitch - e.pitch) <= 2.0 and x.loud - e.loud >= 20.0]
+            if src:
+                # ... unless it is the start of a new sound swelling up out of the decay
+                x = max(src, key=lambda q: q.offset)
+                j0, _ = _frames(a, x.offset, x.offset + a.hop_s)
+                i0, i1 = _frames(a, e.onset, e.offset + 0.05)
+                if float(a.loud_smooth[i0:i1].max()) <= float(a.loud_smooth[j0]) + 3.0:
+                    continue
+        out.append(e)
+    return out
+
+
+def _merge_flutter(events: list[Event], a: Analysis) -> list[Event]:
+    """Semitone wobbles inside one bird note are timbre, not melody.
+
+    Above about 4-5 kHz, and for elements of a few tens of milliseconds, the
+    ear no longer hears small intervals as melodic steps (pitch chroma fades
+    out at the top of the musical range and short-tone pitch discrimination
+    is coarse), so neighbouring notes of one unbroken trace that differ by
+    less than this are written as one note.
+    """
+    def limit(p: float, q: float) -> float:
+        return 1.6 if 440.0 * 2 ** ((max(p, q) - 69) / 12) < 4000 else 2.1
+
+    # a flick of less than that before a note is not an ornament either
+    events = [e for i, e in enumerate(events)
+              if not (e.grace and i + 1 < len(events) and events[i + 1].pitch is not None
+                      and e.pitch is not None and events[i + 1].group == e.group
+                      and abs(events[i + 1].pitch - e.pitch) < limit(e.pitch, events[i + 1].pitch))]
+    out: list[Event] = []
+    for e in events:
+        if out and e.pitch is not None and out[-1].pitch is not None and not e.grace and not out[-1].grace \
+                and out[-1].group == e.group and _contiguous(out[-1], e, a):
+            prev = out[-1]
+            if abs(prev.pitch - e.pitch) < limit(prev.pitch, e.pitch) and not prev.gliss:
+                w0, w1 = prev.dur, e.dur
+                prev.pitch = (prev.pitch * w0 + e.pitch * w1) / (w0 + w1)
+                prev.stability = max(prev.stability, e.stability, abs(prev.pitch - e.pitch) / 2)
+                prev.offset = e.offset
+                prev.loud = max(prev.loud, e.loud)
+                prev.gliss = e.gliss
+                continue
+        out.append(e)
+    return out
+
+
+def _slides(events: list[Event], a: Analysis) -> list[Event]:
+    """Notes that only cut a continuous glide into steps become one glissando.
+
+    Inside an unbroken sound (no gap between the notes), a monotone chain of
+    notes whose inner members are themselves moving - not plateaus - is a
+    slide: a meow falling, a siren rising, a howl sinking.  It is written as
+    its first note with a glissando line to its last.  Chains of steady
+    plateaus (a sung scale) are left alone.
+    """
+    n = len(events)
+    out: list[Event] = []
+    relabel: dict[int, int] = {}
+    i = 0
+
+    def usable(e: Event) -> bool:
+        return e.pitch is not None and not e.grace
+
+    while i < n:
+        e = events[i]
+        if not usable(e):
+            out.append(e)
+            i += 1
+            continue
+        # longest monotone, contiguous chain starting here
+        j = i
+        d = 0.0
+        while j + 1 < n and usable(events[j + 1]) and _contiguous(events[j], events[j + 1], a):
+            step = events[j + 1].pitch - events[j].pitch
+            if abs(step) < 0.25 or abs(step) > 12.0:
+                break
+            if d == 0.0:
+                d = float(np.sign(step))
+            elif step * d < 0:
+                break
+            j += 1
+        # inner members must slide along with the chain; cut at the first plateau
+        # (cutting shortens the chain, so its pace is re-measured each time)
+        cut = True
+        while cut and j > i + 1:
+            cut = False
+            rate = abs(events[j].pitch - e.pitch) / max(events[j].onset - e.onset, 1e-3)
+            for m in range(i + 1, j):
+                # moving at the chain's pace, and smoothly: a run of little
+                # steps inside one note is a staircase (a melisma), not a slide
+                ln = _line(a, events[m], core=0.6)
+                travel = 0.0 if ln is None else abs(ln[0]) * 0.6 * events[m].dur
+                if ln is None or ln[0] * d < 0.5 * rate or ln[1] > max(0.3, 0.12 * travel):
+                    j, cut = m, True
+                    break
+        total = abs(events[j].pitch - e.pitch) if j > i else 0.0
+        first_slides = False
+        if j == i + 1:
+            # two notes: the first must itself be travelling towards the second
+            sl = _slope(a, e, core=0.6)
+            span = events[j].onset - e.onset
+            first_slides = sl is not None and sl * d >= 0.7 * total / max(span, 1e-3)
+        if (j - i >= 2 and total >= 2.0) or (j == i + 1 and total >= 1.5 and first_slides):
+            last = events[j]
+            head = e
+            head.offset = last.onset
+            head.gliss = True
+            head.stability = 0.0
+            for m in range(i + 1, j):
+                head.loud = max(head.loud, events[m].loud)
+            if last.group != head.group:
+                relabel[last.group] = head.group
+            out.append(head)
+            i = j
+            continue
+        out.append(e)
+        i += 1
+    if relabel:
+        def root(g: int) -> int:
+            while g in relabel:
+                g = relabel[g]
+            return g
+        for e in out:
+            e.group = root(e.group)
+    return out
+
+
+def _rough_calls(events: list[Event], a: Analysis) -> list[Event]:
+    """Harsh calls whose periodicity is only a glimmer are noise with a colour.
+
+    A caw or a rasp may give the pitch tracker a few periodic frames, enough to
+    produce notes, while most of the call is broadband noise.  When the
+    voiced frames are only a small part of the sounding call around them, the
+    honest notation is one unpitched (x) note for the whole call, placed by its
+    approximate pitch (kept in ``rough_pitch``).
+    """
+    if not events:
+        return events
+    hop = a.hop_s
+    L = a.loud_smooth
+    n = len(L)
+    voiced = ~np.isnan(a.pitch)
+    out: list[Event] = []
+    i = 0
+    while i < len(events):
+        e = events[i]
+        if e.pitch is None:
+            out.append(e)
+            i += 1
+            continue
+        j = i
+        while j + 1 < len(events) and events[j + 1].pitch is not None \
+                and events[j + 1].onset - events[j].offset < 0.05:
+            j += 1
+        cl = events[i : j + 1]
+        c0, c1 = _frames(a, cl[0].onset, cl[-1].offset)
+        peak = float(L[c0:c1].max())
+        floor = max(a.gate_db, peak - 15.0)
+        # the call around the notes: where its loudness holds up, but no further
+        # than a call's length - a ringing or noisy background is not the call
+        reach = int(round((0.1 + 2.0 * (cl[-1].offset - cl[0].onset)) / hop))
+        b0, b1 = c0, c1
+        while b0 > max(0, c0 - reach) and L[b0 - 1] > floor:
+            b0 -= 1
+        while b1 < min(n, c1 + reach) and L[b1] > floor:
+            b1 += 1
+        frac = float(voiced[b0:b1].mean())
+        # a call rises out of and falls back into something quieter; a sound that
+        # never does (ringing bells, a noisy background) is not one call
+        bounded = (b0 == 0 or L[b0 - 1] <= floor) and (b1 >= n or L[b1] <= floor)
+        # even its "voiced" frames are only weakly periodic (a clean note
+        # followed by breath or noise keeps its pitch)
+        vv = voiced[b0:b1]
+        weak = not vv.any() or float(np.mean(a.voiced_prob[b0:b1][vv])) < 0.72
+        if bounded and weak and (b1 - b0) * hop >= 0.10 and frac < 0.3 and not any(x.gliss for x in cl):
+            w = np.array([x.dur for x in cl])
+            rp = float(np.average([x.pitch for x in cl], weights=w))
+            r = Event(onset=float(a.times[b0]), offset=float(a.times[min(b1, n - 1)]), pitch=None,
+                      loud=max(x.loud for x in cl), group=cl[0].group,
+                      centroid=float(np.median(a.centroid[b0:b1])))
+            r.rough_pitch = rp
+            if out and out[-1].offset > r.onset:
+                r.onset = max(r.onset, out[-1].offset)
+            out.append(r)
+        else:
+            out.extend(cl)
+        i = j + 1
     return out
 
 
