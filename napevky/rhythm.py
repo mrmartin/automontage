@@ -15,6 +15,8 @@ from .segment import Event
 UNIT = 24
 DIVS = np.array([1, 2, 4, 8, 3, 6])
 DIV_COST = np.array([0.0, 0.35, 1.0, 2.6, 1.3, 2.6])
+# in compound time the beat's own division is ternary: triplets are cheap, duplets dear
+DIV_COST_COMPOUND = np.array([0.0, 1.3, 2.6, 2.6, 0.35, 1.0])
 BINARY = (1, 2, 4, 8)
 TERNARY = (3, 6)
 
@@ -54,10 +56,78 @@ class Rhythm:
     pickup_beats: int
     err_rel: float                  # rms onset error / beat
     pulse_conf: float
+    # a steadily changing pulse (accel./rit.): the grid lives in warped time, see TempoCurve
+    curve: "TempoCurve | None" = None
 
     @property
     def bpm(self) -> float:
         return 60.0 / self.beat_s
+
+    @property
+    def tempo_change(self) -> str | None:
+        if self.curve is None:
+            return None
+        return "accel." if self.curve.ratio > 1.0 else "rit."
+
+    @property
+    def bpm_end(self) -> float:
+        """Tempo at the last attack (equal to ``bpm`` without a tempo change)."""
+        return self.bpm * (self.curve.ratio if self.curve is not None else 1.0)
+
+    def seconds(self, units: float, origin_s: float | None = None) -> float:
+        """Clock time of a grid position (``origin_s``: the phrase's own unit 0)."""
+        w = (self.origin_s if origin_s is None else origin_s) + units * self.beat_s / UNIT
+        return float(self.curve.unwarp(w)) if self.curve is not None else float(w)
+
+
+@dataclass(frozen=True)
+class TempoCurve:
+    """Clock time t <-> warped time w, in which a steadily changing pulse is steady.
+
+    w advances at the local tempo relative to the opening tempo, so w is
+    measured in seconds of the opening tempo; ``ratio`` is the tempo at the
+    last attack over the tempo at the first.
+    """
+    ts: np.ndarray
+    ws: np.ndarray
+    ratio: float
+
+    def warp(self, t):
+        return np.interp(t, self.ts, self.ws)
+
+    def unwarp(self, w):
+        return np.interp(w, self.ws, self.ts)
+
+
+def tempo_curve(onsets: np.ndarray) -> TempoCurve | None:
+    """A steady accelerando or ritardando, or None.
+
+    Only a near-isochronous series is read this way: the log inter-onset
+    intervals must follow a smooth monotonic curve in time closely (a straight
+    line or a gentle parabola), and the tempo must change by at least a third.
+    Anything rhythmically varied is left to the ordinary grid.
+    """
+    if len(onsets) < 7:
+        return None
+    ioi = np.diff(onsets)
+    if np.any(ioi <= 0.05):
+        return None
+    tm = onsets[:-1] + ioi / 2
+    li = np.log(ioi)
+    deg = 2 if len(ioi) >= 8 else 1
+    coef = np.polyfit(tm, li, deg)
+    resid = li - np.polyval(coef, tm)
+    f0, f1 = np.polyval(coef, tm[0]), np.polyval(coef, tm[-1])
+    change = float(f1 - f0)
+    slope = np.polyval(np.polyder(coef), np.linspace(tm[0], tm[-1], 32))
+    if (np.std(resid) > 0.12 or abs(change) < np.log(1.35) or np.std(resid) > 0.3 * abs(change)
+            or np.any(slope * np.sign(change) < 0)):
+        return None
+    ts = np.linspace(onsets[0] - 30.0, onsets[-1] + 30.0, 6001)
+    rate = np.exp(f0 - np.polyval(coef, np.clip(ts, tm[0], tm[-1])))   # tempo / opening tempo
+    ws = np.concatenate([[0.0], np.cumsum((rate[1:] + rate[:-1]) / 2 * np.diff(ts))])
+    ws += onsets[0] - np.interp(onsets[0], ts, ws)
+    return TempoCurve(ts, ws, float(np.exp(f0 - f1)))
 
 
 def salience(events: list[Event]) -> np.ndarray:
@@ -70,7 +140,8 @@ def salience(events: list[Event]) -> np.ndarray:
     return 0.6 * z(loud) + 0.6 * z(dur)
 
 
-def _evaluate(x: np.ndarray, w: np.ndarray, sal: np.ndarray, T: float, sigma: float, allowed: np.ndarray):
+def _evaluate(x: np.ndarray, w: np.ndarray, sal: np.ndarray, T: float, sigma: float, allowed: np.ndarray,
+              div_cost: np.ndarray = DIV_COST):
     b = np.floor(x + 1e-9).astype(int)
     fr = x - b
     nb = int(b.max()) + 2
@@ -81,7 +152,7 @@ def _evaluate(x: np.ndarray, w: np.ndarray, sal: np.ndarray, T: float, sigma: fl
     np.add.at(beat_cost, b, cost_on)
     occupied = np.zeros(nb, dtype=bool)
     occupied[b] = True
-    beat_cost += np.where(occupied[:, None], DIV_COST[None, :], 0.0)
+    beat_cost += np.where(occupied[:, None], div_cost[None, :], 0.0)
     beat_cost[:, ~allowed] = np.inf
     choice = beat_cost.argmin(axis=1)
     n = DIVS[choice][b]
@@ -90,19 +161,27 @@ def _evaluate(x: np.ndarray, w: np.ndarray, sal: np.ndarray, T: float, sigma: fl
     cost = float(beat_cost[np.arange(nb), choice].sum())
     collisions = len(pos) - len(np.unique(pos))
     on_beat = pos % UNIT == 0
-    cost += 4.0 * collisions - 0.6 * float(np.sum(sal[on_beat]))
+    # salient (long, loud) events off the beat cost; nothing is earned by pushing weak
+    # events off it, which would favour any grid that skips notes
+    cost += 4.0 * collisions + 0.6 * float(np.sum(np.maximum(sal[~on_beat], 0.0)))
     e_s = (x - pos / UNIT) * T
     return cost, pos, float(np.sqrt(np.sum(w * e_s ** 2) / np.sum(w)))
 
 
-def _phrases(main: list[Event], gap_s: float) -> list[tuple[int, int]]:
-    """Index ranges of events not separated by a real silence."""
+def _phrases(on: np.ndarray, off: np.ndarray, gap_s: float, ioi_ref: float) -> list[tuple[int, int]]:
+    """Index ranges of events not separated by a real silence.
+
+    A silence only breaks the phrase when it also stretches the pulse: the
+    onset-to-onset time across it must be clearly longer than usual.  Short
+    struck sounds (knocks, drums) leave long silences between regular attacks
+    and those are rests inside one pulse, not breaths.
+    """
     out, start = [], 0
-    for i in range(1, len(main)):
-        if main[i].onset - main[i - 1].offset >= gap_s:
+    for i in range(1, len(on)):
+        if on[i] - off[i - 1] >= gap_s and on[i] - on[i - 1] >= 1.6 * ioi_ref:
             out.append((start, i))
             start = i
-    out.append((start, len(main)))
+    out.append((start, len(on)))
     return out
 
 
@@ -111,11 +190,17 @@ def quantise(events: list[Event], *, bpm: float | None = None, meter: str = "aut
     main = [e for e in events if not e.grace]
     if not main:
         return Rhythm(0.6, 0.0, [], {}, 0, False, None, 2, 0, 0.0, 0.0)
-    t = np.array([e.onset for e in main])
+    t_real = np.array([e.onset for e in main])
+    # a steady accelerando or ritardando is written as steady values under "accel."/"rit.":
+    # the grid is laid in time measured by the changing pulse itself
+    curve = tempo_curve(t_real) if bpm is None else None
+    W = (lambda x: curve.warp(x)) if curve is not None else (lambda x: np.asarray(x, dtype=float))
+    t = W(t_real)
     sal = salience(main)
     w = np.clip(1.0 + 0.35 * sal, 0.4, 2.0)
-    ioi = np.diff(t)
-    ioi = ioi[(ioi > 0.02) & (ioi < 1.0)]
+    ioi_all = np.diff(t)
+    ioi_all = ioi_all[ioi_all > 0.02]
+    ioi = ioi_all[ioi_all < 1.0]
     m = float(np.median(ioi)) if len(ioi) else 0.4
     # read every inter-onset interval as the quarter, eighth, sixteenth or thirty-second
     # that puts the beat nearest a walking pace; the middle of those readings is the prior
@@ -134,27 +219,41 @@ def quantise(events: list[Event], *, bpm: float | None = None, meter: str = "aut
     tempi = np.array([60.0 / bpm]) if bpm else np.geomspace(0.3, 1.5, 113)
     phase_set = np.array([0, 3, 4, 6, 8, 9, 12, 15, 16, 18, 20, 21]) / UNIT
     # nobody keeps time through a breath: every phrase finds its own footing on the beat
-    spans = _phrases(main, float(np.clip(4.0 * m, 0.3, 0.4)))
+    spans = _phrases(t, W(np.array([e.offset for e in main])), float(np.clip(4.0 * m, 0.3, 0.4)),
+                     float(np.median(ioi_all)) if len(ioi_all) else m)
+    # two readings compete, each with its own prior: simple time around T0, and compound
+    # time whose dotted beat is half as long again (three of the quaver pulse, not two)
+    forced_compound = meter.endswith("/8") and int(meter.split("/")[0]) % 3 == 0
+    hypotheses = []
+    if not forced_compound:
+        hypotheses.append((T0, DIV_COST, False))
+    if forced_compound or (meter in ("auto", "free") and not bpm):
+        hypotheses.append((float(np.clip(1.5 * T0, 0.45, 1.5)), DIV_COST_COMPOUND, True))
     best = None
-    costs = []
-    for T in tempi:
-        total = 0.6 * len(t) * (np.log2(T / T0) / 0.5) ** 2 if not bpm else 0.0
-        parts = []
-        sq = 0.0
-        for a, b in spans:
-            pbest = None
-            for ph in phase_set:
-                x = (t[a:b] - t[a]) / T + ph
-                c, pos, err = _evaluate(x, w[a:b], sal[a:b], T, sigma, allowed)
-                c += (1.3 if round(ph * UNIT) % 3 else 0.3) if ph else 0.0   # entering on a triplet is rare
-                if pbest is None or c < pbest[0]:
-                    pbest = (c, ph, pos, err)
-            total += pbest[0]
-            sq += pbest[3] ** 2 * float(np.sum(w[a:b]))
-            parts.append(pbest)
-        costs.append(total)
-        if best is None or total < best[0]:
-            best = (total, T, parts, float(np.sqrt(sq / np.sum(w))))
+    for T_prior, div_cost, comp_h in hypotheses:
+        for T in tempi:
+            total = 0.6 * len(t) * (np.log2(T / T_prior) / 0.5) ** 2 if not bpm else 0.0
+            if comp_h and not forced_compound:
+                total += 1.0 + 0.1 * len(t)   # simple time is the plainer reading: compound must earn it
+            parts = []
+            sq = 0.0
+            for a, b in spans:
+                pbest = None
+                for ph in phase_set:
+                    x = (t[a:b] - t[a]) / T + ph
+                    c, pos, err = _evaluate(x, w[a:b], sal[a:b], T, sigma, allowed, div_cost)
+                    if ph:
+                        # entering off the beat's own division is rare
+                        u = round(ph * UNIT)
+                        native = (u % 8 == 0) if comp_h else (u % 3 == 0)
+                        c += 0.3 if native else 1.3
+                    if pbest is None or c < pbest[0]:
+                        pbest = (c, ph, pos, err)
+                total += pbest[0]
+                sq += pbest[3] ** 2 * float(np.sum(w[a:b]))
+                parts.append(pbest)
+            if best is None or total < best[0]:
+                best = (total, T, parts, float(np.sqrt(sq / np.sum(w))))
     _, T, parts, err = best
 
     # --- lay the phrases end to end; the silences between them stretch to whole beats
@@ -218,7 +317,7 @@ def quantise(events: list[Event], *, bpm: float | None = None, meter: str = "aut
         onset_div[bidx] = family_div(ps)
 
     def snap_end(time_s: float, org: float) -> int:
-        x = (time_s - org) / T
+        x = (float(W(time_s)) - org) / T
         bidx = int(np.floor(x + 1e-9))
         n = onset_div.get(bidx, 2)
         n = n if n in (4, 8, 3, 6) else 2
@@ -233,7 +332,15 @@ def quantise(events: list[Event], *, bpm: float | None = None, meter: str = "aut
         slot = UNIT // max(n_here, 2)
         end = max(snap_end(e.offset, org), p + slot)
         stacc = False
-        if nxt is not None:
+        if e.pitch is None:
+            # struck, unpitched sounds do not sustain: percussion writes the time to the next
+            # attack (no rests, no staccato) and lets a lone or last stroke fill its beat
+            beat_end = (p // UNIT + 1) * UNIT
+            if nxt is not None and nxt - p <= 2 * UNIT:
+                end = nxt
+            else:
+                end = max(end, beat_end) if nxt is None else min(max(end, beat_end), nxt)
+        elif nxt is not None:
             gap = nxt_t - e.offset
             if gap >= rest_gap and nxt - end >= 6 and end < nxt:
                 pass
@@ -255,11 +362,15 @@ def quantise(events: list[Event], *, bpm: float | None = None, meter: str = "aut
 
     tern = sum(1 for n in divs.values() if n in TERNARY)
     bina = sum(1 for n in divs.values() if n in BINARY and n > 1)
-    compound = tern >= 2 and tern >= bina
+    # compound time only when the ternary division is the norm, not an occasional triplet
+    n_on = len({q.start // UNIT for q in notes})
+    compound = tern >= 2 and tern >= bina and tern >= 0.4 * n_on
 
     # --- metre ----------------------------------------------------------------
     n_beats = total // UNIT
-    simple_share = float(np.mean([(q.start % UNIT) in (0, 12) for q in notes]))
+    # share of attacks on the beat or its main division (half in simple, third in compound time)
+    main_div = (0, 8, 16) if compound else (0, 12)
+    simple_share = float(np.mean([(q.start % UNIT) in main_div for q in notes]))
     err_rel = err / T
     conf = 0.0
     if len(notes) >= 8 and n_beats >= 6:
@@ -279,7 +390,7 @@ def quantise(events: list[Event], *, bpm: float | None = None, meter: str = "aut
         mtr = (bar_beats * 3, 8) if compound else (bar_beats, 4)
     return Rhythm(beat_s=T, origin_s=origin, notes=notes, divs=divs, total=total, compound=compound,
                   meter=mtr, bar_beats=bar_beats, pickup_beats=pickup, err_rel=err_rel,
-                  pulse_conf=conf if meter == "auto" else float(want_meter))
+                  pulse_conf=conf if meter == "auto" else float(want_meter), curve=curve)
 
 
 def sal_of(notes: list[QNote]) -> np.ndarray:

@@ -4,22 +4,21 @@ from __future__ import annotations
 import numpy as np
 
 from .analysis import midi_to_hz
-from .rhythm import UNIT
 
 
 def synthesise(tr, sr: int = 44100) -> np.ndarray:
     r = tr.rhythm
     if not r.notes:
         return np.zeros(sr // 2, dtype=np.float32)
-    unit_s = r.beat_s / UNIT
-    total = int((r.total * unit_s + 0.5) * sr)
+    t_zero = r.seconds(0)
+    total = int((r.seconds(r.total) - t_zero + 0.5) * sr)
     y = np.zeros(total)
     loud = np.array([q.ev.loud for q in r.notes])
     ref = float(np.max(loud))
     rng = np.random.default_rng(0)
     for i, q in enumerate(r.notes):
-        t0 = q.start * unit_s
-        dur = q.dur * unit_s * (0.45 if q.staccato else 0.97)
+        t0 = r.seconds(q.start) - t_zero
+        dur = (r.seconds(q.end) - r.seconds(q.start)) * (0.45 if q.staccato else 0.97)
         n = max(int(dur * sr), 64)
         gain = 10 ** (max(q.ev.loud - ref, -30.0) / 20.0) * 0.5
         env = np.ones(n)

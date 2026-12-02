@@ -30,10 +30,10 @@ _OPTIONS = {
 }
 
 
-def _toolkit(mei: str, width: int | None = None) -> "verovio.toolkit":
+def _toolkit(mei: str, width: int | None = None, **extra) -> "verovio.toolkit":
     verovio.enableLog(verovio.LOG_ERROR)
     tk = verovio.toolkit()
-    opts = dict(_OPTIONS)
+    opts = dict(_OPTIONS, **extra)
     if width:
         opts["pageWidth"] = width
     tk.setOptions(opts)
@@ -76,7 +76,81 @@ def svg(mei: str, width: int | None = None) -> str:
     pages = tk.getPageCount()
     if pages != 1:
         raise RuntimeError(f"expected a single page, got {pages}")
-    return tk.renderToSVG(1)
+    out = tk.renderToSVG(1)
+    systems = out.count('class="system"')
+    if width is None and systems == 1:
+        # a snippet that fits on one line gets a page as wide as its line (and its headings),
+        # not a mostly empty sheet with the music huddled at the left
+        fit = _fitted_width(mei)
+        if fit < _OPTIONS["pageWidth"]:
+            out = _toolkit(mei, fit).renderToSVG(1)
+    elif systems >= 2:
+        # greedy line filling leaves a stub of a last line; a copyist evens the systems out
+        balanced = _balanced_breaks(mei, systems)
+        if balanced is not None:
+            # evened-out lines are all justified, the last one included
+            tk2 = _toolkit(balanced, width, breaks="smart", minLastJustification=0.3)
+            if tk2.getPageCount() == 1:
+                alt = tk2.renderToSVG(1)
+                if alt.count('class="system"') == systems:
+                    out = alt
+    return out
+
+
+def _balanced_breaks(mei: str, systems: int) -> str | None:
+    """The MEI with system breaks between measures, splitting the music into
+    ``systems`` lines of about equal written density."""
+    import re
+
+    parts = re.split(r"(?=<measure[ >])", mei)
+    head, measures = parts[0], parts[1:]
+    if len(measures) < systems:
+        return None
+    measures[-1], tail = measures[-1].split("</section>", 1)[0], "</section>" + measures[-1].split("</section>", 1)[1]
+    w = [1.0 + len(re.findall(r"<(?:note|rest|mRest)[ >/]", m)) + 0.6 * m.count(' accid="')
+         + 0.5 * m.count("<tuplet") for m in measures]
+    # contiguous partition minimising the heaviest line (small n: plain DP)
+    n = len(w)
+    pre = [0.0]
+    for x in w:
+        pre.append(pre[-1] + x)
+    inf = float("inf")
+    best = [[inf] * (n + 1) for _ in range(systems + 1)]
+    cut = [[0] * (n + 1) for _ in range(systems + 1)]
+    best[0][0] = 0.0
+    for s in range(1, systems + 1):
+        for j in range(1, n + 1):
+            for i in range(s - 1, j):
+                c = max(best[s - 1][i], pre[j] - pre[i])
+                if c < best[s][j]:
+                    best[s][j], cut[s][j] = c, i
+    starts, j = [], n
+    for s in range(systems, 0, -1):
+        j = cut[s][j]
+        starts.append(j)
+    starts = set(starts) - {0}
+    return head + "".join(("<sb />\n" if i in starts else "") + m for i, m in enumerate(measures)) + tail
+
+
+def _fitted_width(mei: str) -> int:
+    import re
+    import xml.etree.ElementTree as ET
+
+    tk = verovio.toolkit()
+    tk.setOptions(dict(_OPTIONS, adjustPageWidth=True))
+    tk.loadData(mei)
+    m = re.search(r'viewBox="0 0 (\d+(?:\.\d+)?) ', tk.renderToSVG(1))
+    content = float(m.group(1)) / (_OPTIONS["scale"] / 100.0) if m else _OPTIONS["pageWidth"]
+    # headings are centred on the page: leave them room (rough per-character widths)
+    ns = "{http://www.music-encoding.org/ns/mei}"
+    root = ET.fromstring(mei.split("?>", 1)[-1])
+    text_w = 0.0
+    for tag, per_char in (("pgHead", 30.0), ("pgFoot", 14.0)):
+        for el in root.iter(ns + tag):
+            for rend in el:
+                text_w = max(text_w, per_char * len("".join(rend.itertext())))
+    margins = _OPTIONS["pageMarginLeft"] + _OPTIONS["pageMarginRight"]
+    return int(max(content * 1.1, text_w + margins, 1000))
 
 
 def midi(mei: str) -> bytes:

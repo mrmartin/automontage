@@ -21,9 +21,8 @@ def diagnostic(tr, out: Path) -> None:
             ax.axvline(e.onset, color="#c33", lw=0.8, alpha=0.6)
             continue
         ax.hlines(e.pitch - tr.tuning_st, e.onset, e.offset, color="#e80" if e.grace else "#07c", lw=3, alpha=0.55)
-    unit_s = r.beat_s / UNIT
     for q in r.notes:
-        t0, t1 = q.origin_s + q.start * unit_s, q.origin_s + q.end * unit_s
+        t0, t1 = r.seconds(q.start, q.origin_s), r.seconds(q.end, q.origin_s)
         if q.midi is not None:
             ax.hlines(q.midi, t0, t1, color="k", lw=1.4)
             ax.plot([t0], [q.midi], "k|", ms=9)
@@ -36,7 +35,7 @@ def diagnostic(tr, out: Path) -> None:
             if b not in seen:
                 seen.add(b)
                 for x in (ax, ax2):
-                    x.axvline(q.origin_s + b * r.beat_s, color="#0a0", lw=0.5, alpha=0.5)
+                    x.axvline(r.seconds(b * UNIT, q.origin_s), color="#0a0", lw=0.5, alpha=0.5)
     ax.set_ylabel("MIDI pitch (grey: track, blue: events, black: written)")
     ax.grid(axis="y", alpha=0.2)
     ax2.plot(a.times, a.loud, color="#555", lw=0.8)
@@ -49,7 +48,8 @@ def diagnostic(tr, out: Path) -> None:
     ax2.set_ylabel("dB")
     ax2.set_xlabel("s  (green: beats)")
     metre = f"{r.meter[0]}/{r.meter[1]}" if r.meter else "free"
-    ax.set_title(f"{a.profile.name} register · {r.bpm:.0f} bpm · {metre} · err {r.err_rel:.3f} beat · conf {r.pulse_conf:.2f}",
+    tempo = f"{r.bpm:.0f}→{r.bpm_end:.0f} bpm ({r.tempo_change})" if r.tempo_change else f"{r.bpm:.0f} bpm"
+    ax.set_title(f"{a.profile.name} register · {tempo} · {metre} · err {r.err_rel:.3f} beat · conf {r.pulse_conf:.2f}",
                  fontsize=9)
     fig.tight_layout()
     fig.savefig(out, dpi=110)

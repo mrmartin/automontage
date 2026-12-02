@@ -37,6 +37,11 @@ def phrases(r: Rhythm) -> list[list[int]]:
     return out
 
 
+HAIRPIN_MIN_BEATS = 2      # shorter wedges are unreadable specks
+DYN_MIN_GAP_S = 2.0        # a new dynamic sooner than this is clutter unless the change is large
+SHORT_S = 1.5              # a snippet this short gets one dynamic and nothing more
+
+
 def mark_dynamics(r: Rhythm) -> None:
     notes = r.notes
     if not notes:
@@ -44,22 +49,34 @@ def mark_dynamics(r: Rhythm) -> None:
     loud = np.array([q.ev.loud for q in notes])
     med = float(np.median(loud))
     level = lambda db: int(np.clip(round(3 + (db - med) / 8.0), 0, 5))
+    span_s = notes[-1].ev.offset - notes[0].ev.onset
+    short = span_s < SHORT_S
     current = None
+    last_mark_s = -1e9
+
+    def mark(i: int, lv: int) -> bool:
+        nonlocal current, last_mark_s
+        t = notes[i].ev.onset
+        if current is not None and (short or (t - last_mark_s < DYN_MIN_GAP_S and abs(lv - current) < 2)):
+            return False
+        notes[i].dynam = LEVELS[lv]
+        current, last_mark_s = lv, t
+        return True
+
     for ph in phrases(r):
         L = loud[ph]
         head = float(np.mean(L[: min(3, len(L))]))
         lv = level(head)
         if lv != current:
-            notes[ph[0]].dynam = LEVELS[lv]
-            current = lv
+            mark(ph[0], lv)
         # one hairpin per phrase at most: the longest clear swell or fade
-        if len(ph) >= 3:
+        if len(ph) >= 3 and not short:
             best = None
             for a in range(len(ph) - 2):
                 for b in range(a + 2, len(ph)):
                     seg = L[a : b + 1]
                     delta = seg[-1] - seg[0]
-                    if abs(delta) < 7.0 or notes[ph[b]].start - notes[ph[a]].start < UNIT:
+                    if abs(delta) < 7.0 or notes[ph[b]].start - notes[ph[a]].start < HAIRPIN_MIN_BEATS * UNIT:
                         continue
                     steps = np.diff(seg)
                     if np.mean(np.sign(steps) == np.sign(delta)) < 0.75:
@@ -75,18 +92,23 @@ def mark_dynamics(r: Rhythm) -> None:
                 _, a, b, delta = best
                 notes[ph[a]].hairpin = ("cres" if delta > 0 else "dim", ph[b])
                 end_lv = level(float(L[b]))
-                if end_lv != current and b < len(ph) - 1:
+                # the dynamic where the wedge arrives must lie in its direction, never against it
+                if current is not None and (end_lv - current) * delta > 0:
                     notes[ph[b]].dynam = LEVELS[end_lv]
-                current = end_lv if b == len(ph) - 1 or end_lv != current else current
-    # accents: a note that jumps out of its surroundings
+                    current, last_mark_s = end_lv, notes[ph[b]].ev.onset
+    # accents: a note that jumps out of its surroundings - sparingly, or they mean nothing
+    cand = []
     for i, q in enumerate(notes):
         if q.midi is None and len(notes) < 3:
             continue
         nb = [loud[j] for j in (i - 1, i + 1) if 0 <= j < len(notes)]
         if not nb:
             continue
-        if loud[i] - max(nb) >= 4.0 and loud[i] >= med + 2.0 and not q.hairpin:
-            q.artic.append("acc")
+        jump = loud[i] - max(nb)
+        if jump >= 4.0 and loud[i] >= med + 2.0 and not q.hairpin:
+            cand.append((jump, i))
+    for _, i in sorted(cand, reverse=True)[: max(1, len(notes) // 6)]:
+        notes[i].artic.append("acc")
 
 
 def mark_articulation(r: Rhythm) -> None:
@@ -95,7 +117,10 @@ def mark_articulation(r: Rhythm) -> None:
         return
     last = notes[-1]
     durs = np.array([q.ev.dur for q in notes])
-    if len(notes) >= 4 and last.ev.dur >= 2.2 * float(np.median(durs)) and last.ev.dur > 0.45:
+    # a hold on the final note: clearly longer than the rest, at least a beat, and something
+    # that can be held at all (a knock cannot)
+    if (len(notes) >= 4 and last.ev.dur >= 2.2 * float(np.median(durs)) and last.ev.dur > 0.45
+            and last.dur >= UNIT and last.ev.pitch is not None):
         last.fermata = True
     # a short hole between phrases is a breath, not a rest
     for a, b in zip(notes[:-1], notes[1:]):

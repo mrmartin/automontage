@@ -20,7 +20,7 @@ _KEY_ORDER_FLAT = "BEADGCF"
 
 @dataclass
 class Atom:
-    kind: str                 # 'note' | 'rest'
+    kind: str                 # 'note' | 'rest' | 'mrest' (whole-bar rest)
     start: int
     length: int
     dur: int = 4
@@ -67,6 +67,9 @@ def _decompose_slots(s: int, k: int, n: int) -> list[tuple[int, int, int, int]]:
     # binary
     if k & (k - 1) == 0 and s % k == 0:
         return [(s, k, base // k, 0)]
+    if k >= 2 and k & (k - 1) == 0 and s % (2 * k) == k // 2:
+        # a value centred in a span twice its length needs no tie: 16th-8th-16th
+        return [(s, k, base // k, 0)]
     if k % 3 == 0:
         a = k // 3
         if a & (a - 1) == 0 and s % a == 0:
@@ -109,12 +112,16 @@ def free_barlines(r: Rhythm) -> list[int]:
     for b in range(1, n_beats):
         if not covered[b * UNIT - 1] or not covered[b * UNIT]:
             rest_before.add(b)
+    # the invisible barlines are where lines may break: offer one every few beats,
+    # at a breath where possible, never through a sounding note
     bounds = [0]
     for b in range(1, n_beats):
         length = b - bounds[-1]
         if b in sounding and length < 10:
             continue
-        if (length >= 3 and b in rest_before and n_beats - b >= 2) or length >= 6:
+        if n_beats - b < 2:
+            break
+        if (length >= 2 and b in rest_before) or length >= 4:
             bounds.append(b)
     bounds.append(n_beats)
     return [b * UNIT for b in bounds]
@@ -146,13 +153,73 @@ def layout(r: Rhythm) -> list[Measure]:
     if pos < total:
         items.append((pos, total, None))
 
-    measures = [Measure(a, b) for a, b in zip(bounds[:-1], bounds[1:])]
+    measures = _fill(r, bounds, items)
+    # a struck, unpitched sound cannot be tied: keep the attack's first written value
+    # and let rests take the rest of the time
+    first_len: dict[int, int] = {}
+    split = set()
+    for m in measures:
+        for g in m.groups:
+            for at in g.atoms:
+                if at.q is not None and at.q.midi is None:
+                    if id(at.q) in first_len:
+                        split.add(id(at.q))
+                    else:
+                        first_len[id(at.q)] = at.length
+    if split:
+        new_items: list[tuple[int, int, QNote | None]] = []
+        for s, e, q in items:
+            if q is not None and id(q) in split:
+                new_items.append((s, s + first_len[id(q)], q))
+                new_items.append((s + first_len[id(q)], e, None))
+            else:
+                new_items.append((s, e, q))
+        merged: list[tuple[int, int, QNote | None]] = []
+        for it in new_items:
+            if merged and it[2] is None and merged[-1][2] is None:
+                merged[-1] = (merged[-1][0], it[1], None)
+            else:
+                merged.append(it)
+        measures = _fill(r, bounds, merged)
+
     seen: set[int] = set()
+    last: dict[int, Atom] = {}
+    for m in measures:
+        for g in m.groups:
+            for at in g.atoms:
+                if at.q is not None:
+                    if id(at.q) not in seen:
+                        at.first = True
+                        seen.add(id(at.q))
+                    last[id(at.q)] = at
+    for at in last.values():
+        at.last = True
+    return measures
+
+
+def _rest_beats(p: int, nfull: int, m: Measure, compound: bool) -> int:
+    """How many whole beats one rest may cover from beat-aligned ``p``.
+
+    Rests show the beat: no dotted rests in simple time, and a half rest only
+    on an odd-numbered beat of the bar (1 or 3 in 4/4), so the middle stays visible.
+    """
+    if compound or nfull < 2:
+        return 1
+    off = (p - m.start) // UNIT
+    return 2 if off % 2 == 0 else 1
+
+
+def _fill(r: Rhythm, bounds: list[int], items) -> list[Measure]:
+    measures = [Measure(a, b) for a, b in zip(bounds[:-1], bounds[1:])]
     for m in measures:
         beat_groups: dict[int, Group] = {}
         for s, e, q in items:
             s, e = max(s, m.start), min(e, m.end)
             if s >= e:
+                continue
+            if q is None and s == m.start and e == m.end and r.meter:
+                # a bar of silence is a whole-bar rest, whatever the metre
+                m.groups.append(Group([Atom("mrest", s, e - s, 1, 0, None)]))
                 continue
             p = s
             while p < e:
@@ -160,14 +227,19 @@ def layout(r: Rhythm) -> list[Measure]:
                 if p % UNIT == 0 and e - p >= UNIT:
                     nfull = (e - p) // UNIT
                     rem = (e - p) - nfull * UNIT
+                    if q is None:
+                        k = _rest_beats(p, nfull, m, r.compound)
+                        dur, dots = _beats_value(k, r.compound)
+                        m.groups.append(Group([Atom("rest", p, k * UNIT, dur, dots, None)]))
+                        p += k * UNIT
+                        continue
                     if not r.compound and nfull == 1 and rem == 12:
-                        atom = Atom("note" if q else "rest", p, 36, 4, 1, q)
-                        m.groups.append(Group([atom]))
+                        m.groups.append(Group([Atom("note", p, 36, 4, 1, q)]))
                         p += 36
                         continue
                     k = max(c for c in ((4, 2, 1) if r.compound else (4, 3, 2, 1)) if c <= nfull)
                     dur, dots = _beats_value(k, r.compound)
-                    m.groups.append(Group([Atom("note" if q else "rest", p, k * UNIT, dur, dots, q)]))
+                    m.groups.append(Group([Atom("note", p, k * UNIT, dur, dots, q)]))
                     p += k * UNIT
                     continue
                 end = min(e, (b + 1) * UNIT)
@@ -187,21 +259,6 @@ def layout(r: Rhythm) -> list[Measure]:
                     grp.atoms.append(Atom("note" if q else "rest", b * UNIT + cs * step, ck * step, dur, dots, q))
                 p = end
         m.groups.sort(key=lambda g: g.atoms[0].start)
-        for g in m.groups:
-            for a in g.atoms:
-                if a.q is not None:
-                    if id(a.q) not in seen:
-                        a.first = True
-                        seen.add(id(a.q))
-    # mark last atoms
-    last: dict[int, Atom] = {}
-    for m in measures:
-        for g in m.groups:
-            for a in g.atoms:
-                if a.q is not None:
-                    last[id(a.q)] = a
-    for a in last.values():
-        a.last = True
     return measures
 
 
@@ -295,6 +352,8 @@ def to_mei(r: Rhythm, measures: list[Measure], info: ScoreInfo) -> str:
     sd_attrs = {}
     if r.meter:
         sd_attrs = {"meter_count": r.meter[0], "meter_unit": r.meter[1]}
+    if not r.meter:
+        sd_attrs["mnum_visible"] = "false"     # invisible barlines: their numbers mean nothing
     score_def = _el(score, "scoreDef", **sd_attrs)
     if info.show_key and info.key_fifths:
         score_def.set("keysig", f"{abs(info.key_fifths)}{'s' if info.key_fifths > 0 else 'f'}")
@@ -307,15 +366,19 @@ def to_mei(r: Rhythm, measures: list[Measure], info: ScoreInfo) -> str:
         _el(pf, "rend", halign="center", valign="bottom", fontsize="small").text = info.footer
     grp = _el(score_def, "staffGrp")
     clef = info.clef
-    if info.percussion:
-        _el(grp, "staffDef", n=1, lines=5, clef_shape="perc", clef_line=3)
+    n_unp = sum(1 for q in r.notes if q.midi is None)
+    # a staff is either pitched or not: a stray pitch among knocks is a resonance, not a melody
+    perc = info.percussion or (r.notes and n_unp >= 0.75 * len(r.notes))
+    if perc:
+        # one unpitched source: the one-line percussion staff
+        _el(grp, "staffDef", n=1, lines=1, clef_shape="perc", clef_line=1)
     else:
         _el(grp, "staffDef", n=1, lines=5, clef_shape=clef.shape, clef_line=clef.line,
             clef_dis=clef.dis, clef_dis_place=clef.dis_place)
     section = _el(score, "section")
 
     key_alt = _key_alter(info.key_fifths if info.show_key else 0)
-    unp = [q.ev.centroid for q in r.notes if q.midi is None]
+    unp = [q.ev.centroid for q in r.notes if q.midi is None or perc]
     lo, hi = (min(unp), max(unp)) if unp else (0.0, 0.0)
 
     first_id: dict[int, str] = {}
@@ -323,9 +386,11 @@ def to_mei(r: Rhythm, measures: list[Measure], info: ScoreInfo) -> str:
     grace_id: dict[int, str] = {}
     counter = 0
     prev_state: dict[tuple[str, int], int] = {}
+    free_mem: dict = {}      # senza misura: what the reader last saw, for the unbarred accidental rule
     controls: list[tuple[int, ET.Element]] = []   # (measure index, element)
     measure_els = []
     note_measure: dict[int, int] = {}
+    last_measure: dict[int, int] = {}
 
     for mi, m in enumerate(measures):
         attrs = {"n": mi + 1}
@@ -358,6 +423,9 @@ def to_mei(r: Rhythm, measures: list[Measure], info: ScoreInfo) -> str:
                 else:
                     beam = None
                 holder = beam if (beam is not None and flagged) else parent
+                if a.kind == "mrest":
+                    _el(holder, "mRest", id=a.id)
+                    continue
                 if a.kind == "rest":
                     _el(holder, "rest", id=a.id, dur=a.dur, dots=a.dots or None)
                     continue
@@ -365,7 +433,7 @@ def to_mei(r: Rhythm, measures: list[Measure], info: ScoreInfo) -> str:
                 note_measure.setdefault(id(q), mi)
                 if a.first:
                     first_id[id(q)] = a.id
-                    if q.graces:
+                    if q.graces and not perc:
                         gh = _el(holder, "beam") if len(q.graces) > 1 else holder
                         for gi, ge in enumerate(q.graces):
                             counter += 1
@@ -376,24 +444,36 @@ def to_mei(r: Rhythm, measures: list[Measure], info: ScoreInfo) -> str:
                             gattrs = dict(id=gid, grace="unacc", dur=16 if len(q.graces) > 1 else 8,
                                           pname=sp.step.lower(), oct=sp.octave - clef.written_shift, oct_ges=sp.octave if clef.written_shift else None,
                                           stem_mod="1slash" if len(q.graces) == 1 else None)
-                            _accidental(gattrs, sp, state, prev_state, key_alt)
+                            if r.meter:
+                                _accidental(gattrs, sp, state, prev_state, key_alt)
+                            else:
+                                _free_accidental(gattrs, sp, free_mem)
                             _el(gh, "note", **gattrs)
                 if a.last:
                     last_id[id(q)] = a.id
+                    last_measure[id(q)] = mi
                 tie = None
                 if not (a.first and a.last):
                     tie = "i" if a.first else ("t" if a.last else "m")
                 nattrs = dict(id=a.id, dur=a.dur, dots=a.dots or None, tie=tie)
-                if q.midi is None:
-                    sp = unpitched_position(q, lo, hi, clef if not info.percussion else Clef("p", "G", 2, None, None, 30))
+                if perc:
+                    # on the line; above it for a clearly brighter stroke, below for a darker one
+                    sp = unpitched_position(q, lo, hi, _PERC_CLEF)
+                    nattrs.update(pname=sp.step.lower(), oct=sp.octave, head_shape="x", stem_dir="up",
+                                  loc=(sp.diatonic - _PERC_CLEF.bottom - 4) // 3)
+                elif q.midi is None:
+                    sp = unpitched_position(q, lo, hi, clef)
                     nattrs.update(pname=sp.step.lower(), oct=sp.octave - clef.written_shift, oct_ges=sp.octave if clef.written_shift else None, head_shape="x")
                 else:
                     sp = q.spelled
                     nattrs.update(pname=sp.step.lower(), oct=sp.octave - clef.written_shift, oct_ges=sp.octave if clef.written_shift else None)
-                    _accidental(nattrs, sp, state, prev_state, key_alt, tied=not a.first)
+                    if r.meter:
+                        _accidental(nattrs, sp, state, prev_state, key_alt, tied=not a.first)
+                    else:
+                        _free_accidental(nattrs, sp, free_mem, tied=not a.first)
                 if a.first:
                     art = list(q.artic)
-                    if q.staccato and "stacc" not in art and a.last:
+                    if q.staccato and "stacc" not in art and a.last and not perc:   # strokes are short anyway
                         art.append("stacc")
                     if art:
                         nattrs["artic"] = " ".join(art)
@@ -436,6 +516,21 @@ def to_mei(r: Rhythm, measures: list[Measure], info: ScoreInfo) -> str:
         g1.set("fontfam", "smufl")
         g1.text = "" + ("" if r.compound else "")
         g1.tail = f" = {bpm}"
+        if r.tempo_change and len(notes) > 1:
+            d = ET.SubElement(measure_els[0], "dir")
+            for k, v in (("staff", "1"), ("place", "above"), ("startid", "#" + first_id[id(notes[0])]),
+                         ("endid", "#" + first_id[id(notes[-1])]), ("extender", "true")):
+                d.set(k, v)
+            rd = ET.SubElement(d, "rend")
+            rd.set("fontstyle", "italic")
+            rd.text = r.tempo_change
+            # the tempo reached, where it is reached
+            t2 = ctl(notes[-1], "tempo", None, staff=1, place="above", startid="#" + first_id[id(notes[-1])],
+                     mm=int(round(r.bpm_end)), mm_unit=4, mm_dots=1 if r.compound else None)
+            g2 = ET.SubElement(t2, "rend")
+            g2.set("fontfam", "smufl")
+            g2.text = g1.text
+            g2.tail = f" = {int(round(r.bpm_end))}"
 
     by_group: dict[int, list[QNote]] = {}
     for q in notes:
@@ -448,12 +543,18 @@ def to_mei(r: Rhythm, measures: list[Measure], info: ScoreInfo) -> str:
             ctl(q, "hairpin", None, form=form, startid="#" + first_id[id(q)],
                 endid="#" + first_id[id(notes[end_i])], staff=1, place="below")
         if q.breath:
-            ctl(q, "breath", None, startid="#" + last_id[id(q)], staff=1, place="above")
+            # a breath goes where the note ends, not over its head
+            mi = last_measure[id(q)]
+            per_beat = (3 if r.meter else 1.5) if r.compound else 1
+            ts = 1 + (q.end - measures[mi].start) / UNIT * per_beat
+            e = ET.SubElement(measure_els[mi], "breath")
+            for k, v in (("tstamp", f"{ts:.4g}"), ("staff", "1"), ("place", "above")):
+                e.set(k, v)
         if getattr(q.ev, "trill", False):
             ctl(q, "trill", None, startid="#" + first_id[id(q)], staff=1, place="above")
     for gid, qs in by_group.items():
         qs = [q for q in qs if q.midi is not None]
-        if not qs:
+        if not qs or perc:
             continue
         if len(qs) > 1:
             start = grace_id.get(id(qs[0]), first_id[id(qs[0])])
@@ -468,13 +569,18 @@ def to_mei(r: Rhythm, measures: list[Measure], info: ScoreInfo) -> str:
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(mei, encoding="unicode")
 
 
+_PERC_CLEF = Clef("perc", "G", 2, None, None, 30)
+
+
 def _accidental(attrs: dict, sp: Spelled, state: dict, prev_state: dict, key_alt: dict, tied: bool = False) -> None:
+    """Barred music: an accidental holds to the end of its bar (on its own line or space)."""
     pos = (sp.step, sp.octave)
     current = state.get(pos, key_alt[sp.step])
     if tied:
+        # a tie carries the accidental across the barline for the tied note only: the bar's
+        # state is left alone, so a later note on that line in the new bar shows it again
         if sp.alter != key_alt[sp.step]:
             attrs["accid_ges"] = _ACCID[sp.alter]
-        state[pos] = sp.alter
         return
     show = sp.alter != current
     if not show and pos not in state and prev_state.get(pos, sp.alter) != sp.alter:
@@ -484,3 +590,30 @@ def _accidental(attrs: dict, sp: Spelled, state: dict, prev_state: dict, key_alt
     elif sp.alter != 0:
         attrs["accid_ges"] = _ACCID[sp.alter]
     state[pos] = sp.alter
+
+
+def _free_accidental(attrs: dict, sp: Spelled, mem: dict, tied: bool = False) -> None:
+    """Unbarred music (the invisible barlines are for line breaking only): an accidental
+    applies to its own note and to immediate repetitions of it; a natural is shown as a
+    courtesy whenever the last note on the same letter was altered."""
+    alter = sp.alter
+    if tied:
+        if alter:
+            attrs["accid_ges"] = _ACCID[alter]
+        return
+    pos = (sp.step, sp.octave)
+    repeat = mem.get("last") == (sp.step, sp.octave, alter)
+    by_step = mem.setdefault("step", {})
+    by_pos = mem.setdefault("pos", {})
+    if alter:
+        show = not repeat
+    else:
+        show = not repeat and (by_step.get(sp.step, 0) != 0 or by_pos.get(pos, 0) != 0)
+    if show:
+        attrs["accid"] = _ACCID[alter]
+    else:
+        # spelled out for playback, which counts bars the reader cannot see
+        attrs["accid_ges"] = _ACCID[alter]
+    by_step[sp.step] = alter
+    by_pos[pos] = alter
+    mem["last"] = (sp.step, sp.octave, alter)

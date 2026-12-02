@@ -52,10 +52,15 @@ def choose_key(midis: list[int], weights: list[float]) -> tuple[int, float]:
 def spell(midi: int, key: int) -> Spelled:
     """Spell a MIDI pitch on the line of fifths, in a window centred on the key."""
     pc = midi % 12
-    low = min(max(key - 5, -6), 0)   # never reach for double accidentals
-    for p in range(low, low + 12):
+    # the key's own seven notes always take the key's spelling (C-flat in G-flat major)
+    for p in range(key - 1, key + 6):
         if (p * 7) % 12 == pc:
             break
+    else:
+        low = min(max(key - 5, -6), 0)   # never reach for double accidentals
+        for p in range(low, low + 12):
+            if (p * 7) % 12 == pc:
+                break
     letter = _LOF_LETTERS[(p + 1) % 7]
     alter = (p + 1) // 7
     octave = (midi - alter) // 12 - 1
