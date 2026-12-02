@@ -358,9 +358,12 @@ def to_mei(r: Rhythm, measures: list[Measure], info: ScoreInfo) -> str:
     if info.show_key and info.key_fifths:
         score_def.set("keysig", f"{abs(info.key_fifths)}{'s' if info.key_fifths > 0 else 'f'}")
     pg = _el(score_def, "pgHead")
-    _el(pg, "rend", halign="center", valign="top", fontsize="x-large").text = info.title
+    block = _el(pg, "rend", halign="center", valign="top")
+    _el(block, "rend", fontsize="x-large").text = info.title
     if info.subtitle:
-        _el(pg, "rend", halign="right", valign="bottom", fontsize="small", fontstyle="italic").text = info.subtitle
+        # on a line of its own: beside the title it collides with a long one
+        _el(block, "lb")
+        _el(block, "rend", fontsize="small", fontstyle="italic").text = info.subtitle
     if info.footer:
         pf = _el(score_def, "pgFoot")
         _el(pf, "rend", halign="center", valign="bottom", fontsize="small").text = info.footer
