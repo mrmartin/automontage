@@ -1,0 +1,182 @@
+# Methods
+
+How the Morava + Dyje water model is built, what it assumes, and where it is weak.
+Results are in [REPORT.md](REPORT.md); data sources and access notes in [DATA.md](DATA.md).
+
+## 1. Domain and spatial structure
+
+The domain is everything that drains to the Morava at its confluence with the Dyje, plus the
+Czech tributaries of the Váh: 25,379 km², of which about 21,000 km² are in Czechia and the
+rest in Austria (upper Dyje/Thaya, Pulkau) and Slovakia (Myjava, Váh tributaries).
+
+Two nested levels:
+
+| level | count | what happens there |
+|---|---|---|
+| catchment unit | 2,918 (median 6 km²) | water balance, routing, reservoirs, water use, transfers |
+| stream reach | 55,611 (32,534 km, median local area 0.2 km²) | flow statistics of every mapped stream, drying of headwaters |
+
+Units are the ČHMÚ fourth-order catchments with their published downstream pointers, split
+at gauges and dams. The reach network is DIBAVOD A02 (1:10 000 streams) in Czechia and
+streams derived from the Copernicus 25 m DEM abroad, with the extraction threshold tuned to
+the Czech drainage density of neighbouring units. Checks: accumulated unit area reproduces
+the ČHMÚ cumulative areas exactly; reach catchments sum to unit areas within 1 % for 2,292
+of 2,294 units larger than 1 km² (details in `data/model/REACHES.md`).
+
+## 2. Forcing (1960-2025)
+
+Daily precipitation, mean/min/max temperature, humidity, wind and sunshine are interpolated
+from stations to units (`voda/prep/forcing.py`):
+
+* precipitation: daily ratio to the station's monthly normal, inverse-distance weighted
+  from the 5 nearest reporting stations, multiplied by the unit's normal. Normals come from
+  a monthly regression on elevation and position plus interpolated residuals, so orography
+  sits in the climatology and the daily pattern in the ratios. Temperatures the same way
+  with anomalies.
+* stations: ČHMÚ (about 660 precipitation, 490 temperature stations with data), Austrian
+  eHYD stations, and E-OBS grid cells used as pseudo-stations where no real station is
+  within 14 km (precipitation) or 25 km (temperature), i.e. mainly abroad.
+* PET: FAO-56 Penman-Monteith reference evapotranspiration with sunshine-based radiation.
+
+Checks: unit precipitation aggregated to catchments correlates 0.99 with the ČHMÚ gridded
+catchment means published in CAMS-CZ (median +5 %); the mean above Strážnice 1991-2020 is
+within 2 % of the ČHMÚ value (719 mm).
+
+## 3. Runoff generation
+
+Each unit is split into six land classes (forest, grassland, cropland, tile-drained
+cropland, built-up, water) from ESA WorldCover 10 m. Each class runs a daily conceptual
+water balance (`voda/model/core.py`, close to HBV/BILAN):
+
+    snow (degree-day)  ->  interception  ->  soil store (non-linear infiltration, ET limited by soil moisture)
+       ->  tile drains (drained class only, when the soil is wet)
+       ->  upper zone (quick flow, interflow)  ->  percolation
+       ->  fast groundwater store  +  slow groundwater store (multi-year memory)  ->  base flow
+
+Parameters are not fitted per catchment. One global vector of 40 coefficients is mapped to
+units through physical attributes (`voda/model/params.py`): soil store = plant-available
+water capacity (SoilGrids 250 m + pedotransfer) x root factor of the class; percolation and
+groundwater recession by hydrogeological group (crystalline, flysch, Neogene, Culm,
+Cretaceous/Permian; from the ČHMÚ hydrogeological regions); extra percolation on Quaternary
+alluvium. Ungauged units and tiny streams therefore get parameters by the same rule as
+gauged ones.
+
+Tile drainage: the official register polygons could not be downloaded. Drained land is
+approximated as farmland within 481 m of mapped drainage canals (DIBAVOD A04); the distance
+is set so that the total in the Morava sub-basin equals the published 122,034 ha. The total
+is right, the position of individual fields is not.
+
+## 4. Routing and the human system
+
+Units are swept in topological order every day (`voda/model/route.py`): channel delay,
+reservoirs, abstractions and returns, transfers, optional alluvial-aquifer boxes.
+
+* Reservoirs (39 on the network, from Povodí Moravy dam pages): volumes, flooded area,
+  minimum release, harmless outflow, yield and commissioning year are quoted values.
+  **The operating rule is assumed** (no dispatch graphs or operation records are public):
+  release max(minimum flow, yield - direct abstraction), spill above a seasonal target
+  level, save water below 20 % of active storage. Evaporation from the water surface is
+  included.
+* Water use (Povodí Moravy water-balance reports, year 2025): 139 named users placed on the
+  network with their reported monthly volumes; the rest of the sub-basin totals is spread
+  over built-up land. Reported sewage discharges include storm water and groundwater that
+  leaks into sewers, which the runoff model already produces, so all discharges are scaled
+  by one factor (0.70) so that returns equal 88 % of non-irrigation abstractions.
+  Net consumption is about 31 mil. m³/yr plus about 30 mil. m³/yr at the Dukovany plant.
+* Groundwater abstraction is taken from base flow at the unit of the well field; what the
+  local stream cannot supply is taken from the streams downstream.
+* History: one assumed multiplier on all use (rising to 1.8 x today around 1990, falling
+  to today's level by 2002, flat since, as the 2002-2024 totals show).
+* Transfers: Hodonín power plant (Morava -> Teplý járek -> Kyjovka, 60 mil. m³/yr).
+* Not represented: use in Austria and Slovakia, small feeders (Hubenov, Svitavský náhon,
+  Malá Bečva), hydropower peaking, fishpond management.
+
+## 5. Calibration and validation
+
+Calibration (`voda/model/calibrate.py`): DDS search on the gauges whose upstream area is
+at most 10 % reservoir-controlled, period 1981-2010 (spin-up from 1976). Objective per
+gauge 0.5 KGE(sqrt Q) + 0.3 KGE(log Q) + 0.2 KGE(Q), averaged over gauges - weighted
+towards low and medium flows because the purpose is water availability, not floods.
+
+Validation (`voda/model/validate.py`), none of it used in calibration:
+
+* the same gauges in 2011-2025 and 1962-1980, and the gauges below reservoirs in all periods;
+* ČHMÚ naturalised monthly flows (191 stations) against the run without reservoirs and use;
+* ČHMÚ published 1991-2020 mean flow and Q355 (the legal low-flow reference);
+* groundwater: simulated storage against observed borehole levels and spring yields;
+* snow water equivalent at climate stations;
+* water balance against published figures (ET share of precipitation).
+
+## 6. Streams: reach-level flow and drying
+
+Unit flow is distributed to the mapped reaches (`voda/model/reachflow.py`): quick runoff by
+the reach's own land-cover mix, base flow by long-term yield of that mix and only where the
+channel is active. The flowing network contracts as groundwater storage falls
+(L ~ Q^0.35, Godsey & Kirchner 2014): reaches switch off from the smallest upstream area
+upward, and their base flow emerges further down. The output is per reach and period: mean
+flow, summer flow, Q355, days per year without flow.
+
+This is a rule, not an observation: no dataset of which Czech headwaters dried in which
+year was available to fit it. It ranks streams by vulnerability and shows the change between
+periods; the absolute number of dry days at a particular stream is uncertain.
+
+## 7. Future climate
+
+Source: raw CMIP6 daily output (Pangeo archive), full series 1950-2100, SSP2-4.5 and
+SSP5-8.5, one run per model (`voda/model/future.py`). The NASA NEX-GDDP downscaled set
+would be the natural choice but needs every global file in full (about 4 TB); only a sample
+of years was fetched for cross-checking.
+
+* Precipitation: quantile mapping per calendar month onto observed precipitation of 26
+  sub-basins (reference 1981-2010). The model's own long-term change in the monthly mean
+  is removed before the mapping and restored after it, so the mapping does not change the
+  climate signal. Sub-basin values are spread to units with observed monthly ratios.
+* Temperature: monthly offset per unit.
+* PET: Penman-Monteith with model temperatures and the observed seasonal cycle of relative
+  humidity, wind and sunshine (assumed unchanged). Most models project slightly drier and
+  sunnier summers in Central Europe, so this choice is on the low side for PET. The CO2
+  effect on stomata, which works the other way, is available as a switch and is off.
+
+Each model run uses today's reservoirs and water use throughout, so differences between
+periods are the effect of climate alone. Results are read as change relative to the same
+model's 1981-2010, across the ensemble.
+
+## 8. Interventions
+
+Defined in `voda/model/scenarios.py`; every measure is an edit of the model set-up and can
+be combined. Sizes marked "assumed" are illustrative because no design value was available.
+
+| group | measure | representation |
+|---|---|---|
+| storage, rules | Nové Mlýny +35 cm | +5.165 (lower) and +3.577 (middle) mil. m³ active storage |
+| | new reservoirs | Vlachovice + 5 LAPV sites; assumed active storage = 30 % of mean annual inflow |
+| | operating rules | no autumn drawdown, earlier hedging (assumed) |
+| landscape | controlled drainage | drains closed on half of the drained cropland |
+| | soil care | +15 % plant-available water on cropland (assumed) |
+| | land cover | 10 % of cropland to grass and forest |
+| | ponds and wetlands | 1 % of farmland to open water / wetland (assumed) |
+| transfers | Danube -> Dyje | 2 or 4 m³/s into Vranov |
+| | high-flow skimming + managed recharge | winter high flows of the Morava and Dyje into alluvial aquifers, returned over about 4 months (assumed sizing) |
+| demand | -20 % | all abstractions and returns |
+| stress cases | irrigation +40 mil. m³/yr, Dukovany +60 % | |
+
+## 9. Coupling to MODFLOW
+
+The groundwater side is conceptual (stores per unit). The run outputs what a groundwater
+model needs: recharge per unit and day, base flow, and the stream network with flows.
+`voda/model/mf6_export.py` writes these for a chosen hydrogeological region as inputs for
+FloPy/MODFLOW 6 (recharge array, stream segments with stage, wells).
+
+## 10. Main limitations
+
+1. Reservoir operation is a generic rule. Flows below large dams (Vranov, Dalešice, Nové
+   Mlýny, Vír) are less reliable than elsewhere, day-to-day in particular.
+2. Water use before 2002 and outside Czechia is assumed or missing.
+3. Tile-drainage location is a proxy; drainage results are meaningful for sub-basins, not
+   for individual fields.
+4. Headwater drying follows a general scaling rule, not local observations.
+5. Groundwater is not spatially explicit: deep regional flow (Cretaceous, Neogene basins)
+   and the effect of a well field on a specific spring cannot be resolved.
+6. Future runs smooth day-to-day rainfall differences inside sub-basins and assume
+   unchanged humidity, wind and cloudiness.
+7. Land cover is fixed at 2021; forest dieback and crop changes are not in the history.

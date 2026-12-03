@@ -56,6 +56,7 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
     naq = aq_unit.shape[0]
     nl = links.shape[0]
     acc = np.zeros(n)
+    debt = np.zeros(n)                   # groundwater pumping the local stream could not supply (m3/s), passed downstream
     qprev = np.zeros(n)
     unit_res = -np.ones(n, np.int32)
     for r in range(nres):
@@ -83,6 +84,7 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
         m = month[t]
         for u in range(n):
             acc[u] = 0.0
+            debt[u] = 0.0
             new_river[u] = 0.0
         for r in range(nres):
             new_res[r] = 0.0
@@ -147,13 +149,24 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
             # --- water use
             us = use_scale[t]
             q += sw_ret[u, m] * us
-            dem = (sw_abs[u, m] + gw_abs[u, m]) * us
-            if dem > 0.0:
-                if dem > q:
-                    unmet[u] += (dem - q) * DT
-                    q = 0.0
+            # surface abstraction: limited by the flow at the intake (shortfall = unmet demand)
+            dem = sw_abs[u, m] * us
+            if dem > q:
+                unmet[u] += (dem - q) * DT
+                q = 0.0
+            else:
+                q -= dem
+            # groundwater pumping depletes base flow; what the local stream cannot give is taken
+            # from the streams further down (the cone of depression is larger than one unit)
+            dem = gw_abs[u, m] * us + debt[u]
+            if dem > q:
+                if down[u] >= 0:
+                    debt[down[u]] += dem - q
                 else:
-                    q -= dem
+                    unmet[u] += (dem - q) * DT
+                q = 0.0
+            else:
+                q -= dem
             r = unit_res[u]
             # --- transfer link taking from the river here (after use, before storage)
             l = unit_link[u]

@@ -154,6 +154,42 @@ def gw():
     print("gw", df.shape, df.obj.nunique(), "objects", df["var"].value_counts().to_dict())
 
 
+def gw_monthly():
+    """Monthly means per object: water level (m a.s.l.) for boreholes, yield (l/s) for springs.
+
+    Writes gw_monthly.parquet (month x object) and gw_monthly_meta.parquet (object, variable, n months).
+    """
+    files = sorted((HYD / "groundwater/historical/data").glob("H_*.json"))
+    by_obj: dict[str, list] = {}
+    for p in files:
+        by_obj.setdefault(p.stem.split("_")[1], []).append(p)
+    cols, meta = {}, []
+    for sid, ps in by_obj.items():
+        acc: dict[str, list] = {}
+        for p in ps:
+            try:
+                ser = _series(p)
+            except Exception:  # noqa: BLE001
+                continue
+            for con, vals in ser.items():
+                kind = "level" if con.startswith("H") else "yield" if con.startswith("Y") else None
+                if kind is None or not vals:
+                    continue
+                x = pd.Series([v[1] for v in vals], index=pd.to_datetime([v[0][:10] for v in vals]), dtype="float64")
+                acc.setdefault(kind, []).append(x.resample("MS").mean())
+        for kind in ("level", "yield"):
+            if kind in acc:
+                x = pd.concat(acc[kind]).groupby(level=0).mean().dropna()
+                if len(x) >= 24:
+                    cols[sid] = x.astype("float32")
+                    meta.append((sid, kind, len(x), x.index.min(), x.index.max()))
+                break
+    df = pd.DataFrame(cols).sort_index()
+    df.to_parquet(OUT / "gw_monthly.parquet")
+    pd.DataFrame(meta, columns=["id", "var", "months", "first", "last"]).to_parquet(OUT / "gw_monthly_meta.parquet", index=False)
+    print("gw_monthly", df.shape, pd.DataFrame(meta)[1].value_counts().to_dict())
+
+
 CLIM_ELEMENTS = {  # element -> (folder, preferred TIMEFUNC order)
     "SRA": "precipitation", "T": "temperature", "TMA": "temperature", "TMI": "temperature",
     "SCE": "snow", "SVH": "snow", "SNO": "snow", "H": "humidity", "E": "humidity", "F": "wind",
@@ -205,7 +241,7 @@ def clim(elements=None):
         print(el, df.shape, df.index.min().date(), df.index.max().date(), dict(tfs), flush=True)
 
 
-GROUPS = dict(meta=meta, q=q, qnat=qnat, char=char, gw=gw, clim=clim)
+GROUPS = dict(meta=meta, q=q, qnat=qnat, char=char, gw=gw, gw_monthly=gw_monthly, clim=clim)
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)

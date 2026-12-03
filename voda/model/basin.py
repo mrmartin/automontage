@@ -93,11 +93,14 @@ class Basin:
 
     # ---- simulation ------------------------------------------------------
     def run(self, theta=None, human: dict | None = None, outputs=("runoff",), sel: np.ndarray | None = None,
-            state=None, forcing=None, attrs=None, class_yield=False, par_override=None, tslice=None):
+            state=None, forcing=None, attrs=None, class_yield=False, par_override=None, tslice=None,
+            generated: dict | None = None):
         """Run generation + routing.
 
         sel: optional boolean mask of units to simulate (must be closed upstream).
         tslice: optional slice into the time axis.
+        generated: result of an earlier run with the same land set-up and forcing; its runoff is
+                   reused and only the routing (reservoirs, use, transfers) is recomputed.
         Returns dict with 'q' (N,nt) m3/s, requested generation outputs (N,nt), routing extras, 'state'.
         """
         theta = params.DEFAULT if theta is None else theta
@@ -124,7 +127,13 @@ class Basin:
                 a["imperv"], a["snow_p"], a["k0"][idx], a["uzl"][idx], a["k1"][idx], a["cperc"][idx], a["k2"][idx],
                 a["k3"][idx], a["fslow"][idx], a["kd"][idx], a["fd"][idx], a["loss"][idx])
         cls = None
-        if class_yield:
+        if generated is not None:
+            out[core.O_RUNOFF] = generated["runoff"]
+            for o in outputs:
+                if o in generated:
+                    out[core.OUT_NAMES.index(o)] = generated[o]
+            st = generated["state"]
+        elif class_yield:
             cls = np.zeros((n, core.K_CLASSES, nt), np.float32)
             core.run_units_classes(*args, st, out, mask, cls)
         else:
@@ -139,6 +148,7 @@ class Basin:
         r = route.run_route(order.astype(np.int32), down, self.area[idx], out[core.O_RUNOFF], a["kch"][idx], month,
                             (PET * w[:, None]).sum(0) * 1.05, (P * w[:, None]).sum(0), h)
         res = dict(q=r["q"], idx=idx, state=st, route=r, time=self.time[ts])
+        res["runoff"] = out[core.O_RUNOFF]
         for o in outputs:
             res[o] = out[core.OUT_NAMES.index(o)]
         if cls is not None:

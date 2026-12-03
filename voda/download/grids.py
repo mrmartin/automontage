@@ -205,7 +205,8 @@ def summarize(path: Path, nodata_extra=None):
                  f"{s.crs} {path.stat().st_size / 1e6:.1f} MB"]
         ovl = min(len(s.overviews(1)), 2)
         for b in range(1, s.count + 1):
-            a = s.read(b, out_shape=(s.height // 4, s.width // 4), masked=True)
+            dec = 1 if s.width * s.height < 2e7 else 4  # full res unless large (overviews fill gaps)
+            a = s.read(b, out_shape=(s.height // dec, s.width // dec), masked=True)
             if nodata_extra is not None:
                 a = np.ma.masked_equal(a, nodata_extra)
             d = s.descriptions[b - 1] or f"b{b}"
@@ -1161,6 +1162,7 @@ def era5land(names=None):
         ds.to_netcdf(out.with_suffix(".nc.part"), engine="netcdf4", encoding=enc)
         os.replace(out.with_suffix(".nc.part"), out)
         log("wrote", out)
+    era5_et0()
     _era5_manifest(d, ends)
     era5_summary()
 
@@ -1207,7 +1209,68 @@ Processed {TODAY} by `python -m voda.download.grids era5land`. No CDS API key wa
   assembled to data/interim/climate/era5land_daily_domain.nc (0.1 deg) and
   data/interim/climate/era5_daily_domain.nc (0.25 deg), NetCDF4 zlib 5, chunks (366, lat, lon),
   each with the model orography (HSURF).
+* Derived `et0_fao56` (in the ERA5-Land file): FAO-56 Penman-Monteith reference ET (Allen et
+  al. 1998) from ERA5-Land t2m_max/t2m_min/d2m_mean and ERA5 ssrd/ws10 bilinearly interpolated
+  to 0.1 deg; G = 0, u2 = 0.748 u10, Rso from model orography. This is a substitute for the
+  missing ERA5-Land potential evaporation, not an ECMWF product.
 """)
+
+
+def era5_et0():
+    """FAO-56 Penman-Monteith reference ET0 (mm/day) on the ERA5-Land 0.1 deg grid.
+
+    Inputs: ERA5-Land t2m_max/t2m_min/d2m_mean (0.1 deg) and ERA5 ssrd_mean, ws10_mean (0.25 deg,
+    bilinearly interpolated to 0.1 deg, nearest at the edge). Added as variable et0_fao56 to
+    era5land_daily_domain.nc. (ERA5(-Land) potential evaporation itself is not on the mirror.)
+    """
+    import xarray as xr
+
+    fl, fe = CLIM / "era5land_daily_domain.nc", CLIM / "era5_daily_domain.nc"
+    dl = xr.load_dataset(fl)
+    if "et0_fao56" in dl:
+        log("skip et0")
+        return
+    de = xr.open_dataset(fe)
+    t = dl.time.values[: min(dl.sizes["time"], de.sizes["time"])]
+    dl = dl.sel(time=t)
+    e = de[["ssrd_mean", "ws10_mean"]].sel(time=t)
+    tgt = dict(latitude=dl.latitude, longitude=dl.longitude)
+    ei = e.interp(**tgt, method="linear")
+    ei = ei.fillna(e.interp(**tgt, method="nearest", kwargs={"fill_value": "extrapolate"}))
+    tx, tn, td = dl.t2m_max, dl.t2m_min, dl.d2m_mean
+    z = dl.orography.fillna(300.0)
+    P = 101.3 * ((293.0 - 0.0065 * z) / 293.0) ** 5.26
+    gam = 0.000665 * P
+    T = (tx + tn) / 2
+    e0 = lambda x: 0.6108 * np.exp(17.27 * x / (x + 237.3))  # noqa: E731
+    delta = 4098 * e0(T) / (T + 237.3) ** 2
+    es = (e0(tx) + e0(tn)) / 2
+    ea = np.minimum(e0(td), es)
+    rs = ei.ssrd_mean * 0.0864  # W/m2 daily mean -> MJ/m2/day
+    doy = dl.time.dt.dayofyear
+    phi = np.deg2rad(dl.latitude)
+    dr = 1 + 0.033 * np.cos(2 * np.pi / 365 * doy)
+    dec = 0.409 * np.sin(2 * np.pi / 365 * doy - 1.39)
+    ws = np.arccos(np.clip(-np.tan(phi) * np.tan(dec), -1, 1))
+    ra = 24 * 60 / np.pi * 0.0820 * dr * (ws * np.sin(phi) * np.sin(dec) + np.cos(phi) * np.cos(dec) * np.sin(ws))
+    rso = (0.75 + 2e-5 * z) * ra
+    rnl = 4.903e-9 * ((tx + 273.16) ** 4 + (tn + 273.16) ** 4) / 2 * (0.34 - 0.14 * np.sqrt(ea)) * \
+        (1.35 * np.minimum(rs / rso, 1.0) - 0.35)
+    rn = 0.77 * rs - rnl
+    u2 = ei.ws10_mean * 4.87 / np.log(67.8 * 10 - 5.42)
+    et0 = (0.408 * delta * rn + gam * 900 / (T + 273) * u2 * (es - ea)) / (delta + gam * (1 + 0.34 * u2))
+    dl["et0_fao56"] = et0.clip(min=0).astype("float32").transpose("time", "latitude", "longitude")
+    dl["et0_fao56"].attrs = {"units": "mm day-1", "long_name": "FAO-56 Penman-Monteith reference "
+                             "evapotranspiration (Allen et al. 1998) from ERA5-Land T/Td + ERA5 ssrd, wind",
+                             "note": "derived, G=0, albedo 0.23, u2=0.748*u10"}
+    enc = {v: {"zlib": True, "complevel": 5, "dtype": "float32",
+               **({"chunksizes": (366, dl.sizes["latitude"], dl.sizes["longitude"])} if dl[v].ndim == 3 else {})}
+           for v in dl.data_vars}
+    enc["time"] = {"units": "days since 1950-01-01", "dtype": "int32"}
+    de.close()
+    dl.to_netcdf(fl.with_suffix(".nc.part"), engine="netcdf4", encoding=enc)
+    os.replace(fl.with_suffix(".nc.part"), fl)
+    log("added et0_fao56 to", fl)
 
 
 def era5_summary():

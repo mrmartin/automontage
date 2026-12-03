@@ -282,7 +282,9 @@ def build(basin, tslice=None, with_reservoirs=True, with_use=True, with_links=Tr
         qn = np.where(np.isfinite(res.qn), res.qn - draw_mean, res.qmin)
         par[:, route.R_QMIN] = np.maximum(res.qmin, qn)
         par[:, route.R_QSAFE] = np.maximum(res.qsafe, 2.0 * res.qa)
-        par[:, route.R_TAU] = TAU_DAYS
+        # small storage relative to inflow (Nové Mlýny): surplus has to leave faster
+        resid = (res.vsup - res.vdead) / (res.qa.clip(lower=1e-3) * 86400.0)
+        par[:, route.R_TAU] = np.clip(0.1 * resid, 0.5, TAU_DAYS)
         par[:, route.R_HEDGE] = HEDGE
         par[:, route.R_QMIN_HEDGE] = res.qmin
         t0 = np.searchsorted(time.values, pd.to_datetime(res.year.astype(int).astype(str) + "-01-01").values)
@@ -293,7 +295,8 @@ def build(basin, tslice=None, with_reservoirs=True, with_use=True, with_links=Tr
     if with_links and with_use:
         chp = np.asarray(u.chp.astype(str).tolist())
         src = np.where(np.char.startswith(chp, "4-13-02-0921"))[0]
-        dst = np.where(np.char.startswith(chp, "4-17-02-1123"))[0]
+        d = RiverKm(basin).locate("Kyjovka", 6.48, "Dyje")
+        dst = np.array([d]) if d >= 0 else np.zeros(0, int)
         hod = us[us.name.str.contains("převod do Teplého járku") & (us.kind == "POV")]
         if len(src) and len(dst) and len(hod):
             cap = float(hod.year_tis_m3.iloc[0]) * 1e3 / (365.25 * 86400.0)
