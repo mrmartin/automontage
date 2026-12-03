@@ -34,13 +34,23 @@ def _zones_like(src, gdf, col):
 
 
 def _drain_raster(src) -> np.ndarray:
-    """Tile-drained area (POZ polygons) burned on the land-cover grid; zeros if the layer is absent."""
-    cand = sorted((ROOT / "data/interim").glob("drainage*.gpkg")) + sorted((ROOT / "data/raw/drainage").rglob("*.gpkg"))
+    """Tile-drained area on the land-cover grid.
+
+    Preferred: the official MZe "Meliorace" layer rasterised by voda.download.drainage
+    (data/interim/drainage_mask_25m.tif, same grid as the land cover). Fallback: polygons in
+    data/interim/drainage_poz.gpkg (the canal-buffer proxy). Zeros if neither exists.
+    """
     out = np.zeros((src.height, src.width), "uint8")
+    m = ROOT / "data/interim/drainage_mask_25m.tif"
+    if m.exists():
+        with rasterio.open(m) as d:
+            assert d.shape == (src.height, src.width) and d.transform == src.transform, "drainage mask grid differs"
+            return (d.read(1) == 1).astype("uint8")
     p = ROOT / "data/interim/drainage_poz.gpkg"
     if not p.exists():
-        print("WARNING: no drainage polygon layer at", p, "- drained fraction set to 0", cand[:3])
+        print("WARNING: no drainage layer - drained fraction set to 0")
         return out
+    print("NOTE: official drainage mask missing - using the canal-buffer proxy", p.name)
     g = gpd.read_file(p, engine="pyogrio").to_crs(src.crs)
     g = g[~g.geometry.is_empty & g.geometry.notna()]
     features.rasterize(((geom, 1) for geom in g.geometry), out=out, transform=src.transform)

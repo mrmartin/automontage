@@ -34,7 +34,7 @@ PERIODS = {"1961-1990": (1961, 1990), "1981-2010": (1981, 2010), "1991-2020": (1
            "2011-2025": (2011, 2025), "2021-2050": (2021, 2050), "2041-2070": (2041, 2070),
            "2071-2100": (2071, 2100)}
 OUTPUTS = ("runoff", "aet", "recharge", "base")
-ROUTING_ONLY = {"nm_storage", "new_reservoirs", "rules_conserve", "danube_2", "danube_4", "skim_mar",
+ROUTING_ONLY = {"nm_storage", "new_reservoirs", "lapv_all", "rules_conserve", "danube_2", "danube_4", "skim_mar",
                 "demand_minus20", "irrigation_growth", "dukovany_new"}
 MEASURE_SETS = {
     **{m: [m] for m in scenarios.MEASURES},

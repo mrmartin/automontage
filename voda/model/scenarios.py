@@ -21,8 +21,11 @@ from .core import CROP, CROP_DRAINED, FOREST, GRASS, WATER
 MEASURES = {
     # storage and operating rules
     "nm_storage": "Nové Mlýny: restore storage by raising the level 35 cm (+5.165 lower, +3.577 middle mil. m3; PM project)",
-    "new_reservoirs": "New reservoirs: Vlachovice (Vlára) + 5 protected LAPV sites in the Dyje basin. ASSUMED sizing: "
-                      "active storage = 30 % of mean annual inflow, release target 35 % of mean flow",
+    "new_reservoirs": "New reservoirs at 6 protected sites: Vlachovice + Borovnice, Brodce, Kuřimské Jestřabí, Plaveč, "
+                      "Vysočany (Generel LAPV volumes, 71.5 mil. m3 together). Split into storage zones and the "
+                      "release target are ASSUMED",
+    "lapv_all": "The 28 protected reservoir sites of the Generel LAPV that could be placed on the network (612 mil. m3). Upper bound "
+                "of what new storage could do; zones and release targets ASSUMED",
     "rules_conserve": "Operating rules: keep reservoirs full all year (no autumn drawdown) and start saving water at 40 % "
                       "instead of 20 % of active storage. ASSUMED",
     # landscape
@@ -43,11 +46,40 @@ MEASURES = {
                          "not an improvement)",
     "dukovany_new": "Dukovany: net consumption +60 % during overlap of old and new units; ASSUMED (stress case)",
 }
-NEW_RES = [  # name, river, lon, lat  (location approximate: nearest unit on that river)
-    ("Vlachovice", "Vlára", 17.94, 49.125), ("Borovnice (LAPV)", "Svratka", 16.17, 49.67),
-    ("Kuřimské Jestřabí (LAPV)", "Loučka", 16.31, 49.345), ("Plaveč (LAPV)", "Jevišovka", 16.08, 48.93),
-    ("Vysočany (LAPV)", "Želetavka", 15.69, 48.94), ("Brodce (LAPV)", "Brtnice", 15.68, 49.28),
-]
+PRIORITY_SITES = ("Vlachovice", "Borovnice", "Brodce", "Kuřimské Jestřabí", "Plaveč", "Vysočany")
+
+
+def lapv_sites(basin, only_priority=True):
+    """Protected reservoir sites (Generel LAPV 2020, MZe) located on the unit network.
+
+    Volumes, flooded areas and catchment areas are quoted (data/human/lapv_sites.csv). A site is
+    placed at the unit of its hydrological-order catchment whose upstream area is closest to the
+    printed catchment area.
+    """
+    import pandas as pd
+    d = pd.read_csv(hum.HUM / "lapv_sites.csv")
+    d = d[d.volume_mil_m3.notna() & d.catchment_km2.notna()]
+    if only_priority:
+        d = d[d.site.isin(PRIORITY_SITES)]
+    chp = np.asarray(basin.units.chp.astype(str).tolist())
+    rows = []
+    for x in d.itertuples():
+        parts = str(x.hydrol_order).split("-")
+        if len(parts) < 4:
+            continue
+        pref = "-".join(parts[:3]) + "-" + parts[3].zfill(3)
+        cand = np.where(np.char.startswith(chp, pref))[0]
+        if len(cand) == 0:
+            cand = np.where(np.char.startswith(chp, "-".join(parts[:3])))[0]
+        if len(cand) == 0:
+            continue
+        ratio = basin.area_up[cand] / x.catchment_km2
+        j = int(np.argmin(np.abs(np.log(ratio))))
+        if not 0.6 < ratio[j] < 1.6:
+            continue
+        rows.append(dict(site=x.site, stream=x.stream, uid=int(cand[j]), catchment_km2=x.catchment_km2,
+                         area_model_km2=float(basin.area_up[cand[j]]), volume_mil_m3=x.volume_mil_m3, area_ha=x.area_ha))
+    return pd.DataFrame(rows).drop_duplicates("uid")
 
 
 @dataclass
@@ -127,18 +159,23 @@ def make(basin, theta, measures=(), human=None, qmean=None, start_index=0) -> Se
                 i = ridx[nm]
                 for c in (route.R_VSUP, route.R_VFLOOD, route.R_VMAX):
                     h["res_par"][i, c] += add
-        elif m == "new_reservoirs":
+        elif m in ("new_reservoirs", "lapv_all"):
             assert qmean is not None
-            for name, river, lon, lat in NEW_RES:
-                uid = _find_unit(basin, river, lon, lat)
-                if uid in set(h["res_unit"].tolist()):
+            taken = set(h["res_unit"].tolist())
+            for x in lapv_sites(basin, only_priority=(m == "new_reservoirs")).itertuples():
+                if x.uid in taken:
                     continue
-                q = float(qmean[uid])
-                vact = 0.30 * q * 365.25 * 86400.0
-                _add_reservoir(h, uid, 0.05 * vact, vact, 0.1 * vact, vact / 1e6 * 8.0, 0.35 * q, 0.12 * q, 20.0 * q,
+                taken.add(x.uid)
+                q = float(qmean[x.uid])
+                vo = x.volume_mil_m3 * 1e6                      # total controllable storage (quoted)
+                vact = 0.80 * vo
+                rel = vact / max(q * 365.25 * 86400.0, 1.0)     # active storage in years of inflow
+                target = float(np.clip(0.2 + rel, 0.25, 0.75)) * q
+                _add_reservoir(h, x.uid, 0.05 * vo, vact, 0.15 * vo, x.area_ha, target, 0.1 * q, 20.0 * q,
                                hum.TAU_DAYS, t0=start_index)
-                s.notes.append(f"{name}: unit {uid}, area {basin.area_up[uid]:.0f} km2, mean flow {q:.2f} m3/s, "
-                               f"active {vact / 1e6:.1f} mil m3")
+                s.notes.append(f"{x.site} ({x.stream}): unit {x.uid}, catchment {x.catchment_km2:.0f} km2 "
+                               f"(model {x.area_model_km2:.0f}), Vo {x.volume_mil_m3} mil m3, mean flow {q:.2f} m3/s, "
+                               f"release target {target:.2f} m3/s")
         elif m == "rules_conserve":
             h["res_target"][:] = 1.0
             h["res_par"][:, route.R_HEDGE] = 0.4
