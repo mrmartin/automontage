@@ -70,13 +70,15 @@ def _unit_reaches(quick, base, wq, wb, area, nxt_local, order_local, up_rank_len
 
 
 def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, periods: dict, beta=0.35,
-                     dry_threshold_ls=0.05, summer=(6, 7, 8, 9)):
+                     dry_threshold_ls=0.05, summer=(6, 7, 8, 9), ref_period=None):
     """Compute STATS for each reach and period.
 
     res: result of Basin.run(..., outputs=('runoff','quick','base'), class_yield=True) over ALL units
     reaches: rid, uid, next_rid, length_m, local_area_km2, up_area_km2
     rattrs: rid, f_* class fractions
     periods: {name: (start, end)}
+    ref_period: (start, end) used to define the reference base flow of each unit (default: whole run), so
+                that the active-network rule means the same thing in every period of the run
     Returns DataFrame indexed by rid with columns '<period>:<stat>'.
     """
     time = res["time"]
@@ -88,6 +90,8 @@ def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, pe
                                                        "f_water"]].values
     pm = {k: (time >= pd.Timestamp(a)) & (time <= pd.Timestamp(b)) for k, (a, b) in periods.items()}
     is_summer = np.isin(time.month, summer)
+    refmask = np.ones(nt, bool) if ref_period is None else \
+        (time >= pd.Timestamp(ref_period[0])) & (time <= pd.Timestamp(ref_period[1]))
     cols = [f"{p}:{s}" for p in periods for s in STATS]
     result = np.full((len(reaches), len(cols)), np.nan, np.float32)
     rid_pos = pd.Series(np.arange(len(reaches)), index=reaches.rid.values)
@@ -130,7 +134,7 @@ def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, pe
         up_rank_len = np.empty(nr)
         up_rank_len[desc] = cum / max(length.sum(), 1.0)
         base = base_u[u].astype(np.float64)
-        base_ref = float(np.quantile(base, 0.75))
+        base_ref = float(np.quantile(base[refmask], 0.75))
         # routed inflows from upstream units enter at the reach their outlet reach points to
         ins, at = [], []
         outlet_local = int(desc[0])
