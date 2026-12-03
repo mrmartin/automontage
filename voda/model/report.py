@@ -188,7 +188,7 @@ def fig_valid():
         ax.axhline(1, color=AXIS, lw=1)
         ax.set_ylabel("simulated / observed")
         ax.set_title("Simulated / observed in 5-year blocks\n(median of near-natural gauges)", fontsize=9)
-        ax.legend(loc="upper left", fontsize=7.5)
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2, fontsize=7.5, frameon=False)
         _save(fig, "valid_change")
         cg.round(1).to_csv(TAB / "validation_change_gauges.csv", index=False)
         cb.round(3).to_csv(TAB / "validation_drift_blocks.csv")
@@ -362,7 +362,8 @@ def fig_future():
         n=("model", "size"), **{f"{v}_{q}": (v, (lambda x, qq=qq: np.percentile(x, qq)))
                                 for v in ("dT", "dP", "dPET", "dAET", "dR", "dRech") for q, qq in (("p10", 10), ("p50", 50), ("p90", 90))}).round(1)
     summ.to_csv(TAB / "future_basin_change.csv")
-    fig, axes = plt.subplots(1, 4, figsize=(12, 3))
+    fig, axes = plt.subplots(2, 2, figsize=(9.5, 6))
+    axes = axes.ravel()
     for ax, (v, t) in zip(axes, (("dT", "Temperature change (°C)"), ("dP", "Precipitation change (%)"),
                                  ("dPET", "Potential ET change (%)"), ("dR", "Runoff change (%)"))):
         for j, (sc, (lab, col)) in enumerate(SCEN.items()):
@@ -370,14 +371,16 @@ def fig_future():
                 d = ch[(ch.scenario == sc) & (ch.period == p)][v]
                 if len(d):
                     med = _interval(ax, i + (j - 0.5) * 0.28, d, col, lab if i == 0 else None)
-                    ax.annotate(f"{med:+.1f}" if v == "dT" else f"{med:+.0f}", (i + (j - 0.5) * 0.28, med), xytext=(7, -3), textcoords="offset points", fontsize=7.5)
+                    ax.annotate(f"{med:+.1f}" if v == "dT" else f"{med:+.0f}", (i + (j - 0.5) * 0.28, med), xytext=((-7, -3) if j == 0 else (7, -3)), ha=("right" if j == 0 else "left"), textcoords="offset points", fontsize=7.5)
         ax.axhline(0, color=AXIS, lw=1)
         ax.set_xticks(range(3))
         ax.set_xticklabels(FPER)
+        ax.set_xlim(-0.6, 2.6)
         ax.set_title(t)
         ax.grid(axis="x", visible=False)
-    axes[0].legend(fontsize=7.5, loc="upper left")
-    fig.suptitle("Whole basin, change from 1981-2010: median of climate models (dot) and 10-90 % range (line)", x=0.01, ha="left", fontsize=10, fontweight="bold", y=1.06)
+    fig.legend(*axes[0].get_legend_handles_labels(), fontsize=8, loc="lower center", ncol=2, bbox_to_anchor=(0.5, -0.05), frameon=False)
+    fig.suptitle("Whole basin, change from 1981-2010: median of climate models (dot) and 10-90 % range (line)", x=0.01, ha="left", fontsize=10, fontweight="bold", y=1.0)
+    fig.tight_layout()
     _save(fig, "future_basin")
     # profiles
     fp = pd.read_parquet(RES / "future_profiles.parquet")
