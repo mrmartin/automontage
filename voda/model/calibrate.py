@@ -9,6 +9,14 @@ and evaluated - not tuned - at the remaining gauges.
 
 Objective per gauge: 0.5*KGE(sqrt Q) + 0.3*KGE(log Q) + 0.2*KGE(Q); the calibrated score is
 the mean over gauges of that number (clipped at -0.5 so that one bad gauge cannot dominate).
+
+Two fits are made:
+  split-sample  python -m voda.model.calibrate 350 1          fitted on 1981-2010 only; 1962-1980 and
+                2011-2025 are kept for testing (theta_split_sample.json)
+  final         python -m voda.model.calibrate 250 5 final    fitted on 1966-2025, started from the
+                split-sample result, with a penalty on drift: the ratio simulated/observed must not
+                change between 1966-1990, 1991-2010 and 2011-2025 (for mean Q and mean sqrt Q).
+                This is the parameter set used for the experiments (theta.json).
 """
 from __future__ import annotations
 
@@ -31,6 +39,22 @@ SPINUP = "1976-01-01"
 CAL = ("1981-01-01", "2010-12-31")
 VAL1 = ("2011-01-01", "2025-12-31")
 VAL0 = ("1962-01-01", "1980-12-31")
+FINAL_SPINUP, FINAL = "1961-01-01", ("1966-01-01", "2025-12-31")
+BLOCKS = (("1966-01-01", "1990-12-31"), ("1991-01-01", "2010-12-31"), ("2011-01-01", "2025-12-31"))
+W_DRIFT = 1.0
+
+
+def drift(sim: np.ndarray, obs: np.ndarray, blocks) -> float:
+    """Spread (std of log) of the ratio simulated/observed across time blocks, mean of Q and sqrt Q."""
+    out = []
+    for f in (lambda x: x, np.sqrt):
+        r = []
+        for m in blocks:
+            mm = m & np.isfinite(obs)
+            if mm.sum() >= 5 * 365:
+                r.append(np.log(max(f(sim[mm]).mean(), 1e-9) / max(f(obs[mm]).mean(), 1e-9)))
+        out.append(np.std(r) if len(r) >= 2 else 0.0)
+    return float(np.mean(out))
 
 
 def gauge_score(sim: np.ndarray, obs: np.ndarray) -> float:
@@ -49,7 +73,7 @@ def select_gauges(b: Basin, obs: pd.DataFrame, period, min_years=8, max_ctrl=0.1
 
 
 class Objective:
-    def __init__(self, b: Basin, obs: pd.DataFrame, gauges: pd.DataFrame, period=CAL, spinup=SPINUP):
+    def __init__(self, b: Basin, obs: pd.DataFrame, gauges: pd.DataFrame, period=CAL, spinup=SPINUP, blocks=None):
         self.b, self.g = b, gauges
         self.sel = b.upstream_mask(gauges.uid.values)
         i0 = int(np.searchsorted(b.time, pd.Timestamp(spinup)))
@@ -59,6 +83,8 @@ class Objective:
         self.eval_mask = self.t >= pd.Timestamp(period[0])
         self.obs = obs.reindex(self.t)[gauges.id.values].values.T.astype(float)   # (ng, nt)
         self.n_eval = 0
+        self.blocks = None if blocks is None else [np.asarray((self.t >= pd.Timestamp(a)) & (self.t <= pd.Timestamp(z)))
+                                                   for a, z in blocks]
 
     def scores(self, theta) -> np.ndarray:
         res = self.b.run(theta, sel=self.sel, tslice=self.ts)
@@ -67,6 +93,8 @@ class Objective:
         out = np.empty(len(self.g))
         for j, gid in enumerate(self.g.id.values):
             out[j] = gauge_score(sim[gid].values[m], self.obs[j][m])
+            if self.blocks is not None:
+                out[j] -= W_DRIFT * drift(sim[gid].values, self.obs[j], self.blocks)
         self.n_eval += 1
         return out
 
@@ -106,15 +134,18 @@ def dds(obj, x0, lo, hi, n_iter=500, r=0.2, seed=0, log=None, fixed=None):
     return x_best, f_best, hist
 
 
-def main(n_iter=400, seed=1):
+def main(n_iter=400, seed=1, final=False):
     OUTDIR.mkdir(parents=True, exist_ok=True)
-    b = Basin(start=SPINUP, end=VAL1[1])
-    obs = load_obs_q(SPINUP, VAL1[1])
+    spin, per = (FINAL_SPINUP, FINAL) if final else (SPINUP, CAL)
+    b = Basin(start=spin, end=VAL1[1])
+    obs = load_obs_q(spin, VAL1[1])
     g = select_gauges(b, obs, CAL)
     print("calibration gauges:", len(g), "| units simulated:", int(b.upstream_mask(g.uid.values).sum()), flush=True)
-    obj = Objective(b, obs, g)
+    obj = Objective(b, obs, g, period=per, spinup=spin, blocks=BLOCKS if final else None)
     x0 = params.DEFAULT.copy()
     prev = OUTDIR / "theta.json"
+    if final and not (OUTDIR / "theta_split_sample.json").exists():
+        (OUTDIR / "theta_split_sample.json").write_text(prev.read_text())
     if prev.exists():
         d = json.loads(prev.read_text())
         x0 = np.array([d["theta"].get(nm, df) for nm, df in zip(params.NAMES, params.DEFAULT)])
@@ -128,10 +159,11 @@ def main(n_iter=400, seed=1):
     g.to_parquet(OUTDIR / "calib_gauges.parquet", index=False)
     (OUTDIR / "theta.json").write_text(json.dumps(
         dict(theta=dict(zip(params.NAMES, [float(v) for v in x])), objective=f, n_gauges=len(g),
-             period=CAL, history=hist, n_iter=n_iter, seed=seed), indent=1))
+             period=per, fit="final, with drift penalty" if final else "split-sample", history=hist,
+             n_iter=n_iter, seed=seed), indent=1))
     print("final", f, "median gauge score", float(np.nanmedian(s)))
 
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    main(int(a[0]) if a else 400, int(a[1]) if len(a) > 1 else 1)
+    main(int(a[0]) if a else 400, int(a[1]) if len(a) > 1 else 1, final=len(a) > 2 and a[2] == "final")

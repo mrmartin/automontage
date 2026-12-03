@@ -53,6 +53,13 @@ water balance (`voda/model/core.py`, close to HBV/BILAN):
        ->  upper zone (quick flow, interflow)  ->  percolation
        ->  fast groundwater store  +  slow groundwater store (multi-year memory)  ->  base flow
 
+The vegetation season follows temperature (`voda/model/pheno.py`): the monthly tables of crop
+coefficient and interception are read at a position shifted by 4 days per K in spring
+(earlier), 1 day per K in autumn (later) and 5 days per K for crop development, relative to
+1981-2010 (literature values, not calibrated). The season now starts about 8 days earlier
+than in the 1960s. The effect on annual runoff is small (about 1 %), because evaporation in
+this basin is limited by water, not by the length of the season.
+
 Parameters are not fitted per catchment. One global vector of 40 coefficients is mapped to
 units through physical attributes (`voda/model/params.py`): soil store = plant-available
 water capacity (SoilGrids 250 m + pedotransfer) x root factor of the class; percolation and
@@ -84,8 +91,11 @@ reservoirs, abstractions and returns, transfers, optional alluvial-aquifer boxes
   leaks into sewers, which the runoff model already produces, so all discharges are scaled
   by one factor (0.70) so that returns equal 88 % of non-irrigation abstractions.
   Net consumption is about 31 mil. m³/yr plus about 30 mil. m³/yr at the Dukovany plant.
-* Groundwater abstraction is taken from base flow at the unit of the well field; what the
-  local stream cannot supply is taken from the streams downstream.
+* Groundwater abstraction depletes base flow. A well field is spread over the units of its
+  hydrogeological region within 12 km (its capture zone). A stream never loses more than
+  30 % of its unpumped flow to wells; the remainder is taken from the streams further down.
+  The 30 % is an assumption checked at the Svitava gauges below the Březová well field
+  (0.85 m³/s for Brno): published mean flow at Rozhraní 0.69 m³/s, simulated 0.76.
 * History: one assumed multiplier on all use (rising to 1.8 x today around 1990, falling
   to today's level by 2002, flat since, as the 2002-2024 totals show).
 * Transfers: Hodonín power plant (Morava -> Teplý járek -> Kyjovka, 60 mil. m³/yr).
@@ -94,19 +104,33 @@ reservoirs, abstractions and returns, transfers, optional alluvial-aquifer boxes
 
 ## 5. Calibration and validation
 
-Calibration (`voda/model/calibrate.py`): DDS search on the gauges whose upstream area is
-at most 10 % reservoir-controlled, period 1981-2010 (spin-up from 1976). Objective per
-gauge 0.5 KGE(sqrt Q) + 0.3 KGE(log Q) + 0.2 KGE(Q), averaged over gauges - weighted
-towards low and medium flows because the purpose is water availability, not floods.
+Calibration (`voda/model/calibrate.py`): DDS search on the 119 gauges whose upstream area is
+at most 10 % reservoir-controlled. Objective per gauge 0.5 KGE(sqrt Q) + 0.3 KGE(log Q) +
+0.2 KGE(Q), averaged over gauges - weighted towards low and medium flows because the purpose
+is water availability, not floods. Two fits:
 
-Validation (`voda/model/validate.py`), none of it used in calibration:
+1. **Split-sample test.** Fitted on 1981-2010 only; 1962-1980 and 2011-2025 are kept aside
+   to show how the model performs on years it has not seen.
+2. **Final fit.** Started from (1), fitted on 1966-2025 with a penalty on drift (the ratio
+   simulated/observed must stay the same in 1966-1990, 1991-2010 and 2011-2025). Reason:
+   the split-sample test showed that the model reproduced only about two thirds of the
+   observed decline in mean flow and little of the decline in low flows; a model used for
+   climate projections should have seen the 2015-2019 drought. All experiments use this fit.
+   What remains independent for it: gauges not used in calibration, published statistics,
+   groundwater, snow.
 
-* the same gauges in 2011-2025 and 1962-1980, and the gauges below reservoirs in all periods;
+Validation (`voda/model/validate.py`):
+
+* the calibration gauges outside the calibration period (fit 1), and gauges below reservoirs;
 * ČHMÚ naturalised monthly flows (191 stations) against the run without reservoirs and use;
 * ČHMÚ published 1991-2020 mean flow and Q355 (the legal low-flow reference);
+* long-term change: observed against simulated change 1961-1990 -> 2011-2025 at gauges with
+  long records, and the ratio simulated/observed in 5-year blocks;
 * groundwater: simulated storage against observed borehole levels and spring yields;
 * snow water equivalent at climate stations;
 * water balance against published figures (ET share of precipitation).
+
+Gauges on mill races and diversion channels are excluded.
 
 ## 6. Streams: reach-level flow and drying
 

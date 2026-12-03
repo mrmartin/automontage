@@ -48,7 +48,7 @@ def export(hgr: int, cell=250.0, start="1991-01-01", end="2020-12-31"):
     out.mkdir(parents=True, exist_ok=True)
     b = Basin("1981-01-01", end)
     ug = gpd.read_file(ROOT / "data/model/units.gpkg", engine="pyogrio")[["uid", "geometry"]].to_crs(3035)
-    inreg = (b.units.hgr_quat == hgr).values | (b.units.hgr == hgr).values
+    inreg = (b.units.hgr_quat.astype(str) == str(hgr)).values | (b.units.hgr.astype(str) == str(hgr)).values
     if not inreg.any():
         raise SystemExit(f"no unit belongs to HGR {hgr}")
     reg = ug[ug.uid.isin(np.where(inreg)[0])]

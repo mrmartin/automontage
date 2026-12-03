@@ -24,8 +24,8 @@ C1, C2, C3, C4 = "#257de0", "#f47230", "#00b894", "#f2a600"
 GREY, INK, INK2, GRID, AXIS = "#9c9c9c", "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 SEQ = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
 DIV = ["#b3282a", "#dc3c3d", "#ef8f8f", "#f6c6c6", "#efefef", "#b6d5f8", "#6aabf1", "#257de0", "#0f4a96"]
-KEY = ["Moravičany", "Olomouc", "Dluhonice", "Kroměříž", "Strážnice", "Bílovice nad Svitavou", "Židlochovice",
-       "Ivančice", "Znojmo", "Ladná"]
+KEY = ["Moravičany", "Olomouc-Nové Sady", "Dluhonice", "Kroměříž", "Strážnice", "Bílovice nad Svitavou", "Židlochovice",
+       "Ivančice", "VD Znojmo", "Ladná"]
 
 
 def _plt():
@@ -163,6 +163,33 @@ def fig_valid():
     ax.set_axis_off()
     ax.set_title("Model skill at gauges in the period not used for calibration (dot size ~ catchment area)")
     _save(fig, "valid_map")
+    # 5. long-term change: observed against simulated
+    f = V / "change_gauges.parquet"
+    if f.exists():
+        cg, cb = pd.read_parquet(f), pd.read_parquet(V / "change_blocks.parquet")
+        fig, axes = plt.subplots(1, 3, figsize=(12.5, 3.6), gridspec_kw=dict(width_ratios=[1, 1, 1.35]))
+        for ax, (o, s_, t) in zip(axes, (("dq_obs", "dq_actual", "Mean flow"), ("dq355_obs", "dq355_actual", "Low flow Q355"))):
+            x, y = cg[o].clip(-90, 60), cg[s_].clip(-90, 60)
+            ax.plot(x, y, "o", ms=4.5, color=C1, mec="white", mew=0.8)
+            ax.plot([-90, 60], [-90, 60], color=AXIS, lw=1)
+            ax.axhline(0, color=AXIS, lw=0.8)
+            ax.axvline(0, color=AXIS, lw=0.8)
+            ax.set_xlim(-90, 60)
+            ax.set_ylim(-90, 60)
+            ax.set_xlabel("observed change, %")
+            ax.set_ylabel("simulated change, %")
+            ax.set_title(f"{t}, 2011-2025 vs 1961-1990\nmedian observed {cg[o].median():+.0f} %, simulated {cg[s_].median():+.0f} % ({len(cg)} gauges)", fontsize=9)
+        ax = axes[2]
+        cb = cb[(cb.index >= 1960) & (cb.index <= 2020)]
+        ax.plot(cb.index + 2.5, cb.mean_flow_sim_over_obs, "-o", ms=5, color=C1, mec="white", mew=1.2, label="mean flow")
+        ax.plot(cb.index + 2.5, cb.min7_sim_over_obs, "-o", ms=5, color=C2, mec="white", mew=1.2, label="lowest 7-day flow of the year")
+        ax.axhline(1, color=AXIS, lw=1)
+        ax.set_ylabel("simulated / observed")
+        ax.set_title("Drift: ratio simulated/observed in 5-year blocks\n(median of near-natural gauges)", fontsize=9)
+        ax.legend(loc="upper left", fontsize=7.5)
+        _save(fig, "valid_change")
+        cg.round(1).to_csv(TAB / "validation_change_gauges.csv", index=False)
+        cb.round(3).to_csv(TAB / "validation_drift_blocks.csv")
     # tables
     summ = g.groupby(["period", "calibrated"]).agg(n=("id", "size"), kge=("kge_actual", "median"), kge_sqrt=("kge_sqrt_actual", "median"),
                                                    nse=("nse_actual", "median"), abs_bias=("bias_pct_actual", lambda x: x.abs().median()),
@@ -199,8 +226,8 @@ def fig_history():
     obs = load_obs_q("1961-01-01", "2025-12-31")
     sa = pd.read_parquet(RES / "hist_gauges_daily_actual.parquet")
     sn = pd.read_parquet(RES / "hist_gauges_daily_natural.parquet")
-    g = pd.read_parquet(ROOT / "data/model/gauges.parquet").drop_duplicates("name").set_index("name")
-    pick = [n for n in ("Strážnice", "Ladná", "Olomouc", "Znojmo") if n in g.index and g.id[n] in sa]
+    g = pd.read_parquet(ROOT / "data/model/gauges.parquet").sort_values("area_km2", ascending=False).drop_duplicates("name").set_index("name")
+    pick = [n for n in ("Strážnice", "Ladná", "Olomouc-Nové Sady", "Židlochovice") if n in g.index and g.id[n] in sa]
     fig, axes = plt.subplots(1, len(pick), figsize=(3.3 * len(pick), 2.9))
     m7 = lambda x: x.rolling(7).mean().groupby(x.index.year).min()   # noqa: E731
     for ax, n in zip(np.atleast_1d(axes), pick):
@@ -214,7 +241,7 @@ def fig_history():
         ax.set_title(f"{n} ({g.river[n]})")
         ax.set_ylabel("lowest 7-day flow of the year (m³/s)")
         ax.set_ylim(0, None)
-    np.atleast_1d(axes)[0].legend(fontsize=7, loc="upper right")
+    fig.legend(*np.atleast_1d(axes)[0].get_legend_handles_labels(), loc="lower center", ncol=3, fontsize=8, bbox_to_anchor=(0.5, -0.08))
     _save(fig, "hist_lowflow")
     # map: change of Q355 and mean flow per unit, natural run (climate only)
     u = pd.read_parquet(RES / "runs/hist_natural/units.parquet").set_index("uid")
@@ -222,7 +249,7 @@ def fig_history():
     for ax, (st, t) in zip(axes, (("q_mean", "Mean flow"), ("q355", "Low flow Q355"))):
         ch = 100 * (u[f"2011-2025:{st}"] / u[f"1961-1990:{st}"].clip(lower=1e-6) - 1)
         _map(ax, ch.values, _div_cmap(), -50, 50, "change, %")
-        ax.set_title(f"{t}: 2011-2025 compared with 1961-1990 (climate only, simulated)")
+        ax.set_title(f"{t}: 2011-2025 vs 1961-1990 (simulated, climate only)", fontsize=9.5)
     _save(fig, "hist_change_map")
 
 

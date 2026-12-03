@@ -9,3 +9,7 @@ data/logs/
 data/model/forcing*.nc
 data/model/*.tif
 data/model/calib/*.npy
+data/results/mf6/
+data/results/hist_gauges_daily_*.parquet
+data/results/hist_reservoir_volume_daily.parquet
+data/results/runs/fut_*/

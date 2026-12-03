@@ -191,6 +191,50 @@ def balance(b: Basin) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def change(b: Basin) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Does the model reproduce the observed long-term change?
+
+    Returns (per gauge with a long record: observed and simulated change of mean flow and Q355
+    between 1961-1990 and 2011-2025, on the days with observations;
+    per 5-year block: median over near-natural gauges of simulated/observed mean flow and
+    lowest 7-day flow)."""
+    obs = load_obs_q("1961-01-01", "2025-12-31")
+    sims = {k: pd.read_parquet(RES / f"hist_gauges_daily_{k}.parquet").loc["1961-01-01":] for k in ("natural", "actual")}
+    g = b.gauges.drop_duplicates("id").set_index("id")
+    ctrl = pd.Series(b.reservoir_control()[g.uid.values], index=g.index)
+    skip = _artificial(b.gauges)
+    q355 = lambda x: float(np.nanquantile(x, 1 - 355 / 365.25))      # noqa: E731
+    pct = lambda z, a: 100 * (z / max(a, 1e-6) - 1)                  # noqa: E731
+    rows, ids = [], []
+    for i in obs.columns:
+        if i not in sims["actual"] or i in skip or i not in g.index:
+            continue
+        o1, o2 = obs[i].loc["1961":"1990"], obs[i].loc["2011":"2025"]
+        if o1.notna().sum() < 25 * 365 or o2.notna().sum() < 12 * 365:
+            continue
+        row = dict(id=i, name=g.name[i], river=g.river[i], area_km2=g.area_km2[i], ctrl=ctrl[i],
+                   dq_obs=pct(o2.mean(), o1.mean()), dq355_obs=pct(q355(o2), q355(o1)))
+        for k, s in sims.items():
+            s1, s2 = s[i].loc["1961":"1990"][o1.notna().values], s[i].loc["2011":"2025"][o2.notna().values]
+            row[f"dq_{k}"] = pct(s2.mean(), s1.mean())
+            row[f"dq355_{k}"] = pct(q355(s2), q355(s1))
+        rows.append(row)
+        if ctrl[i] <= 0.10:
+            ids.append(i)
+    per_gauge = pd.DataFrame(rows)
+    o = obs[ids]
+    s = sims["natural"][ids].reindex(o.index).where(o.notna())
+    blk = np.asarray((o.index.year // 5) * 5)
+    m7 = lambda x: x.rolling(7).mean().groupby(np.asarray(x.index.year)).min()      # noqa: E731
+    a, c = m7(o), m7(s)
+    kb = np.asarray((a.index // 5) * 5)
+    blocks = pd.DataFrame({"mean_flow_sim_over_obs": (s.groupby(blk).mean() / o.groupby(blk).mean()).median(1),
+                           "min7_sim_over_obs": (c.groupby(kb).mean() / a.groupby(kb).mean()).median(1),
+                           "n_gauges": o.groupby(blk).apply(lambda x: int((x.notna().mean() > 0.8).sum()))})
+    blocks.index.name = "block_start"
+    return per_gauge, blocks
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     b = Basin("1960-01-01", "2025-12-31")
@@ -199,6 +243,9 @@ def main():
     natural_monthly(b).to_parquet(OUT / "natural_monthly.parquet")
     published(b).to_parquet(OUT / "published.parquet")
     balance(b).to_parquet(OUT / "balance.parquet")
+    cg, cb = change(b)
+    cg.to_parquet(OUT / "change_gauges.parquet")
+    cb.to_parquet(OUT / "change_blocks.parquet")
     theta = load_theta()
     warm = b.run(theta, tslice=slice(0, 3653))["state"]
     res = b.run(theta, outputs=("runoff", "lz", "swe"), state=warm)
@@ -219,6 +266,9 @@ def main():
     if len(sn):
         print("snow: median r", sn.r.median().round(2), "annual max r", sn.r_annual_max.median().round(2))
     print(balance(b).round(1).to_string())
+    print("change 1961-1990 -> 2011-2025 at", len(cg), "long-record gauges (median): mean flow obs %.0f %%, sim %.0f %% | Q355 obs %.0f %%, sim %.0f %%" % (
+        cg.dq_obs.median(), cg.dq_actual.median(), cg.dq355_obs.median(), cg.dq355_actual.median()))
+    print(cb.round(2).to_string())
 
 
 if __name__ == "__main__":

@@ -1,0 +1,12 @@
+,,,bias_pct_actual,bias_pct_actual,bias_pct_actual,kge_actual,kge_actual,kge_actual
+period,,,cal 1981-2010,val 1962-1980,val 2011-2025,cal 1981-2010,val 1962-1980,val 2011-2025
+name,river,area_km2,,,,,,
+Bílovice nad Svitavou,Svitava,1120.18,-5.48,-16.6,-14.9,0.77,0.67,0.67
+Dluhonice,Bečva,1592.32,9.42,5.62,3.12,0.76,0.74,0.73
+Ivančice,Jihlava,2679.7,-15.78,-15.5,-4.44,0.69,0.68,0.69
+Kroměříž,Morava,7012.53,2.05,-2.39,1.42,0.84,0.84,0.83
+Ladná,Dyje,12285.42,-0.85,,3.69,0.8,,0.7
+Moravičany,Morava,1559.11,8.55,-7.04,13.15,0.81,0.78,0.8
+Strážnice,Morava,9145.07,4.2,0.43,8.45,0.83,0.83,0.81
+Strážnice,Velička,172.8,2.35,5.17,28.48,0.75,0.73,0.52
+Židlochovice,Svratka,3937.78,4.82,1.23,2.64,0.81,0.81,0.77

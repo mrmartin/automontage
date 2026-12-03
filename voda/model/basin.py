@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import core, params, route
+from . import core, params, pheno, route
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = ROOT / "data/model"
@@ -28,6 +28,7 @@ class Basin:
         self.area_up = u.area_up_km2.values
         self.time = pd.date_range(start, end, freq="D")
         self.month = (self.time.month.values - 1).astype(np.int64)
+        self.phenology = True      # vegetation season follows temperature (pheno.py); False = fixed calendar
         geo = self.units.hgr_group.map(params.GEO_OF)
         # units outside Czechia have no HGR: take the group of the nearest unit that has one
         if geo.isna().any():
@@ -122,8 +123,18 @@ class Basin:
         mask[core.O_RUNOFF] = True
         out = np.zeros((len(core.OUT_NAMES), n, nt), np.float32) if len(want) > 1 or True else None
         st = core.initial_state(n, a["smax"][idx]) if state is None else state.copy()
-        args = (np.ascontiguousarray(P), np.ascontiguousarray(T), np.ascontiguousarray(PET), month,
-                a["frac"][idx], a["smax"][idx], a["beta"][idx], a["lp"][idx], a["kc"], a["imax"], a["ddf"][idx],
+        # vegetation season: monthly tables read at a temperature-shifted position (pheno.py)
+        Tall = self.T if forcing is None else forcing["T"]
+        key = (id(Tall), Tall.shape)
+        if getattr(self, "_tb_key", None) != key:
+            self._tb_key, self._tb = key, (Tall * (self.area / self.area.sum())[:, None]).sum(0)
+        time_all = self.time if forcing is None or "time" not in forcing else forcing["time"]
+        tb = self._tb[ts] if self.phenology else None
+        kc_t = pheno.daily_table(a["kc"], time_all[ts], tb)
+        imax_t = pheno.daily_table(a["imax"], time_all[ts], tb)
+        day = np.arange(nt, dtype=month.dtype)
+        args = (np.ascontiguousarray(P), np.ascontiguousarray(T), np.ascontiguousarray(PET), day,
+                a["frac"][idx], a["smax"][idx], a["beta"][idx], a["lp"][idx], kc_t, imax_t, a["ddf"][idx],
                 a["imperv"], a["snow_p"], a["k0"][idx], a["uzl"][idx], a["k1"][idx], a["cperc"][idx], a["k2"][idx],
                 a["k3"][idx], a["fslow"][idx], a["kd"][idx], a["fd"][idx], a["loss"][idx])
         cls = None

@@ -20,7 +20,8 @@ from .core import CROP, CROP_DRAINED, FOREST, GRASS, WATER
 
 MEASURES = {
     # storage and operating rules
-    "nm_storage": "Nové Mlýny: restore storage by raising the level 35 cm (+5.165 lower, +3.577 middle mil. m3; PM project)",
+    "nm_storage": "Nové Mlýny: restore storage by raising the level 35 cm (+5.165 lower, +3.577 middle mil. m3; PM project); "
+                  "the volume backs a 0.67 m3/s higher guaranteed release (ASSUMED use)",
     "new_reservoirs": "New reservoirs at 6 protected sites: Vlachovice + Borovnice, Brodce, Kuřimské Jestřabí, Plaveč, "
                       "Vysočany (Generel LAPV volumes, 71.5 mil. m3 together). Split into storage zones and the "
                       "release target are ASSUMED",
@@ -35,7 +36,8 @@ MEASURES = {
     "landcover": "Land cover: 10 % of cropland converted to grassland (5 %) and forest/agroforestry (5 %)",
     "ponds_wetlands": "Small ponds and wetlands on 1 % of farmland (about 150 km2). ASSUMED area",
     # transfers and managed recharge
-    "danube_2": "Danube -> Dyje transfer, 2 m3/s all year into the head of Vranov (lower bound of the proposal)",
+    "danube_2": "Danube -> Dyje transfer, 2 m3/s all year into the head of Vranov (lower bound of the proposal); guaranteed "
+                "releases of Vranov and Nové Mlýny raised by the same amount (ASSUMED operation)",
     "danube_4": "Danube -> Dyje transfer, 4 m3/s all year into the head of Vranov (upper bound)",
     "skim_mar": "High-flow skimming to managed aquifer recharge: up to 5 m3/s taken from the Morava (Strážnice) and "
                 "3 m3/s from the Dyje (below Nové Mlýny) when flow exceeds about twice the mean; stored in alluvial "
@@ -159,6 +161,8 @@ def make(basin, theta, measures=(), human=None, qmean=None, start_index=0) -> Se
                 i = ridx[nm]
                 for c in (route.R_VSUP, route.R_VFLOOD, route.R_VMAX):
                     h["res_par"][i, c] += add
+            # the regained volume is used to guarantee a higher release over a 150-day dry season (ASSUMED)
+            h["res_par"][ridx["Nové Mlýny – dolní"], route.R_QMIN] += 8.742e6 / (150 * 86400.0)
         elif m in ("new_reservoirs", "lapv_all"):
             assert qmean is not None
             taken = set(h["res_unit"].tolist())
@@ -196,9 +200,13 @@ def make(basin, theta, measures=(), human=None, qmean=None, start_index=0) -> Se
         elif m in ("danube_2", "danube_4"):
             cap = 2.0 if m == "danube_2" else 4.0
             _add_link(h, [0, ridx["Vranov"], route.DST_RESERVOIR, cap, 0, 1, 1.0, 0, 11, route.SRC_EXTERNAL])
+            # the imported water is passed on: guaranteed releases of Vranov and of the lowest
+            # Nové Mlýny reservoir rise by the transfer (ASSUMED operation)
+            for nm in ("Vranov", "Nové Mlýny – dolní"):
+                h["res_par"][ridx[nm], route.R_QMIN] += cap
         elif m == "skim_mar":
             assert qmean is not None
-            g = basin.gauges.set_index("name")
+            g = basin.gauges.sort_values("area_km2", ascending=False).drop_duplicates("name").set_index("name")
             for gname, cap, vol in (("Strážnice", 5.0, 45e6), ("Ladná", 3.0, 30e6)):
                 uid = int(g.uid[gname])
                 a = _add_aquifer(h, uid, vol / (0.15 * 3.0) / 1e6, 0.15, 3.0, 1.0 / 120.0)
