@@ -192,6 +192,8 @@ def fig_valid():
         _save(fig, "valid_change")
         cg.round(1).to_csv(TAB / "validation_change_gauges.csv", index=False)
         cb.round(3).to_csv(TAB / "validation_drift_blocks.csv")
+        if (V / "lowend.parquet").exists():
+            pd.read_parquet(V / "lowend.parquet").round(1).to_csv(TAB / "validation_low_end.csv", index=False)
     # tables
     summ = g.groupby(["period", "calibrated"]).agg(n=("id", "size"), kge=("kge_actual", "median"), kge_sqrt=("kge_sqrt_actual", "median"),
                                                    nse=("nse_actual", "median"), abs_bias=("bias_pct_actual", lambda x: x.abs().median()),

@@ -52,6 +52,7 @@ water balance (`voda/model/core.py`, close to HBV/BILAN):
        ->  tile drains (drained class only, when the soil is wet)
        ->  upper zone (quick flow, interflow)  ->  percolation
        ->  fast groundwater store  +  slow groundwater store (multi-year memory)  ->  base flow
+       ->  uptake by valley-floor vegetation in dry spells
 
 The vegetation season follows temperature (`voda/model/pheno.py`): the monthly tables of crop
 coefficient and interception are read at a position shifted by 4 days per K in spring
@@ -68,9 +69,11 @@ Cretaceous/Permian; from the ČHMÚ hydrogeological regions); extra percolation 
 alluvium. Ungauged units and tiny streams therefore get parameters by the same rule as
 gauged ones.
 
-An optional process, evaporation from shallow groundwater on valley floors (two of the 42
-coefficients), was tested as an explanation of the long-term drift (section 10). It did not
-help and is switched off.
+Valley floors: on a small share of every unit (1.5-2 %, more on Quaternary alluvium; two of
+the 42 coefficients) vegetation reaches shallow groundwater. The evaporative demand that
+the soil could not meet is taken there from base flow, up to 70 % of it. This is what makes
+low flows collapse in hot dry summers. Without it the yearly minimum flow varied half as
+much between wet and dry years as observed (section 5).
 
 Tile drainage: drained land is taken from the official map of main drainage facilities
 (MZe, WMS layer rasterised to 25 m: `voda/download/drainage.py`). It gives 121,757 ha in the
@@ -112,9 +115,12 @@ reservoirs, abstractions and returns, transfers, optional alluvial-aquifer boxes
 ## 5. Calibration and validation
 
 Calibration (`voda/model/calibrate.py`): DDS search on the 119 gauges whose upstream area is
-at most 10 % reservoir-controlled. Objective per gauge 0.5 KGE(sqrt Q) + 0.3 KGE(log Q) +
-0.2 KGE(Q), averaged over gauges - weighted towards low and medium flows because the purpose
-is water availability, not floods. Two fits:
+at most 10 % reservoir-controlled. Objective per gauge: 0.5 KGE(sqrt Q) + 0.3 KGE(log Q) +
+0.2 KGE(Q) on daily flow (weight 0.75), and the year-to-year behaviour of the annual minimum
+7-day flow, i.e. its correlation with the observed one and the ratio of their spreads
+(weight 0.25). The second part was added after a first round: daily scores alone were
+satisfied by a model whose dry years were not dry enough (minimum flows 60-80 % too high
+in 1992, 2003, 2018, 2022). Two fits:
 
 1. **Split-sample test.** Fitted on 1981-2010 only; 1962-1980 and 2011-2025 are kept aside
    to show how the model performs on years it has not seen.

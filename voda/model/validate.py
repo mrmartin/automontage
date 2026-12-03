@@ -244,6 +244,31 @@ def change(b: Basin) -> tuple[pd.DataFrame, pd.DataFrame]:
     return per_gauge, blocks
 
 
+def lowend(b: Basin) -> pd.DataFrame:
+    """How often is the flow very low? Share of days below 5 % and 2 % of the gauge's observed mean
+    flow, observed and simulated (natural run), near-natural gauges by catchment size and period."""
+    obs = load_obs_q("1961-01-01", "2025-12-31")
+    sim = pd.read_parquet(RES / "hist_gauges_daily_natural.parquet").loc["1961-01-01":]
+    g = b.gauges.drop_duplicates("id").set_index("id")
+    ctrl = pd.Series(b.reservoir_control()[g.uid.values], index=g.index)
+    skip = _artificial(b.gauges)
+    ids = [i for i in obs.columns if i in sim and i in g.index and i not in skip and ctrl[i] <= 0.10
+           and obs[i].notna().sum() > 20 * 365]
+    o = obs[ids]
+    s = sim[ids].reindex(o.index).where(o.notna())
+    qm, area = o.mean(), g.area_km2.reindex(ids)
+    rows = []
+    for lab, (lo, hi) in {"under 150 km2": (0, 150), "150 km2 and more": (150, 1e9)}.items():
+        c = area.index[(area >= lo) & (area < hi)]
+        for a, z in (("1961", "1990"), ("1991", "2020"), ("2015", "2019")):
+            oo, ss = o.loc[a:z, c], s.loc[a:z, c]
+            n = oo.notna().sum().sum()
+            rows.append(dict(size=lab, gauges=len(c), period=f"{a}-{z}",
+                             **{f"{k}_below_{int(t * 100)}pct": 100 * float((x < t * qm[c]).sum().sum()) / n
+                                for t in (0.05, 0.02) for k, x in (("obs", oo), ("sim", ss))}))
+    return pd.DataFrame(rows)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     b = Basin("1960-01-01", "2025-12-31")
@@ -255,6 +280,8 @@ def main():
     cg, cb = change(b)
     cg.to_parquet(OUT / "change_gauges.parquet")
     cb.to_parquet(OUT / "change_blocks.parquet")
+    le = lowend(b)
+    le.to_parquet(OUT / "lowend.parquet")
     theta = load_theta()
     warm = b.run(theta, tslice=slice(0, 3653))["state"]
     res = b.run(theta, outputs=("runoff", "lz", "swe"), state=warm)
@@ -278,6 +305,9 @@ def main():
     print("change 1961-1990 -> 2011-2025 at", len(cg), "long-record gauges (median): mean flow obs %.0f %%, sim %.0f %% | Q355 obs %.0f %%, sim %.0f %%" % (
         cg.dq_obs.median(), cg.dq_actual.median(), cg.dq355_obs.median(), cg.dq355_actual.median()))
     print(cb.round(2).to_string())
+    print("annual minimum flow, year to year (median over gauges): r %.2f, sd ratio %.2f, sim/obs in the driest fifth of years %.2f" % (
+        cg.min7_r.median(), cg.min7_sd_ratio.median(), cg.min7_dry_years_sim_over_obs.median()))
+    print(le.round(1).to_string())
 
 
 if __name__ == "__main__":
