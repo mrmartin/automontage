@@ -26,7 +26,7 @@ and results (`data/results/`).
 | land cover | ESA WorldCover 2021 (10 m) | six model classes | CC BY 4.0 |
 | soil | ISRIC SoilGrids 250 m | texture, organic carbon, bulk density, coarse fragments -> water retention by pedotransfer | CC BY 4.0 |
 | reservoirs, water use, minimum flows, transfers | Povodí Moravy: dam pages, water-balance reports 2014-2025, reservoir portal; MŽP Dunaj-Dyje study package | see `data/human/README.md` | public documents; pmo.cz robots.txt disallows AI crawlers - downloaded once, slowly, on the owner's instruction |
-| climate projections | CMIP6 via Pangeo (Google Cloud) | daily pr, tas, tasmin, tasmax, 1950-2100, SSP2-4.5 and SSP5-8.5 | CMIP6 terms (CC BY 4.0 for most models) |
+| climate projections | CMIP6 via Pangeo (Google Cloud) | daily pr, tas, tasmin, tasmax, 1950-2100; 34 model runs for SSP2-4.5 and 36 for SSP5-8.5 downloaded, 33 + 35 used (KIOST-ESM excluded: its archived temperature is wrong). One run per model; for ACCESS-CM2 (SSP5-8.5) and CESM2-WACCM the historical and scenario parts come from different ensemble members | CMIP6 terms (CC BY 4.0 for most models) |
 | tile drainage | MZe map of main drainage facilities (WMS `MELIORACE_WMS`, mze.gov.cz) | drained areas rasterised to 25 m; 121,757 ha in the Morava sub-basin (register: 122,034 ha) | public map service |
 | planned reservoirs | Generel LAPV 2020 (MZe) | 33 protected sites in the basin with volume, flooded area, catchment (`data/human/lapv_sites.csv`) | public document |
 | cross-check sets | CAMELS-CZ, LamaH-CE, Caravan/GRDC, EStreams | catchment forcing and flow for comparison | CAMELS-CZ licence unclear (treated as non-commercial), EStreams CC BY-NC |
