@@ -259,7 +259,9 @@ available in this environment, so the groundwater model has not been run.
 6. Groundwater is not spatially explicit: deep regional flow (Cretaceous, Neogene basins)
    and the effect of a well field on a specific spring cannot be resolved.
 7. Future runs smooth day-to-day rainfall differences inside sub-basins and assume
-   unchanged humidity, wind and cloudiness.
+   unchanged humidity, wind and cloudiness. The climate models do not reproduce the dry
+   2011-2025 period (precipitation -4.6 % against 1981-2010; ensemble median +4 %, 3 % of
+   runs as dry), so the ensemble median is on the optimistic side.
 8. Land cover is fixed at 2021; forest dieback and crop changes are not in the history.
 9. Low flows of the Svitava (deep Cretaceous aquifer) and the Bečva are 30-55 % too low.
    Before 1990 the upper Dyje is 20-25 % too dry; Austrian precipitation records of that
