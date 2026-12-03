@@ -69,7 +69,7 @@ Cretaceous/Permian; from the ČHMÚ hydrogeological regions); extra percolation 
 alluvium. Ungauged units and tiny streams therefore get parameters by the same rule as
 gauged ones.
 
-Valley floors: on a small share of every unit (1.5-2 %, more on Quaternary alluvium; two of
+Valley floors: on a small share of every unit (3 %, more on Quaternary alluvium; two of
 the 42 coefficients) vegetation reaches shallow groundwater. The evaporative demand that
 the soil could not meet is taken there from base flow, up to 70 % of it. This is what makes
 low flows collapse in hot dry summers. Without it the yearly minimum flow varied half as
@@ -130,15 +130,18 @@ in 1992, 2003, 2018, 2022). Two fits:
    observed decline in mean flow and little of the decline in low flows; a model used for
    climate projections should have seen the 2015-2019 drought. All experiments use this fit.
    What remains independent for it: gauges not used in calibration, published statistics,
-   groundwater, snow. The fit lowered the drift only a little (section 10).
+   groundwater, snow.
 
-Results (median KGE of daily flow, calibrated / other gauges): 1981-2010 0.70 / 0.65,
-1962-1980 0.68 / 0.62, 2011-2025 0.62 / 0.50. Published 1991-2020 statistics at 134 gauges:
-mean flow median ratio 1.05, 90 % of gauges within 30 %; Q355 median ratio 1.22, 46 % within
-30 %, 72 % within a factor of two (catchments above 300 km²: 1.09, 63 % within 30 %).
-Naturalised monthly flows: median KGE 0.77. Groundwater: median rank correlation of
-simulated storage with observed level 0.56 (544 boreholes) and with spring yield 0.55 (51).
-Snow water equivalent: r = 0.89 (113 stations).
+Results (median KGE of daily flow, calibrated / other gauges): 1981-2010 0.68 / 0.63,
+1962-1980 0.65 / 0.60, 2011-2025 0.60 / 0.48. Published 1991-2020 statistics at 134 gauges:
+mean flow median ratio 1.05, 89 % of gauges within 30 %; Q355 median ratio 0.96, 44 % within
+30 %, 71 % within a factor of two (catchments above 300 km²: 0.93, 66 % within 30 %).
+Naturalised monthly flows: median KGE 0.78 (165 stations). Groundwater: median rank
+correlation of simulated storage with observed level 0.57 (544 boreholes) and with spring
+yield 0.57 (51). Snow water equivalent: r = 0.89 (113 stations). Annual minimum 7-day flow,
+year to year: median correlation 0.66, spread ratio 0.90 (before the valley-floor uptake
+and the low-flow term: 0.57 and 0.53). Daily KGE is 0.01-0.03 lower than before that
+change; this was accepted for the gain in dry years.
 
 Validation (`voda/model/validate.py`):
 
@@ -147,6 +150,10 @@ Validation (`voda/model/validate.py`):
 * ČHMÚ published 1991-2020 mean flow and Q355 (the legal low-flow reference);
 * long-term change: observed against simulated change 1961-1990 -> 2011-2025 at gauges with
   long records, and the ratio simulated/observed in 5-year blocks;
+* near-zero flows: share of days below 5 % and 2 % of the observed mean flow, observed
+  against simulated, for gauges under and over 150 km² (this check set the 70 % cap on
+  valley-floor uptake: without a cap, rivers over 150 km² fell to near zero four times too
+  often);
 * groundwater: simulated storage against observed borehole levels and spring yields;
 * snow water equivalent at climate stations;
 * water balance against published figures (ET share of precipitation).
@@ -230,16 +237,19 @@ available in this environment, so the groundwater model has not been run.
 
 ## 10. Main limitations
 
-1. **The model understates the observed drying.** At 96 gauges with long records, mean flow
-   fell by 28 % between 1961-1990 and 2011-2025; the model gives 21 %. Low flow (Q355) fell
-   by 31 %; the model gives 4 %. In 2015-2024 simulated low flows are 26-33 % above
-   observed. Checked and ruled out: a drift in interpolated precipitation (model/station
-   ratio 1.02 in every period), the longer vegetation season (about 1 percentage point),
-   parameter choice (about 2), evaporation from valley-floor groundwater (none). What is
-   left is not in the model: denser crops and forests with higher water use, wind and
-   humidity effects on evaporation that station data only partly capture (measured pan
-   evaporation rose 11.6 %, model PET 8.1 %), and changes in how low flows are measured.
-   Consequence: projections of future low flow are probably too optimistic.
+1. **The model reproduces about two thirds of the observed drying.** At 96 gauges with long
+   records, mean flow fell by 28 % between 1961-1990 and 2011-2025; the model gives 19 %.
+   Low flow (Q355) fell by 31 %; the model gives 20 % (14 % in the split-sample fit, 4 %
+   before valley-floor uptake was added). Against observations, simulated mean flow is 1-11 %
+   low before 1990 and 7-9 % high since 2015; minimum flows are 12-32 % low before 1990 and
+   right since 2015. Checked: interpolated precipitation follows the stations (change at 48
+   long-record stations -1.6 %, model -2.2 %), though single stations range from -17 % to
+   +14 %, so the basin change is uncertain by about 1.5 points; the longer vegetation season
+   (about 1 point); a non-linear groundwater store (no effect). Probably missing: denser
+   crops and forests with higher water use, wind and humidity effects on evaporation that
+   station data only partly capture (measured pan evaporation rose 11.6 %, model PET 8.1 %),
+   and changes in how low flows are measured. Consequence: projected declines are probably
+   understated by about a third.
 2. Reservoir operation is a generic rule. Flows below large dams (Vranov, Dalešice, Nové
    Mlýny, Vír) are less reliable than elsewhere, day-to-day in particular.
 3. Water use before 2002 and outside Czechia is assumed or missing.
@@ -251,3 +261,8 @@ available in this environment, so the groundwater model has not been run.
 7. Future runs smooth day-to-day rainfall differences inside sub-basins and assume
    unchanged humidity, wind and cloudiness.
 8. Land cover is fixed at 2021; forest dieback and crop changes are not in the history.
+9. Low flows of the Svitava (deep Cretaceous aquifer) and the Bečva are 30-55 % too low.
+   Before 1990 the upper Dyje is 20-25 % too dry; Austrian precipitation records of that
+   time look low against neighbouring Czech stations (ratio 0.89-0.93 against 0.98).
+10. Near-zero flows on rivers over 150 km² are too frequent before 1990 (1.0 % of days
+    against 0.3 % observed) and right in 2015-2019 (2.3 % against 2.4 %).

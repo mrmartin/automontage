@@ -83,7 +83,7 @@ What is still wrong:
   point. A different shape of groundwater recession made no difference.
 * **What is probably missing.** Crops and forests that use more water than in the
   1960s-80s (higher yields, more winter crops and maize, forest recovery), and evaporative
-  demand rising faster than computed (measured pan evaporation +11.6 %, model +9.5 %). The
+  demand rising faster than computed (measured pan evaporation +11.6 %, model +8.1 %). The
   observed decline is nearly the same everywhere (-28 ± 8 %), which points to a basin-wide
   cause of this kind and not to local errors.
 
