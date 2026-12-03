@@ -30,6 +30,7 @@ CLASS_NAMES = ["forest", "grass", "cropland", "cropland_drained", "builtup", "wa
 # index of the per-unit output fluxes
 OUT_NAMES = ["runoff", "quick", "base", "aet", "recharge", "swe", "soil_rel", "drain", "lz", "pet_eff"]
 (O_RUNOFF, O_QUICK, O_BASE, O_AET, O_RECH, O_SWE, O_SOIL, O_DRAIN, O_LZ, O_PET) = range(10)
+RIP_CAP = 0.7      # largest share of base flow that valley-floor vegetation can take
 
 
 @njit(cache=True, fastmath=True)
@@ -165,8 +166,8 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
         # the evaporative demand the soil could not meet is taken from base flow
         if rip > 0.0 and pet_u > aet_u:
             e = rip * (pet_u - aet_u)
-            if e > base:
-                e = base
+            if e > RIP_CAP * base:
+                e = RIP_CAP * base
             base -= e
             aet_u += e
         if out_mask[O_RUNOFF]:
