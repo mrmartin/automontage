@@ -98,7 +98,7 @@ def summarise(basin: Basin, res: dict, forcing: dict | None = None, periods=PERI
     guid = np.unique(basin.gauges.uid.values)
     out_uid = np.where(basin.down < 0)[0]
     keep = np.unique(np.r_[guid, out_uid[np.argsort(-basin.area_up[out_uid])[:3]]])
-    ym = pd.PeriodIndex(year=yr, month=mon, freq="M")
+    ym = pd.PeriodIndex.from_fields(year=yr, month=mon, freq="M")
     gm = pd.DataFrame(q[keep].T, index=t).groupby(ym).mean().astype(np.float32)
     gm.columns = [str(k) for k in keep]
     w = basin.area / basin.area.sum()

@@ -116,7 +116,7 @@ def fig_valid():
     # 2. published characteristics
     pub = pd.read_parquet(V / "published.parquet")
     pa = pub[pub.run == "actual"]
-    fig, axes = plt.subplots(1, 2, figsize=(8.2, 3.9))
+    fig, axes = plt.subplots(1, 2, figsize=(9.6, 4.2))
     for ax, (o, s, t) in zip(axes, (("qa_pub", "qa_sim", "Mean flow 1991-2020"), ("q355_pub", "q355_sim", "Low flow Q355 1991-2020"))):
         m = (pa[o] > 0) & (pa[s] > 0)
         ax.loglog(pa[o][m], pa[s][m], "o", ms=4.5, color=C1, mec="white", mew=0.8, alpha=0.9)
@@ -125,7 +125,7 @@ def fig_valid():
         ax.set_xlim(lim)
         ax.set_ylim(lim)
         r = (pa[s][m] / pa[o][m])
-        ax.set_title(f"{t}\nmedian sim/published {r.median():.2f}, within ±30 %: {100 * ((r > 0.7) & (r < 1.3)).mean():.0f} % of {m.sum()}", fontsize=9)
+        ax.set_title(f"{t}\nmedian ratio {r.median():.2f}; within ±30 %: {100 * ((r > 0.7) & (r < 1.3)).mean():.0f} % of {m.sum()} gauges", fontsize=9)
         ax.set_xlabel("published by ČHMÚ (m³/s)")
         ax.set_ylabel("simulated (m³/s)")
     _save(fig, "valid_published")
@@ -133,7 +133,7 @@ def fig_valid():
     from .basin import load_obs_q
     obs = load_obs_q("1961-01-01", "2025-12-31")
     sim = pd.read_parquet(RES / "hist_gauges_daily_actual.parquet")
-    names = g.drop_duplicates("id").set_index("name").id
+    names = g.sort_values("area_km2", ascending=False).drop_duplicates("name").set_index("name").id
     pick = [n for n in ("Strážnice", "Ladná", "Dluhonice") if n in names.index]
     fig, axes = plt.subplots(len(pick), 1, figsize=(10.5, 2.4 * len(pick)), sharex=True)
     for ax, n in zip(np.atleast_1d(axes), pick):

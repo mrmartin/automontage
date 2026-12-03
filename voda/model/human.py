@@ -197,6 +197,30 @@ def use_history(time: pd.DatetimeIndex) -> np.ndarray:
     return np.interp(time.year + (time.dayofyear - 1) / 365.25, yrs, [USE_HISTORY[y] for y in yrs])
 
 
+CAPTURE_KM = 12.0
+
+
+def _capture(basin, uid, hgr):
+    """Units whose base flow a well field depletes: those of the same hydrogeological region
+    within CAPTURE_KM of the well's unit (area-weighted); the unit itself if the region is unknown."""
+    u = basin.units
+    try:
+        h = float(hgr)
+    except (TypeError, ValueError):
+        h = np.nan
+    if np.isfinite(h):
+        hq = pd.to_numeric(u.hgr_quat, errors="coerce").values
+        hb = pd.to_numeric(u.hgr, errors="coerce").values
+        near = np.hypot(u.x.values - u.x.values[uid], u.y.values - u.y.values[uid]) <= CAPTURE_KM * 1e3
+        wq = np.where((hq == h) & near, u.quat_km2.fillna(0).values, 0.0)
+        wb = np.where((hb == h) & near, u.area_km2.values, 0.0)
+        w = wq if wq.sum() > 0 else wb
+        if w.sum() > 0:
+            i = np.where(w > 0)[0]
+            return i, w[i] / w[i].sum()
+    return np.array([uid]), np.array([1.0])
+
+
 def build(basin, tslice=None, with_reservoirs=True, with_use=True, with_links=True, verbose=False) -> dict:
     """Arrays for route.run_route for the present-day (2025) system on the basin's time axis.
 
@@ -234,7 +258,8 @@ def build(basin, tslice=None, with_reservoirs=True, with_use=True, with_links=Tr
             if x.kind2 == "RES":
                 res_draw[ridx[x.uid]] += rate
             elif x.kind == "POD":
-                gw_abs[x.uid] += rate
+                w = _capture(basin, x.uid, getattr(x, "hgr", np.nan))
+                gw_abs[w[0]] += w[1][:, None] * rate[None]
             elif x.kind == "POV":
                 sw_abs[x.uid] += rate
                 if "Závlahy" in x.name or "SPÚ" in x.name:

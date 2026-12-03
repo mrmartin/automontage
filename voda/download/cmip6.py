@@ -470,7 +470,8 @@ def _pangeo_fetch(job: dict) -> dict:
             ds = ds.isel({latn: slice(None, None, -1)})
             lat = lat[::-1]
         sy, sx = domain_index(lat, lon, rl, rn, min_cells=3)
-        da = ds[job["var"]].isel({latn: sy, lonn: sx}).sel(time=slice(f"{y0}-01-01", f"{y1}-12-31"))
+        da = ds[job["var"]].isel({latn: sy, lonn: sx})
+        da = da.isel(time=np.where((da.time.dt.year >= y0).values & (da.time.dt.year <= y1).values)[0])
         data = da.values.astype("float32")
         tt = da.time.values
         cal = tt[0].calendar if hasattr(tt[0], "calendar") else "proleptic_gregorian"
@@ -714,7 +715,7 @@ def assemble(source="nex", force=False, only=None) -> list[dict]:
         enc = {v: dict(zlib=True, complevel=4, dtype="float32", chunksizes=(366, ds.sizes["lat"], ds.sizes["lon"]))
                for v in ds.data_vars}
         enc["time"] = dict(units="days since 1850-01-01", calendar="proleptic_gregorian", dtype="float64")
-        tmp = dest.with_suffix(".nc.part")
+        tmp = dest.with_name(f".{dest.stem}.{os.getpid()}.nc.part")
         ds.to_netcdf(tmp, encoding=enc, engine="netcdf4")
         os.replace(tmp, dest)
         log(f"assembled {dest} vars={list(ds.data_vars)} years={ds.attrs['years_harvested']}")

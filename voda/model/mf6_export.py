@@ -68,7 +68,7 @@ def export(hgr: int, cell=250.0, start="1991-01-01", end="2020-12-31"):
     res = b.run(theta, human=_routing(h), outputs=("runoff", "recharge"))
     t = res["time"]
     keep = t >= pd.Timestamp(start)
-    ym = pd.PeriodIndex(year=t.year, month=t.month, freq="M")[keep]
+    ym = t.to_period("M")[keep]
     months = ym.unique()
     rch_u = pd.DataFrame(res["recharge"][inreg][:, keep].T, index=ym).groupby(level=0).mean()       # mm/d
     rch_u.columns = np.where(inreg)[0]

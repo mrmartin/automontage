@@ -31,6 +31,14 @@ PERIODS = {"cal 1981-2010": ("1981-01-01", "2010-12-31"), "val 2011-2025": ("201
            "val 1962-1980": ("1962-01-01", "1980-12-31")}
 
 
+ARTIFICIAL = "náhon|strouha|svod"      # gauges on mill races and diversion channels: not comparable
+
+
+def _artificial(g) -> set:
+    m = g.river.fillna("").str.contains(ARTIFICIAL, case=False) | g.name.fillna("").str.contains(ARTIFICIAL, case=False)
+    return set(g.id[m])
+
+
 def gauge_table(b: Basin) -> pd.DataFrame:
     obs = load_obs_q("1961-01-01", "2025-12-31")
     sims = {k: pd.read_parquet(RES / f"hist_gauges_daily_{k}.parquet") for k in ("natural", "actual")}
@@ -39,8 +47,9 @@ def gauge_table(b: Basin) -> pd.DataFrame:
     cal = ROOT / "data/model/calib/calib_gauges.parquet"
     calib_ids = set(pd.read_parquet(cal).id) if cal.exists() else set()
     rows = []
+    skip = _artificial(g)
     for r in g.itertuples():
-        if r.id not in obs or r.id not in sims["actual"]:
+        if r.id not in obs or r.id not in sims["actual"] or r.id in skip:
             continue
         for pname, (a, z) in PERIODS.items():
             o = obs[r.id].loc[a:z]
@@ -84,7 +93,8 @@ def published(b: Basin) -> pd.DataFrame:
     out = []
     for k in ("natural", "actual"):
         s = pd.read_parquet(RES / f"hist_gauges_daily_{k}.parquet").loc["1991-01-01":"2020-12-31"]
-        ids = [i for i in c.index if i in s]
+        skip = _artificial(b.gauges)
+        ids = [i for i in c.index if i in s and i not in skip]
         d = pd.DataFrame({"id": ids, "run": k, "qa_pub": c.Qa[ids].values, "q355_pub": c.Q355d[ids].values,
                           "q330_pub": c.Q330d[ids].values, "qa_sim": s[ids].mean().values,
                           "q355_sim": np.quantile(s[ids].values, 1 - 355 / 365.25, axis=0),
@@ -112,7 +122,7 @@ def groundwater(b: Basin, res) -> pd.DataFrame:
     st = st.loc[[c for c in gw.columns if c in st.index]]
     st["uid"] = _locate(b, st.lon.values, st.lat.values)
     t = res["time"]
-    ym = pd.PeriodIndex(year=t.year, month=t.month, freq="M")
+    ym = t.to_period("M")
     uids = np.unique(st.uid[st.uid >= 0])
     lz = pd.DataFrame(res["lz"][uids].T, index=t).groupby(ym).mean()
     lz.columns = uids

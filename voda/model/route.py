@@ -31,6 +31,9 @@ DST_RIVER, DST_RESERVOIR, DST_AQUIFER, DST_OUT = 0, 1, 2, 3
 SRC_RIVER, SRC_RESERVOIR, SRC_EXTERNAL = 0, 1, 2
 
 
+GW_CAP = 0.3     # largest share of a stream's flow that groundwater pumping can take at one place (ASSUMED; Svitava gauges)
+
+
 @njit(cache=True)
 def route(order, down, area, runoff, kch, month, pet_w, prec,
           sw_abs, sw_ret, gw_abs, use_scale,
@@ -56,6 +59,7 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
     naq = aq_unit.shape[0]
     nl = links.shape[0]
     acc = np.zeros(n)
+    dep = np.zeros(n)                    # stream depletion by pumping already taken upstream (m3/s)
     debt = np.zeros(n)                   # groundwater pumping the local stream could not supply (m3/s), passed downstream
     qprev = np.zeros(n)
     unit_res = -np.ones(n, np.int32)
@@ -85,6 +89,7 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
         for u in range(n):
             acc[u] = 0.0
             debt[u] = 0.0
+            dep[u] = 0.0
             new_river[u] = 0.0
         for r in range(nres):
             new_res[r] = 0.0
@@ -156,17 +161,17 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
                 q = 0.0
             else:
                 q -= dem
-            # groundwater pumping depletes base flow; what the local stream cannot give is taken
-            # from the streams further down (the cone of depression is larger than one unit)
+            # groundwater pumping depletes base flow, but a stream never loses more than GW_CAP of
+            # its (unpumped) flow to it: the aquifer bridges dry spells from storage and the cone of depression
+            # is larger than one unit, so the rest is taken from the streams further down
             dem = gw_abs[u, m] * us + debt[u]
-            if dem > q:
-                if down[u] >= 0:
-                    debt[down[u]] += dem - q
-                else:
-                    unmet[u] += (dem - q) * DT
-                q = 0.0
+            take = min(dem, max(GW_CAP * (q + dep[u]) - dep[u], 0.0), q)   # cap on depletion summed along the river
+            q -= take
+            if down[u] >= 0:
+                dep[down[u]] += dep[u] + take
+                debt[down[u]] += dem - take
             else:
-                q -= dem
+                unmet[u] += (dem - take) * DT
             r = unit_res[u]
             # --- transfer link taking from the river here (after use, before storage)
             l = unit_link[u]
