@@ -304,7 +304,7 @@ def fig_reaches():
         for b, v in zip(bars, d.dry30_pct):
             ax.annotate(f"{v:.0f} %", (b.get_x() + b.get_width() / 2, v), xytext=(0, 3), textcoords="offset points", ha="center", color=INK)
         ax.set_xticks(range(len(per)))
-        ax.set_xticklabels(per, fontsize=7.5)
+        ax.set_xticklabels([f"{x[:5]}{x[7:]}" for x in per], fontsize=8)
         ax.set_title(f"Stream order {o} ({d.km.iloc[0]:,.0f} km)")
         ax.grid(axis="x", visible=False)
     axes[0].set_ylabel("share of stream length dry\nmore than 30 days a year (%)")

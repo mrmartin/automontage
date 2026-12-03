@@ -33,11 +33,12 @@ and future to 2100 (CMIP6), with interventions that could improve the water situ
     python -m voda.prep.attrs units reaches && python -m voda.prep.forcing_extra && python -m voda.prep.forcing
     python -I voda/prep/human.py
     # 3. model
-    python -m voda.model.calibrate 350 1
+    python -m voda.model.calibrate 350 1            # split-sample fit (1981-2010)
+    python -m voda.model.calibrate 220 5 final      # final fit (1966-2025), starts from the first
     python -m voda.model.project hist && python -m voda.model.validate
     python -m voda.model.project measures_obs && python -m voda.model.project reaches
     python -m voda.model.project future 2 && python -m voda.model.project select_models
-    python -m voda.model.project measures_future 1 && python -m voda.model.project collect
+    python -m voda.model.project measures_future 2 && python -m voda.model.project collect
     python -m voda.model.report
 
 ## Use from Python
