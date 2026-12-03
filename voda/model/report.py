@@ -522,7 +522,7 @@ def fig_measures():
         u1 = pd.read_parquet(RES / f"runs/obs__{ms}/units.parquet").set_index("uid")
         import re
         for note in json.loads(f.read_text()).get("notes", []):
-            m = re.match(r"(.+?) \((.+)\): unit (\d+), catchment ([\d.]+) km2 .* Vo ([\d.]+) mil m3, mean flow ([\d.]+) m3/s, release target ([\d.]+)", note)
+            m = re.match(r"(.+) \(([^()]+)\): unit (\d+), catchment ([\d.]+) km2 .* Vo ([\d.]+) mil m3, mean flow ([\d.]+) m3/s, release target ([\d.]+)", note)
             if m:
                 uid = int(m.group(3))
                 rows.append(dict(set=ms, site=m.group(1), stream=m.group(2), catchment_km2=float(m.group(4)), volume_mil_m3=float(m.group(5)),
