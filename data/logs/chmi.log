@@ -1,0 +1,10 @@
+=== gis ===
+[gis] 5/5 {'ok': 5, 'skip': 0, 'fail': 0} 466s
+[gis-meta] 9/9 {'ok': 9, 'skip': 0, 'fail': 0} 2s
+=== hydro ===
+surface stations: 225
+[daily] 500/11931 {'ok': 500, 'skip': 0, 'fail': 0} 17s
+[daily] 1000/11931 {'ok': 1000, 'skip': 0, 'fail': 0} 32s
+[daily] 1500/11931 {'ok': 1500, 'skip': 0, 'fail': 0} 47s
+[daily] 2000/11931 {'ok': 2000, 'skip': 0, 'fail': 0} 63s
+[daily] 2500/11931 {'ok': 2500, 'skip': 0, 'fail': 0} 80s

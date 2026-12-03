@@ -1,0 +1,218 @@
+"""Daily runoff generation per catchment unit x land class (numba).
+
+Structure (per unit u, land class k):
+
+    precipitation --> rain/snow split --> snow pack (degree-day melt, refreezing ignored)
+    rain + melt --> interception --> impervious direct runoff (urban)
+                 --> soil store S (0..Smax): effective water = Pin * (S/Smax)^beta
+                 --> actual ET = Kc * PET * min(1, S/(LP*Smax)) (+ interception, open water)
+                 --> tile drains (drained cropland): kd * (S - fd*Smax)+ goes straight to the stream
+    effective water (area-weighted over classes) --> unit stores:
+        upper zone UZ : quickflow k0*(UZ-UZL)+ and interflow k1*UZ, percolation <= cperc
+        lower zone LZ1: fast base flow k2*LZ1
+        lower zone LZ2: slow base flow k3*LZ2 (multi-year memory), fed by fraction fslow of percolation
+    unit runoff (mm/d) = direct + drain + quick + interflow + base1 + base2
+
+Land classes (K = 6): 0 forest, 1 grass/shrub, 2 cropland, 3 cropland tile-drained, 4 built-up, 5 open water/wetland.
+
+All fluxes mm/day over the unit area. Arrays are float32, time is the last axis of
+forcing arrays so that each unit's forcing is contiguous.
+"""
+from __future__ import annotations
+
+import numpy as np
+from numba import njit, prange
+
+K_CLASSES = 6
+FOREST, GRASS, CROP, CROP_DRAINED, URBAN, WATER = range(6)
+CLASS_NAMES = ["forest", "grass", "cropland", "cropland_drained", "builtup", "water"]
+
+# index of the per-unit output fluxes
+OUT_NAMES = ["runoff", "quick", "base", "aet", "recharge", "swe", "soil_rel", "drain", "lz", "pet_eff"]
+(O_RUNOFF, O_QUICK, O_BASE, O_AET, O_RECH, O_SWE, O_SOIL, O_DRAIN, O_LZ, O_PET) = range(10)
+
+
+@njit(cache=True, fastmath=True)
+def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
+          k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, state, out, out_mask, cls_out):
+    """Run one unit through time. state = [swe(K), S(K), UZ, LZ1, LZ2] updated in place."""
+    nt = P.shape[0]
+    tsnow, tmelt, scf, rcf = snow_p[0], snow_p[1], snow_p[2], snow_p[3]
+    swe = state[0:K_CLASSES]
+    S = state[K_CLASSES:2 * K_CLASSES]
+    UZ = state[2 * K_CLASSES]
+    LZ1 = state[2 * K_CLASSES + 1]
+    LZ2 = state[2 * K_CLASSES + 2]
+    for t in range(nt):
+        p = P[t]
+        tt = T[t]
+        pe = PET[t]
+        m = doy[t]
+        # rain/snow split, linear over a 2 K window centred on tsnow
+        fs = (tsnow + 1.0 - tt) * 0.5
+        if fs < 0.0:
+            fs = 0.0
+        elif fs > 1.0:
+            fs = 1.0
+        psnow = p * fs * scf
+        prain = p * (1.0 - fs) * rcf
+        eff_u = 0.0      # effective water reaching the unit stores
+        direct_u = 0.0   # impervious + open-water direct runoff
+        drain_u = 0.0
+        aet_u = 0.0
+        swe_u = 0.0
+        soil_u = 0.0
+        soil_w = 0.0
+        pet_u = 0.0
+        for k in range(K_CLASSES):
+            f = frac[k]
+            if f <= 0.0:
+                continue
+            # --- snow
+            sw = swe[k] + psnow
+            melt = 0.0
+            if tt > tmelt and sw > 0.0:
+                melt = ddf[k] * (tt - tmelt)
+                if melt > sw:
+                    melt = sw
+            sw -= melt
+            swe[k] = sw
+            swe_u += f * sw
+            water = prain + melt
+            petk = pe * kc[k, m]
+            pet_u += f * petk
+            if k == WATER:
+                # open water / wetland: evaporates at potential rate, surplus is runoff
+                ev = petk
+                net = water - ev
+                s = S[k] + net          # S is the (shallow) wetland storage, 0..smax
+                if s < 0.0:
+                    ev += s             # cannot evaporate more than is there
+                    s = 0.0
+                ro = 0.0
+                if s > smax[k]:
+                    ro = s - smax[k]
+                    s = smax[k]
+                S[k] = s
+                aet_u += f * ev
+                direct_u += f * ro
+                if cls_out is not None:
+                    cls_out[k, t] = ro
+                continue
+            # --- interception (evaporates at up to the remaining potential rate)
+            ei = imax[k, m]
+            if ei > water:
+                ei = water
+            if ei > petk:
+                ei = petk
+            water -= ei
+            petk -= ei
+            # --- impervious share
+            dr = imperv[k] * water
+            water -= dr
+            # --- soil
+            sm = smax[k]
+            s = S[k]
+            rel = s / sm
+            if rel > 1.0:
+                rel = 1.0
+            eff = water * rel ** beta[k]
+            s += water - eff
+            if s > sm:
+                eff += s - sm
+                s = sm
+            # --- evapotranspiration limited by soil moisture
+            lim = s / (lp * sm)
+            if lim > 1.0:
+                lim = 1.0
+            ea = petk * lim
+            if ea > s:
+                ea = s
+            s -= ea
+            # --- tile drains
+            dq = 0.0
+            if kd[k] > 0.0:
+                ex = s - fd[k] * sm
+                if ex > 0.0:
+                    dq = kd[k] * ex
+                    s -= dq
+            S[k] = s
+            eff_u += f * eff
+            direct_u += f * dr
+            drain_u += f * dq
+            aet_u += f * (ea + ei)
+            soil_u += f * s / sm
+            soil_w += f
+            if cls_out is not None:
+                cls_out[k, t] = eff + dr + dq
+        # --- unit groundwater / response stores
+        UZ += eff_u
+        perc = cperc if UZ > cperc else UZ
+        UZ -= perc
+        q0 = k0 * (UZ - uzl) if UZ > uzl else 0.0
+        q1 = k1 * UZ
+        UZ -= q0 + q1
+        rech = perc * (1.0 - loss)       # 'loss' leaves the surface catchment as deep/regional flow
+        LZ1 += rech * (1.0 - fslow)
+        LZ2 += rech * fslow
+        b1 = k2 * LZ1
+        b2 = k3 * LZ2
+        LZ1 -= b1
+        LZ2 -= b2
+        quick = direct_u + drain_u + q0 + q1
+        base = b1 + b2
+        if out_mask[O_RUNOFF]:
+            out[O_RUNOFF, t] = quick + base
+        if out_mask[O_QUICK]:
+            out[O_QUICK, t] = quick
+        if out_mask[O_BASE]:
+            out[O_BASE, t] = base
+        if out_mask[O_AET]:
+            out[O_AET, t] = aet_u
+        if out_mask[O_RECH]:
+            out[O_RECH, t] = rech
+        if out_mask[O_SWE]:
+            out[O_SWE, t] = swe_u
+        if out_mask[O_SOIL]:
+            out[O_SOIL, t] = soil_u / soil_w if soil_w > 0.0 else 1.0
+        if out_mask[O_DRAIN]:
+            out[O_DRAIN, t] = drain_u
+        if out_mask[O_LZ]:
+            out[O_LZ, t] = LZ1 + LZ2
+        if out_mask[O_PET]:
+            out[O_PET, t] = pet_u
+    state[2 * K_CLASSES] = UZ
+    state[2 * K_CLASSES + 1] = LZ1
+    state[2 * K_CLASSES + 2] = LZ2
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def run_units(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
+              k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, state, out, out_mask):
+    """All units. Shapes: P,T,PET (N,nt); frac,smax,beta,ddf,imperv,kd,fd (N,K) or (K,);
+    kc,imax (K,366->12 months index via doy holding month 0..11); unit params (N,).
+    state (N, 2K+3); out (n_out, N, nt) with out_mask (n_out,) selecting which to fill."""
+    n = P.shape[0]
+    for u in prange(n):
+        _unit(P[u], T[u], PET[u], doy, frac[u], smax[u], beta[u], lp[u], kc, imax, ddf[u], imperv,
+              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u],
+              state[u], out[:, u, :], out_mask, None)
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def run_units_classes(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
+                      k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, state, out, out_mask, cls_out):
+    """As run_units, additionally storing per-class water yield (N,K,nt) for reach-level downscaling."""
+    n = P.shape[0]
+    for u in prange(n):
+        _unit(P[u], T[u], PET[u], doy, frac[u], smax[u], beta[u], lp[u], kc, imax, ddf[u], imperv,
+              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u],
+              state[u], out[:, u, :], out_mask, cls_out[u])
+
+
+def initial_state(n_units: int, smax: np.ndarray, lz1=20.0, lz2=150.0) -> np.ndarray:
+    st = np.zeros((n_units, 2 * K_CLASSES + 3), dtype=np.float32)
+    st[:, K_CLASSES:2 * K_CLASSES] = 0.6 * smax
+    st[:, 2 * K_CLASSES + 1] = lz1
+    st[:, 2 * K_CLASSES + 2] = lz2
+    return st
