@@ -7,7 +7,6 @@ new_reservoirs,Vlachovice,Vlára,38.0,19.4,0.38,0.32,0.008,0.319,0.384,0.374
 new_reservoirs,Vysočany,Želetavka,369.0,17.8,1.07,0.51,0.081,0.256,1.055,1.042
 lapv_all,Albrechtice,Moravská Sázava,34.0,11.85,0.46,0.32,0.088,0.321,0.458,0.454
 lapv_all,Batelov,Hraniční potok,26.0,1.71,0.18,0.09,0.031,0.091,0.18,0.179
-lapv_all,Bělkovice,Trusovický potok (Trusovka),45.0,47.4,0.37,0.28,0.016,0.28,0.368,0.385
 lapv_all,Blazice,Libosvárka,11.0,21.7,0.07,0.06,0.001,0.064,0.076,0.076
 lapv_all,Borovnice,Svratka,116.0,8.8,1.21,0.48,0.219,0.481,1.26,1.255
 lapv_all,Brodce,Brtnice,60.0,7.3,0.35,0.2,0.04,0.204,0.357,0.352
@@ -22,7 +21,7 @@ lapv_all,Kuřimské Jestřabí,Libochovka,145.0,10.0,0.59,0.3,0.054,0.304,0.588,
 lapv_all,Otaslavice,Brodečka,74.0,15.3,0.25,0.15,0.012,0.149,0.243,0.244
 lapv_all,Plaveč,Jevišovka,289.0,8.2,0.45,0.17,0.031,0.166,0.43,0.425
 lapv_all,Radkovy,Dolnonětčický potok,34.0,6.1,0.18,0.1,0.003,0.097,0.182,0.179
-lapv_all,Rajnochovice,Košovy) (Juhyně,19.0,11.2,0.24,0.15,0.005,0.151,0.251,0.249
+lapv_all,Rajnochovice (Košovy),Juhyně,19.0,11.2,0.24,0.15,0.005,0.151,0.251,0.249
 lapv_all,Rychtářov,Velká Haná,43.0,7.3,0.18,0.1,0.009,0.097,0.176,0.174
 lapv_all,Smilov,Lichnička,12.0,7.7,0.11,0.08,0.011,0.083,0.116,0.118
 lapv_all,Střížov,Brtnice,122.0,4.5,0.63,0.27,0.075,0.272,0.639,0.633
