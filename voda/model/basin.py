@@ -113,7 +113,10 @@ class Basin:
         month = self.month if forcing is None or "month" not in forcing else forcing["month"]
         ts = slice(None) if tslice is None else tslice
         idx = np.arange(self.n) if sel is None else np.where(sel)[0]
-        P, T, PET = P[idx][:, ts], T[idx][:, ts], PET[idx][:, ts]
+        if sel is None:                          # views, no copies (the future runs hold 130 years)
+            P, T, PET = P[:, ts], T[:, ts], PET[:, ts]
+        else:
+            P, T, PET = P[idx][:, ts], T[idx][:, ts], PET[idx][:, ts]
         month = month[ts]
         nt = P.shape[1]
         n = len(idx)
@@ -127,7 +130,7 @@ class Basin:
         Tall = self.T if forcing is None else forcing["T"]
         key = (id(Tall), Tall.shape)
         if getattr(self, "_tb_key", None) != key:
-            self._tb_key, self._tb = key, (Tall * (self.area / self.area.sum())[:, None]).sum(0)
+            self._tb_key, self._tb = key, (self.area / self.area.sum()).astype(Tall.dtype) @ Tall
         time_all = self.time if forcing is None or "time" not in forcing else forcing["time"]
         tb = self._tb[ts] if self.phenology else None
         kc_t = pheno.daily_table(a["kc"], time_all[ts], tb)
@@ -136,7 +139,7 @@ class Basin:
         args = (np.ascontiguousarray(P), np.ascontiguousarray(T), np.ascontiguousarray(PET), day,
                 a["frac"][idx], a["smax"][idx], a["beta"][idx], a["lp"][idx], kc_t, imax_t, a["ddf"][idx],
                 a["imperv"], a["snow_p"], a["k0"][idx], a["uzl"][idx], a["k1"][idx], a["cperc"][idx], a["k2"][idx],
-                a["k3"][idx], a["fslow"][idx], a["kd"][idx], a["fd"][idx], a["loss"][idx])
+                a["k3"][idx], a["fslow"][idx], a["kd"][idx], a["fd"][idx], a["loss"][idx], a["rip"][idx])
         cls = None
         if generated is not None:
             out[core.O_RUNOFF] = generated["runoff"]

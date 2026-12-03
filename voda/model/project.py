@@ -50,19 +50,19 @@ def load_theta() -> np.ndarray:
     f = ROOT / "data/model/calib/theta.json"
     if f.exists():
         d = json.loads(f.read_text())
-        return np.array([d["theta"][n] for n in params.NAMES])
+        return np.array([d["theta"].get(n, df) for n, df in zip(params.NAMES, params.DEFAULT)])
     print("WARNING: no calibrated parameters found - using defaults")
     return params.DEFAULT
 
 
 def _min7(q, years, yidx):
-    """Mean over years of the annual minimum 7-day mean flow. q (N,nt)."""
-    c = np.cumsum(q, axis=1, dtype=np.float64)
-    m7 = (c[:, 7:] - c[:, :-7]) / 7.0
-    y = yidx[7:]
+    """Lowest 7-day mean flow of each year, (N, n_years). Year by year, to keep memory low."""
     out = np.zeros((q.shape[0], len(years)), np.float32)
     for j, yy in enumerate(years):
-        out[:, j] = m7[:, y == yy].min(1)
+        i = np.where(yidx == yy)[0]
+        i0, i1 = max(i[0] - 6, 0), i[-1] + 1
+        c = np.cumsum(q[:, i0:i1], axis=1, dtype=np.float64)
+        out[:, j] = ((c[:, 7:] - c[:, :-7]) / 7.0).min(1)
     return out
 
 
@@ -101,13 +101,13 @@ def summarise(basin: Basin, res: dict, forcing: dict | None = None, periods=PERI
     ym = pd.PeriodIndex.from_fields(year=yr, month=mon, freq="M")
     gm = pd.DataFrame(q[keep].T, index=t).groupby(ym).mean().astype(np.float32)
     gm.columns = [str(k) for k in keep]
-    w = basin.area / basin.area.sum()
-    by = {"p_mm": (P * w[:, None]).sum(0), "pet_mm": (PET * w[:, None]).sum(0)}
+    w = (basin.area / basin.area.sum()).astype(np.float32)
+    by = {"p_mm": w @ P, "pet_mm": w @ PET}
     for o in OUTPUTS:
         if o in res:
-            by[f"{o}_mm"] = (res[o] * w[:, None]).sum(0)
+            by[f"{o}_mm"] = w @ res[o]
     basin_y = pd.DataFrame(by, index=t).groupby(yr).sum()
-    basin_y["t"] = pd.Series((T * w[:, None]).sum(0), index=t).groupby(yr).mean()
+    basin_y["t"] = pd.Series(w @ T, index=t).groupby(yr).mean()
     out = dict(units=units, gauges_m=gm, basin_y=basin_y)
     r = res["route"]
     if r["res_v"].shape[0]:
@@ -203,6 +203,7 @@ def _future_one(args):
     b = Basin("1971-01-01", "1971-12-31", load_forcing=False)
     C = future.Climate(b.units)
     f = C.forcing(model, scen)
+    del C
     b.time, b.month = f["time"], f["month"]
     meta = dict(kind="future", model=model, scenario=scen)
     if with_measures:

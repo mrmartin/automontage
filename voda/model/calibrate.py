@@ -53,7 +53,7 @@ def drift(sim: np.ndarray, obs: np.ndarray, blocks) -> float:
             mm = m & np.isfinite(obs)
             if mm.sum() >= 5 * 365:
                 r.append(np.log(max(f(sim[mm]).mean(), 1e-9) / max(f(obs[mm]).mean(), 1e-9)))
-        out.append(np.std(r) if len(r) >= 2 else 0.0)
+        out.append(np.std(r) if len(r) >= 2 else 0.0)   # NaN if the record has invalid values: such a gauge is skipped by nanmean
     return float(np.mean(out))
 
 

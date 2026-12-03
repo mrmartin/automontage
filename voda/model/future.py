@@ -43,12 +43,17 @@ CO2 = {"ssp245": {2020: 414, 2040: 461, 2060: 508, 2080: 569, 2100: 603},
        "ssp370": {2020: 414, 2040: 478, 2060: 580, 2080: 720, 2100: 867}}
 
 
+EXCLUDE = {"KIOST-ESM"}      # basin-mean temperature 1981-2010 of 1.7 degC: faulty data
+
+
 def available(scenarios=("ssp245", "ssp585"), need=("pr", "tas")) -> pd.DataFrame:
     """Model/scenario pairs whose historical and scenario files both hold the needed variables."""
     import xarray as xr
     rows = []
     for f in sorted(CMIP.glob("*_historical.nc")):
         m = f.name[: -len("_historical.nc")]
+        if m in EXCLUDE:
+            continue
         with xr.open_dataset(f) as d:
             hv = set(d.data_vars)
         for s in scenarios:
@@ -184,12 +189,10 @@ class Climate:
         mm = lambda a: np.stack([a[:, refm & (mon == m)].mean(1) for m in range(12)], 1)  # noqa: E731
         dT = (self.obs["T"] - mm(T)).astype(np.float32)
         T += dT[:, mon]
-        if "tasmin" in ds and "tasmax" in ds:
-            tn = np.minimum(field("tasmin", Wu) + dT[:, mon], T)
-            tx = np.maximum(field("tasmax", Wu) + dT[:, mon], T)
-        else:
-            tn = T - self.half_lo[:, mon].astype(np.float32)
-            tx = T + self.half_hi[:, mon].astype(np.float32)
+        # daily minimum and maximum: observed monthly half-ranges around the adjusted mean, for every
+        # model alike (a third of the models have no usable tasmin/tasmax, and some have faulty ones)
+        tn = T - self.half_lo[:, mon].astype(np.float32)
+        tx = T + self.half_hi[:, mon].astype(np.float32)
         # ---- PET
         doy = np.minimum(time.dayofyear.values, 365)
         co2_ppm = None

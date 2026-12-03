@@ -34,7 +34,7 @@ OUT_NAMES = ["runoff", "quick", "base", "aet", "recharge", "swe", "soil_rel", "d
 
 @njit(cache=True, fastmath=True)
 def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
-          k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, state, out, out_mask, cls_out):
+          k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, state, out, out_mask, cls_out):
     """Run one unit through time. state = [swe(K), S(K), UZ, LZ1, LZ2] updated in place."""
     nt = P.shape[0]
     tsnow, tmelt, scf, rcf = snow_p[0], snow_p[1], snow_p[2], snow_p[3]
@@ -161,6 +161,14 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
         LZ2 -= b2
         quick = direct_u + drain_u + q0 + q1
         base = b1 + b2
+        # vegetation of valley floors reaches the shallow groundwater: on the share 'rip' of the unit
+        # the evaporative demand the soil could not meet is taken from base flow
+        if rip > 0.0 and pet_u > aet_u:
+            e = rip * (pet_u - aet_u)
+            if e > base:
+                e = base
+            base -= e
+            aet_u += e
         if out_mask[O_RUNOFF]:
             out[O_RUNOFF, t] = quick + base
         if out_mask[O_QUICK]:
@@ -188,25 +196,25 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
 
 @njit(parallel=True, cache=True, fastmath=True)
 def run_units(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
-              k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, state, out, out_mask):
+              k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, state, out, out_mask):
     """All units. Shapes: P,T,PET (N,nt); frac,smax,beta,ddf,imperv,kd,fd (N,K) or (K,);
     kc,imax (K,366->12 months index via doy holding month 0..11); unit params (N,).
     state (N, 2K+3); out (n_out, N, nt) with out_mask (n_out,) selecting which to fill."""
     n = P.shape[0]
     for u in prange(n):
         _unit(P[u], T[u], PET[u], doy, frac[u], smax[u], beta[u], lp[u], kc, imax, ddf[u], imperv,
-              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u],
+              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u], rip[u],
               state[u], out[:, u, :], out_mask, None)
 
 
 @njit(parallel=True, cache=True, fastmath=True)
 def run_units_classes(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
-                      k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, state, out, out_mask, cls_out):
+                      k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, state, out, out_mask, cls_out):
     """As run_units, additionally storing per-class water yield (N,K,nt) for reach-level downscaling."""
     n = P.shape[0]
     for u in prange(n):
         _unit(P[u], T[u], PET[u], doy, frac[u], smax[u], beta[u], lp[u], kc, imax, ddf[u], imperv,
-              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u],
+              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u], rip[u],
               state[u], out[:, u, :], out_mask, cls_out[u])
 
 

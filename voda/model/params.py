@@ -70,6 +70,8 @@ PARAMS: list[P] = [
     P("fd", 0.75, 0.5, 0.95, "relative soil moisture above which drains flow"),
     P("celerity", 1.0, 0.3, 2.5, "flood-wave celerity m/s"),
     P("quat_cperc", 1.5, 0.5, 4.0, "percolation multiplier on Quaternary alluvium"),
+    P("rip", 0.0, 0.0, 0.12, "share of a unit where vegetation draws on shallow groundwater (valley floors)"),
+    P("rip_quat", 0.0, 0.0, 0.5, "additional such share on Quaternary alluvium (per unit fraction of alluvium)"),
 ]
 NAMES = [p.name for p in PARAMS]
 DEFAULT = np.array([p.default for p in PARAMS])
@@ -140,4 +142,5 @@ def build(theta, attrs) -> dict:
         k0=np.full(n, p["k0"], f32), uzl=np.full(n, p["uzl"], f32), k1=np.full(n, p["k1"], f32),
         cperc=cperc.astype(f32), k2=g("k2"), k3=np.full(n, p["k3"], f32), fslow=g("fslow"),
         kd=kd, fd=fd, loss=np.zeros(n, f32), kch=kch,
+        rip=(p["rip"] + p["rip_quat"] * attrs["quat_frac"]).astype(f32),
     )
