@@ -16,8 +16,8 @@ and results (`data/results/`).
 | discharge | ČHMÚ open data (opendata.chmi.cz) | 225 gauges in the basin, daily flow and stage, full records | CC BY 4.0 |
 | naturalised flow | ČHMÚ | monthly, 191 stations, 1979-2025 | CC BY 4.0 |
 | flow characteristics | ČHMÚ | published Qa and M-day flows 1991-2020 | CC BY 4.0 |
-| groundwater | ČHMÚ | 1,128 boreholes and springs in the domain, levels and yields | CC BY 4.0 |
-| climate stations | ČHMÚ | 1,063 stations in and around the domain: precipitation, temperature, snow, humidity, wind, sunshine, radiation, pan evaporation | CC BY 4.0 |
+| groundwater | ČHMÚ | 1,124 boreholes and springs in the domain, levels and yields (595 with records long enough for comparison) | CC BY 4.0 |
+| climate stations | ČHMÚ | stations in and around the domain with data: 1,018 precipitation, 486 temperature, 510 snow, 337 humidity, 403 wind, 201 sunshine; also radiation and pan evaporation | CC BY 4.0 |
 | catchments, HGR | ČHMÚ GIS geopackages | 4th-order catchments with topology, dams, gauges, hydrogeological regions | CC BY 4.0 |
 | streams, canals, reservoirs | VÚV DIBAVOD, HEIS | A02 streams 1:10 000, A04 drainage canals, A05 reservoirs, U_TOKJ | VÚV terms (free use with attribution) |
 | Austrian gauges and stations | eHYD (ehyd.gv.at) | 11 discharge gauges, precipitation and temperature stations | **redistribution restricted**: the downloader is published, not the data |

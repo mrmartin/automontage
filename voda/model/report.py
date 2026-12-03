@@ -95,23 +95,24 @@ def fig_valid():
     V = RES / "validation"
     g = pd.read_parquet(V / "gauges.parquet")
     TAB.mkdir(parents=True, exist_ok=True)
-    # 1. distribution of KGE by period and gauge group
-    fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.2), sharey=True)
-    for ax, (p, title) in zip(axes, (("cal 1981-2010", "Calibration period 1981-2010"),
-                                     ("val 2011-2025", "Later period 2011-2025 (not used)"),
-                                     ("val 1962-1980", "Earlier period 1962-1980 (not used)"))):
-        d = g[g.period == p]
-        for sel, col, lab in ((d.calibrated, C1, "gauges used in calibration"), (~d.calibrated, C2, "other gauges (below dams, short records)")):
+    # 1. split-sample test: distribution of KGE by period and gauge group (parameters fitted on 1981-2010 only)
+    gs = pd.read_parquet(V / "gauges_split_sample.parquet") if (V / "gauges_split_sample.parquet").exists() else g
+    fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.3), sharey=True)
+    for ax, (p, title) in zip(axes, (("cal 1981-2010", "Fitted period 1981-2010"),
+                                     ("val 2011-2025", "Unseen years 2011-2025"),
+                                     ("val 1962-1980", "Unseen years 1962-1980"))):
+        d = gs[gs.period == p]
+        for sel, col, lab, dx in ((d.calibrated, C1, "gauges used for fitting", 8), (~d.calibrated, C2, "other gauges (below dams, short records)", -30)):
             x = np.sort(d[sel].kge_actual.clip(lower=-0.5).values)
             if len(x):
-                ax.plot(x, (np.arange(len(x)) + 1) / len(x), color=col, label=f"{lab} (n={len(x)})")
+                ax.plot(x, (np.arange(len(x)) + 1) / len(x), color=col, label=lab)
                 ax.plot([np.median(x)], [0.5], "o", ms=7, color=col, mec="white", mew=2)
-                ax.annotate(f"{np.median(x):.2f}", (np.median(x), 0.5), xytext=(-28 if col == C2 else 8, -3), textcoords="offset points", color=INK)
-        ax.set_title(title)
+                ax.annotate(f"{np.median(x):.2f}", (np.median(x), 0.5), xytext=(dx, -3), textcoords="offset points", color=INK)
+        ax.set_title(f"{title}\n{int(d.calibrated.sum())} + {int((~d.calibrated).sum())} gauges", fontsize=9.5)
         ax.set_xlabel("KGE of daily discharge")
         ax.set_xlim(-0.5, 1)
-        ax.legend(loc="upper left", fontsize=7.5)
     axes[0].set_ylabel("share of gauges below")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=2, fontsize=8, bbox_to_anchor=(0.5, -0.07))
     _save(fig, "valid_kge")
     # 2. published characteristics
     pub = pd.read_parquet(V / "published.parquet")
@@ -154,20 +155,21 @@ def fig_valid():
     import geopandas as gpd
     pts = gpd.GeoDataFrame(d, geometry=gpd.points_from_xy(d.lon, d.lat), crs=4326).to_crs(3035)
     fig, ax = plt.subplots(figsize=(7.5, 6))
-    _units_geo().dissolve("subbasin").boundary.plot(ax=ax, color=AXIS, lw=0.8)
+    import geopandas as gpd2
+    gpd2.GeoSeries([_units_geo().geometry.buffer(150).union_all().buffer(-150)]).boundary.plot(ax=ax, color=AXIS, lw=0.9)
     sc = ax.scatter(pts.geometry.x, pts.geometry.y, c=pts.kge_actual.clip(0, 1), cmap=_seq_cmap(), vmin=0, vmax=1,
                     s=20 + 6 * np.sqrt(pts.area_km2.clip(upper=10000)) / 3, edgecolor="white", linewidth=0.8)
     cb = fig.colorbar(sc, ax=ax, fraction=0.035, pad=0.01, shrink=0.75)
     cb.set_label("KGE of daily discharge, 2011-2025", color=INK2)
     cb.outline.set_visible(False)
     ax.set_axis_off()
-    ax.set_title("Model skill at gauges in the period not used for calibration (dot size ~ catchment area)")
+    ax.set_title("Model skill at gauges, 2011-2025 (dot size ~ catchment area)")
     _save(fig, "valid_map")
     # 5. long-term change: observed against simulated
     f = V / "change_gauges.parquet"
     if f.exists():
         cg, cb = pd.read_parquet(f), pd.read_parquet(V / "change_blocks.parquet")
-        fig, axes = plt.subplots(1, 3, figsize=(12.5, 3.6), gridspec_kw=dict(width_ratios=[1, 1, 1.35]))
+        fig, axes = plt.subplots(1, 3, figsize=(13, 3.9), gridspec_kw=dict(width_ratios=[1, 1, 1.3], wspace=0.32))
         for ax, (o, s_, t) in zip(axes, (("dq_obs", "dq_actual", "Mean flow"), ("dq355_obs", "dq355_actual", "Low flow Q355"))):
             x, y = cg[o].clip(-90, 60), cg[s_].clip(-90, 60)
             ax.plot(x, y, "o", ms=4.5, color=C1, mec="white", mew=0.8)
@@ -178,14 +180,14 @@ def fig_valid():
             ax.set_ylim(-90, 60)
             ax.set_xlabel("observed change, %")
             ax.set_ylabel("simulated change, %")
-            ax.set_title(f"{t}, 2011-2025 vs 1961-1990\nmedian observed {cg[o].median():+.0f} %, simulated {cg[s_].median():+.0f} % ({len(cg)} gauges)", fontsize=9)
+            ax.set_title(f"{t}: change 1961-90 to 2011-25\nmedian observed {cg[o].median():+.0f} %, simulated {cg[s_].median():+.0f} %", fontsize=9)
         ax = axes[2]
         cb = cb[(cb.index >= 1960) & (cb.index <= 2020)]
         ax.plot(cb.index + 2.5, cb.mean_flow_sim_over_obs, "-o", ms=5, color=C1, mec="white", mew=1.2, label="mean flow")
         ax.plot(cb.index + 2.5, cb.min7_sim_over_obs, "-o", ms=5, color=C2, mec="white", mew=1.2, label="lowest 7-day flow of the year")
         ax.axhline(1, color=AXIS, lw=1)
         ax.set_ylabel("simulated / observed")
-        ax.set_title("Drift: ratio simulated/observed in 5-year blocks\n(median of near-natural gauges)", fontsize=9)
+        ax.set_title("Simulated / observed in 5-year blocks\n(median of near-natural gauges)", fontsize=9)
         ax.legend(loc="upper left", fontsize=7.5)
         _save(fig, "valid_change")
         cg.round(1).to_csv(TAB / "validation_change_gauges.csv", index=False)
@@ -243,6 +245,30 @@ def fig_history():
         ax.set_ylim(0, None)
     fig.legend(*np.atleast_1d(axes)[0].get_legend_handles_labels(), loc="lower center", ncol=3, fontsize=8, bbox_to_anchor=(0.5, -0.08))
     _save(fig, "hist_lowflow")
+    # table: key profiles, with and without the human system
+    ua = pd.read_parquet(RES / "runs/hist_actual/units.parquet").set_index("uid")
+    un = pd.read_parquet(RES / "runs/hist_natural/units.parquet").set_index("uid")
+    out_uid = int(ua.index[np.argmax(ua["1991-2020:q_mean"].values)])
+    rows = []
+    for n in KEY + ["outlet"]:
+        if n == "outlet":
+            uid, lab, riv, oid = out_uid, "Morava + Dyje (domain outlet)", "Morava", None
+        elif n in g.index:
+            uid, lab, riv, oid = int(g.uid[n]), n, g.river[n], g.id[n]
+        else:
+            continue
+        for per in ("1961-1990", "1991-2020", "2011-2025"):
+            r = dict(profile=lab, river=riv, period=per)
+            for st in ("q_mean", "q_summer", "q355"):
+                r[f"{st}_natural"] = un.loc[uid, f"{per}:{st}"]
+                r[f"{st}_actual"] = ua.loc[uid, f"{per}:{st}"]
+            if oid is not None and oid in obs:
+                o = obs[oid].loc[per[:4]:per[5:]]
+                if o.notna().sum() > 0.8 * len(o):
+                    r["q_mean_observed"] = o.mean()
+                    r["q355_observed"] = np.nanquantile(o, 1 - 355 / 365.25)
+            rows.append(r)
+    pd.DataFrame(rows).round(2).to_csv(TAB / "hist_profiles.csv", index=False)
     # map: change of Q355 and mean flow per unit, natural run (climate only)
     u = pd.read_parquet(RES / "runs/hist_natural/units.parquet").set_index("uid")
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
@@ -375,13 +401,15 @@ def fig_future():
                     ax.plot([lo, hi], [y, y], color=col, lw=2, solid_capstyle="round")
                     ax.plot([med], [y], "o", ms=7, color=col, mec="white", mew=1.8, label=lab if i == 0 else None)
         ax.axvline(0, color=AXIS, lw=1)
-        ax.set_title(f"{t}, 2041-2070 vs 1981-2010")
+        ax.set_title(t)
         ax.set_xlabel("change, %")
         ax.grid(axis="y", visible=False)
     axes[0].set_yticks(range(len(names)))
     axes[0].set_yticklabels([n.replace("Morava below the Dyje (domain outlet)", "Morava + Dyje (outlet)") for n in names])
     axes[0].invert_yaxis()
-    axes[0].legend(fontsize=7.5, loc="lower left")
+    fig.suptitle("Flow at main river profiles, 2041-2070 compared with 1981-2010: ensemble median (dot) and 10-90 % range (line)",
+                 x=0.01, ha="left", fontsize=10, fontweight="bold", y=1.0)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=2, fontsize=8, bbox_to_anchor=(0.5, -0.04))
     _save(fig, "future_profiles")
     # maps
     uc = pd.read_parquet(RES / "future_units_change_pct.parquet").set_index("uid")
@@ -399,6 +427,9 @@ def fig_future():
         r = (100 * (d / ref - 1)).rolling(30, center=True, min_periods=20).mean()
         ax.fill_between(r.index, r.quantile(0.1, axis=1), r.quantile(0.9, axis=1), color=col, alpha=0.12, lw=0)
         ax.plot(r.index, r.median(axis=1), color=col, label=f"{lab}, n={d.shape[1]}")
+    ho = pd.read_parquet(RES / "runs/hist_actual/basin_y.parquet").runoff_mm.loc[1961:2025]
+    ro = (100 * (ho / ho.loc[1981:2010].mean() - 1)).rolling(30, center=True, min_periods=20).mean()
+    ax.plot(ro.index, ro.values, color=INK, lw=2, label="observed climate (model run with measured weather)")
     ax.axhline(0, color=AXIS, lw=1)
     ax.set_ylabel("basin runoff, 30-year mean,\n% change from 1981-2010")
     ax.set_title("Basin runoff through the century: ensemble median and 10-90 % range")

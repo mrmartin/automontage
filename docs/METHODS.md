@@ -33,7 +33,7 @@ from stations to units (`voda/prep/forcing.py`):
   a monthly regression on elevation and position plus interpolated residuals, so orography
   sits in the climatology and the daily pattern in the ratios. Temperatures the same way
   with anomalies.
-* stations: ČHMÚ (about 660 precipitation, 490 temperature stations with data), Austrian
+* stations: ČHMÚ (1,018 precipitation and 486 temperature stations with data, 370-450 of the precipitation stations reporting in any one year), Austrian
   eHYD stations, and E-OBS grid cells used as pseudo-stations where no real station is
   within 14 km (precipitation) or 25 km (temperature), i.e. mainly abroad.
 * PET: FAO-56 Penman-Monteith reference evapotranspiration with sunshine-based radiation.

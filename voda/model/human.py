@@ -197,6 +197,7 @@ def use_history(time: pd.DatetimeIndex) -> np.ndarray:
     return np.interp(time.year + (time.dayofyear - 1) / 365.25, yrs, [USE_HISTORY[y] for y in yrs])
 
 
+COMPENSATION = {"Znojmo": "Vranov"}     # small reservoir below a large one, no own guaranteed flow published
 CAPTURE_KM = 12.0
 
 
@@ -306,6 +307,12 @@ def build(basin, tslice=None, with_reservoirs=True, with_use=True, with_links=Tr
             res_draw[:] = 0.0
         qn = np.where(np.isfinite(res.qn), res.qn - draw_mean, res.qmin)
         par[:, route.R_QMIN] = np.maximum(res.qmin, qn)
+        # compensation reservoirs pass on the guaranteed release of the main reservoir above them
+        names = list(res.name)
+        for low, up in COMPENSATION.items():
+            if low in names and up in names:
+                i, j = names.index(low), names.index(up)
+                par[i, route.R_QMIN] = max(par[i, route.R_QMIN], par[j, route.R_QMIN] - draw_mean[i])
         par[:, route.R_QSAFE] = np.maximum(res.qsafe, 2.0 * res.qa)
         # small storage relative to inflow (Nové Mlýny): surplus has to leave faster
         resid = (res.vsup - res.vdead) / (res.qa.clip(lower=1e-3) * 86400.0)
