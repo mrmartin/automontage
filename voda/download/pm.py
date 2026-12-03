@@ -108,7 +108,7 @@ def vhb():
         if dest.exists():
             html = dest.read_text(encoding="utf-8", errors="replace")
             links |= set(re.findall(r'href="([^"]+\.pdf)"', html))
-    links = {l for l in links if "vhb" in l.lower()}
+    links = {l for l in links if re.search(r"vhb|hvb", l.lower())}
     print(f"[vhb] {len(links)} PDFs")
     for l in sorted(links):
         url = urljoin(PMO, l)

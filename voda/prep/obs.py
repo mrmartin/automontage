@@ -161,6 +161,9 @@ CLIM_ELEMENTS = {  # element -> (folder, preferred TIMEFUNC order)
 }
 
 
+NEED_AVG = {"T", "H", "F", "E", "P"}   # for these a single-term reading is not a daily mean
+
+
 def _read_clim(path: str):
     wsi = Path(path).name[len("dly-"):].rsplit("-", 1)[0]
     try:
@@ -173,6 +176,9 @@ def _read_clim(path: str):
     # prefer the daily mean / standard-term function when several exist
     tf = df.TIMEFUNC.value_counts()
     best = "AVG" if "AVG" in tf.index else tf.index[0]
+    el = Path(path).stem.rsplit("-", 1)[1]
+    if el in NEED_AVG and best != "AVG":
+        return wsi, None, "no daily mean"
     df = df[(df.TIMEFUNC == best) & ~(df.QUALITY >= 2)]
     s = pd.Series(df.VALUE.values, index=pd.to_datetime(df.DT.str[:10]))
     s = s[~s.index.duplicated()]

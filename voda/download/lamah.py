@@ -70,10 +70,19 @@ def _is_meta(name: str) -> bool:
     return low.endswith((".csv", ".txt", ".pdf", ".shp", ".shx", ".dbf", ".prj", ".cpg", ".xml", ".md"))
 
 
-def _gauge_ids_in_bbox() -> set[int]:
+def _gauges():
+    """Gauge attributes; lon/lat in the file are ETRS89-LAEA (EPSG:3035) metres -> add WGS84."""
     import pandas as pd
-    f = next(EXTRACT.rglob("D_gauges/1_attributes/Gauge_attributes.csv"))
-    g = pd.read_csv(f, sep=";")
+    from pyproj import Transformer
+    g = pd.read_csv(EXTRACT / "D_gauges/1_attributes/Gauge_attributes.csv", sep=";")
+    tr = Transformer.from_crs(3035, 4326, always_xy=True)
+    g["x_laea"], g["y_laea"] = g["lon"], g["lat"]
+    g["lon"], g["lat"] = tr.transform(g["x_laea"].values, g["y_laea"].values)
+    return g
+
+
+def _gauge_ids_in_bbox() -> set[int]:
+    g = _gauges()
     lon, lat = g["lon"], g["lat"]
     m = (lon >= BBOX[0]) & (lon <= BBOX[2]) & (lat >= BBOX[1]) & (lat <= BBOX[3])
     return set(g.loc[m, "ID"].astype(int))
@@ -117,36 +126,42 @@ def _read_ts(f: Path):
 
 
 def parse():
-    import numpy as np
     import pandas as pd
     OUT.mkdir(parents=True, exist_ok=True)
-    g = pd.read_csv(next(EXTRACT.rglob("D_gauges/1_attributes/Gauge_attributes.csv")), sep=";")
+    g = _gauges()
     ids = _gauge_ids_in_bbox()
     sel = g[g["ID"].isin(ids)].copy()
-    # Thaya/March system: gauges on rivers draining to the March above Devin
-    pat = re.compile(r"thaya|dyje|march|morava|pulkau|fugnitz|zaya|wei(ss|ß)enbach|weidenbach|russbach|rußbach|"
-                     r"jihlava|svratka|ivančice|bečva|hornad|myjava|lainsitz|kamp", re.I)
-    sel["thaya_march_name_match"] = sel["river"].astype(str).str.contains(pat) | sel["name"].astype(str).str.contains(pat)
-    sel.to_csv(RAW / "gauges_in_bbox.csv", index=False)
-    st = pd.DataFrame({
-        "id": "lamah_" + sel["ID"].astype(str), "source": "LamaH-CE", "name": sel["name"], "river": sel["river"],
-        "lon": sel["lon"], "lat": sel["lat"], "catchment_area_km2": sel["area_gov"].astype("float32"),
-        "variable": "q_daily", "start": pd.to_datetime(sel["obsbeg_day"].astype(str), errors="coerce", format="%Y"),
-        "end": pd.to_datetime(sel["obsend_day"].astype(str), errors="coerce", format="%Y"),
-    })
-    st.to_parquet(OUT / "lamah_stations.parquet", index=False)
-    qs, fs = [], []
+    ca = pd.read_csv(EXTRACT / "A_basins_total_upstrm/1_attributes/Catchment_attributes.csv", sep=";")
+    sel = sel.merge(ca[["ID", "area_calc"]].rename(columns={"area_calc": "area_calc_A"}), on="ID", how="left")
+    # Thaya/March system = LamaH attribute region == "Morava" (Morava/March incl. Dyje/Thaya)
+    sel["thaya_march"] = sel["region"].eq("Morava")
+    qs, fs, rng = [], [], {}
     for gid in sorted(ids):
-        for f in EXTRACT.rglob(f"D_gauges/2_timeseries/daily/ID_{gid}.csv"):
+        f = EXTRACT / f"D_gauges/2_timeseries/daily/ID_{gid}.csv"
+        if f.exists():
             d = _read_ts(f)
-            d = d[d["qobs"] >= 0] if "qobs" in d else d
+            d = d[d["qobs"] > -999 + 1]  # -999 = remaining gap after interpolation of <=6 steps
             qs.append(pd.DataFrame({"station_id": f"lamah_{gid}", "date": d["date"], "value": d["qobs"].astype("float32")}))
+            rng[gid] = (d["date"].min(), d["date"].max(), float(d["qobs"].mean()))
         for basin in ("A_basins_total_upstrm", "B_basins_intermediate_all", "C_basins_intermediate_lowimp"):
-            for f in EXTRACT.rglob(f"{basin}/2_timeseries/daily/ID_{gid}.csv"):
+            f = EXTRACT / f"{basin}/2_timeseries/daily/ID_{gid}.csv"
+            if f.exists():
                 d = _read_ts(f)
                 d.insert(0, "basin_type", basin[0])
                 d.insert(0, "station_id", f"lamah_{gid}")
                 fs.append(d)
+    sel["q_start"] = sel["ID"].map(lambda i: rng.get(i, (None,) * 3)[0])
+    sel["q_end"] = sel["ID"].map(lambda i: rng.get(i, (None,) * 3)[1])
+    sel["q_mean_m3s"] = sel["ID"].map(lambda i: rng.get(i, (None,) * 3)[2])
+    sel.to_csv(RAW / "gauges_in_bbox.csv", index=False)
+    sel[sel["thaya_march"]].to_csv(RAW / "thaya_march_gauges.csv", index=False)
+    st = pd.DataFrame({
+        "id": "lamah_" + sel["ID"].astype(str), "source": "LamaH-CE", "name": sel["name"], "river": sel["river"],
+        "lon": sel["lon"], "lat": sel["lat"], "catchment_area_km2": sel["area_gov"].astype("float32"),
+        "variable": "q_daily", "start": pd.to_datetime(sel["q_start"]), "end": pd.to_datetime(sel["q_end"]),
+        "govnr": sel["govnr"].astype(str), "country": sel["country"], "thaya_march": sel["thaya_march"],
+    })
+    st.to_parquet(OUT / "lamah_stations.parquet", index=False)
     if qs:
         q = pd.concat(qs, ignore_index=True)
         q.to_parquet(OUT / "lamah_q_daily.parquet", index=False)
@@ -158,7 +173,7 @@ def parse():
                 fo[c] = fo[c].astype("float32")
         fo["basin_type"] = fo["basin_type"].astype("category")
         fo.to_parquet(OUT / "lamah_forcing_daily.parquet", index=False)
-        print("lamah forcing rows", len(fo))
+        print("lamah forcing rows", len(fo), "columns", list(fo.columns))
 
 
 def main(argv):

@@ -6,3 +6,6 @@ __pycache__/
 .ipynb_checkpoints/
 *.egg-info/
 data/logs/
+data/model/forcing*.nc
+data/model/*.tif
+data/model/calib/*.npy

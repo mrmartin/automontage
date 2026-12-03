@@ -45,7 +45,7 @@ GDAL_ENV = dict(
     GDAL_HTTP_MAX_RETRY="5",
     GDAL_HTTP_RETRY_DELAY="3",
     GDAL_CURL_CA_BUNDLE=os.environ.get("CURL_CA_BUNDLE", ""),
-    GDAL_CACHEMAX="512",
+    GDAL_CACHEMAX=512,
     GDAL_NUM_THREADS="2",
     VSI_CACHE="TRUE",
 )
@@ -222,9 +222,17 @@ def summarize(path: Path, nodata_extra=None):
 DEM_BASE = "https://copernicus-dem-30m.s3.amazonaws.com"
 
 
+def grid_ll_bounds():
+    """WGS84 bounds of the whole EPSG:3035 grid rectangle (wider than DOMAIN at the corners)."""
+    from rasterio.warp import transform_bounds
+
+    return transform_bounds(DST_CRS, "EPSG:4326", *domain_bounds_3035(), densify_pts=101)
+
+
 def _cop_tiles():
-    for lat in range(math.floor(DOMAIN[1]), math.ceil(DOMAIN[3])):
-        for lon in range(math.floor(DOMAIN[0]), math.ceil(DOMAIN[2])):
+    b = grid_ll_bounds()
+    for lat in range(math.floor(b[1]), math.ceil(b[3])):
+        for lon in range(math.floor(b[0]), math.ceil(b[2])):
             n = f"Copernicus_DSM_COG_10_N{lat:02d}_00_E{lon:03d}_00_DEM"
             yield n, f"{DEM_BASE}/{n}/{n}.tif"
 
@@ -281,8 +289,9 @@ WC_CLASSES = {10: "tree_cover", 20: "shrubland", 30: "grassland", 40: "cropland"
 
 
 def _wc_tiles():
-    for lat in range(math.floor(DOMAIN[1] / 3) * 3, math.ceil(DOMAIN[3] / 3) * 3, 3):
-        for lon in range(math.floor(DOMAIN[0] / 3) * 3, math.ceil(DOMAIN[2] / 3) * 3, 3):
+    b = grid_ll_bounds()
+    for lat in range(math.floor(b[1] / 3) * 3, math.ceil(b[3] / 3) * 3, 3):
+        for lon in range(math.floor(b[0] / 3) * 3, math.ceil(b[2] / 3) * 3, 3):
             n = f"ESA_WorldCover_10m_2021_v200_N{lat:02d}E{lon:03d}_Map.tif"
             yield n, f"{WC_BASE}/{n}"
 
@@ -315,7 +324,7 @@ def worldcover():
         sb = [transform_bounds(h.crs, "EPSG:4326", *h.bounds) for h in handles]
         f = 10  # 100 m / 10 m
         with rasterio.Env(**GDAL_ENV), rasterio.open(tmp, "r+") as out:
-            for win in windows(out.width, out.height, 400):
+            for win in windows(out.width, out.height, 512):
                 wt = wtransform(win, out.transform)
                 t10 = from_origin(wt.c, wt.f, 10, 10)
                 wb = bounds_to_ll(out.transform, win)
@@ -862,10 +871,341 @@ def eobs_summary():
 # --------------------------------------------------------------------------------------------
 # 5. ERA5-Land / ERA5 (see era5.py-like section below)
 # --------------------------------------------------------------------------------------------
-def era5land():
-    from . import grids_era5
+# No CDS key is available.  The full hourly ERA5-Land (0.1 deg) and ERA5 (0.25 deg) archives are
+# mirrored by Open-Meteo on AWS Open Data (s3://openmeteo/data/..., .om format, chunks of
+# 1 lat x 6 lon x 504..1098 h).  The ERA5-Land mirror only holds 2 m temperature, 2 m dewpoint,
+# soil moisture/temperature and snow depth; precipitation, snowfall, radiation and wind are
+# therefore taken from the ERA5 0.25 deg mirror.  Reads are byte-range requests through a 1 MB
+# block cache (one year of one variable for the domain ~ 30 requests, ~4 s).
+OM_BUCKET = "openmeteo/data"
+OM_MODELS = {
+    "era5land": dict(path="copernicus_era5_land", nlat=1801, nlon=3600, d=0.1,
+                     out="era5land_daily_domain.nc"),
+    "era5": dict(path="copernicus_era5", nlat=721, nlon=1440, d=0.25,
+                 out="era5_daily_domain.nc"),
+}
+# out_name: (model, [open-meteo variables], kind, aggregation, units, long_name)
+#   kind "inst" = instantaneous value at the hour -> day = 00..23 UTC
+#   kind "prev" = sum/mean of the preceding hour  -> day = 01..24 UTC
+OM_VARS = {
+    "t2m_mean": ("era5land", ["temperature_2m"], "inst", "mean", "degC", "2 m air temperature, daily mean"),
+    "t2m_min": ("era5land", ["temperature_2m"], "inst", "min", "degC", "2 m air temperature, daily minimum of hourly values"),
+    "t2m_max": ("era5land", ["temperature_2m"], "inst", "max", "degC", "2 m air temperature, daily maximum of hourly values"),
+    "d2m_mean": ("era5land", ["dew_point_2m"], "inst", "mean", "degC", "2 m dewpoint temperature, daily mean"),
+    "swvl1_mean": ("era5land", ["soil_moisture_0_to_7cm"], "inst", "mean", "m3 m-3", "volumetric soil water 0-7 cm"),
+    "swvl2_mean": ("era5land", ["soil_moisture_7_to_28cm"], "inst", "mean", "m3 m-3", "volumetric soil water 7-28 cm"),
+    "swvl3_mean": ("era5land", ["soil_moisture_28_to_100cm"], "inst", "mean", "m3 m-3", "volumetric soil water 28-100 cm"),
+    "swvl4_mean": ("era5land", ["soil_moisture_100_to_255cm"], "inst", "mean", "m3 m-3", "volumetric soil water 100-255 cm"),
+    "sde_mean": ("era5land", ["snow_depth"], "inst", "mean", "m", "snow depth (physical depth, not SWE), daily mean"),
+    "tp_sum": ("era5", ["precipitation"], "prev", "sum", "mm day-1", "total precipitation (rain+snow water equivalent), daily sum"),
+    "sf_sum": ("era5", ["snowfall_water_equivalent"], "prev", "sum", "mm day-1", "snowfall water equivalent, daily sum"),
+    "ssrd_mean": ("era5", ["shortwave_radiation"], "prev", "mean", "W m-2", "surface solar radiation downwards (global), daily mean"),
+    "ws10_mean": ("era5", ["wind_u_component_10m", "wind_v_component_10m"], "inst", "speed", "m s-1", "10 m wind speed, daily mean of hourly speed"),
+    "u10_mean": ("era5", ["wind_u_component_10m"], "inst", "mean", "m s-1", "10 m eastward wind, daily mean"),
+    "v10_mean": ("era5", ["wind_v_component_10m"], "inst", "mean", "m s-1", "10 m northward wind, daily mean"),
+    "t2m_mean_era5": ("era5", ["temperature_2m"], "inst", "mean", "degC", "ERA5 2 m temperature daily mean (for consistency with ERA5 precip)"),
+}
+ERA5_START = 1950
 
-    grids_era5.main()
+
+class _BlockFS:
+    """Minimal fsspec-like wrapper (cat_file/size) with an LRU cache of aligned 1 MB blocks."""
+
+    def __init__(self, fs, bs=1 << 20, nmax=512):
+        import collections
+
+        self.fs, self.bs, self.nmax = fs, bs, nmax
+        self.cache = collections.OrderedDict()
+        self.sizes = {}
+
+    def size(self, path):
+        if path not in self.sizes:
+            self.sizes[path] = self.fs.size(path)
+        return self.sizes[path]
+
+    def _block(self, path, i):
+        k = (path, i)
+        if k in self.cache:
+            self.cache.move_to_end(k)
+        else:
+            for attempt in range(6):
+                try:
+                    self.cache[k] = self.fs.cat_file(path, start=i * self.bs,
+                                                     end=min((i + 1) * self.bs, self.size(path)))
+                    break
+                except Exception:  # noqa: BLE001
+                    if attempt == 5:
+                        raise
+                    time.sleep(2 ** attempt)
+            if len(self.cache) > self.nmax:
+                self.cache.popitem(last=False)
+        return self.cache[k]
+
+    def cat_file(self, path, start=None, end=None, **kw):
+        start = start or 0
+        end = self.size(path) if end is None else end
+        if end <= start:
+            return b""
+        out = []
+        for i in range(start // self.bs, (end - 1) // self.bs + 1):
+            b = self._block(path, i)
+            out.append(b[max(start - i * self.bs, 0):min(end - i * self.bs, len(b))])
+        return b"".join(out)
+
+
+_tls = None
+
+
+def _om_fs():
+    import threading
+
+    import s3fs
+
+    global _tls
+    if _tls is None:
+        _tls = threading.local()
+    if not hasattr(_tls, "fs"):
+        _tls.fs = _BlockFS(s3fs.S3FileSystem(anon=True, client_kwargs={"region_name": "us-west-2"}))
+    return _tls.fs
+
+
+def _om_index(model):
+    m = OM_MODELS[model]
+    lat = -90.0 + m["d"] * np.arange(m["nlat"])
+    lon = -180.0 + m["d"] * np.arange(m["nlon"])
+    h = m["d"] / 2 + 1e-6  # cells (centre +- d/2) that intersect DOMAIN
+    iy = np.where((lat > DOMAIN[1] - h) & (lat < DOMAIN[3] + h))[0]
+    ix = np.where((lon > DOMAIN[0] - h) & (lon < DOMAIN[2] + h))[0]
+    return slice(iy[0], iy[-1] + 1), slice(ix[0], ix[-1] + 1), np.round(lat[iy], 4), np.round(lon[ix], 4)
+
+
+_seg_cache: dict = {}
+
+
+def _om_segments(model, var):
+    """List of (start_epoch_hour, n_hours, key) for year_*.om and chunk_*.om files."""
+    import calendar
+    import datetime as dt
+
+    k = (model, var)
+    if k in _seg_cache:
+        return _seg_cache[k]
+    fs = _om_fs().fs
+    names = [p.rsplit("/", 1)[1] for p in fs.ls(f"{OM_BUCKET}/{OM_MODELS[model]['path']}/{var}/")]
+    segs = []
+    for n in names:
+        if n.startswith("year_"):
+            y = int(n[5:9])
+            h0 = int(calendar.timegm(dt.date(y, 1, 1).timetuple()) // 3600)
+            segs.append((h0, (366 if calendar.isleap(y) else 365) * 24, n, 0))
+        elif n.startswith("chunk_"):
+            c = int(n[6:-3])
+            segs.append((c * 504, 504, n, 1))
+    segs.sort(key=lambda s: (s[3], s[0]))  # prefer year files
+    _seg_cache[k] = segs
+    return segs
+
+
+def _om_read_hours(model, var, h0, h1):
+    """Hourly data (ny, nx, h1-h0) for epoch hours [h0, h1); NaN where no file covers."""
+    import omfiles
+
+    sy, sx, la, lo = _om_index(model)
+    fs = _om_fs()
+    out = np.full((len(la), len(lo), h1 - h0), np.nan, "float32")
+    segs = _om_segments(model, var)
+    h = h0
+    while h < h1:
+        seg = next((s for s in segs if s[0] <= h < s[0] + s[1]), None)
+        if seg is None:
+            h += 1
+            continue
+        e = min(h1, seg[0] + seg[1])
+        path = f"{OM_BUCKET}/{OM_MODELS[model]['path']}/{var}/{seg[2]}"
+        r = omfiles.OmFileReader.from_fsspec(fs, path)
+        nt = r.shape[2]
+        a0, a1 = h - seg[0], min(e - seg[0], nt)
+        if a1 > a0:
+            out[:, :, h - h0:h - h0 + (a1 - a0)] = r.read_array((sy, sx, slice(a0, a1)))
+        r.close()
+        h = e
+    return out
+
+
+def _om_meta_end(model):
+    import json
+
+    j = json.loads(_om_fs().fs.cat_file(f"{OM_BUCKET}/{OM_MODELS[model]['path']}/static/meta.json"))
+    return int(j["data_end_time"]) // 3600
+
+
+def _om_daily(name, year, end_hour):
+    import calendar
+    import datetime as dt
+
+    model, ovars, kind, agg = OM_VARS[name][:4]
+    h0 = int(calendar.timegm(dt.date(year, 1, 1).timetuple()) // 3600)
+    nd = 366 if calendar.isleap(year) else 365
+    off = 1 if kind == "prev" else 0
+    h1 = min(h0 + nd * 24 + off, end_hour + 1)
+    nd_ok = (h1 - h0 - off) // 24
+    if nd_ok <= 0:
+        return None
+    arrs = [_om_read_hours(model, v, h0, h1) for v in ovars]
+    a = np.sqrt(arrs[0] ** 2 + arrs[1] ** 2) if agg == "speed" else arrs[0]
+    a = a[:, :, off:off + nd_ok * 24].reshape(a.shape[0], a.shape[1], nd_ok, 24)
+    f = {"mean": np.mean, "speed": np.mean, "sum": np.sum, "min": np.min, "max": np.max}[agg]
+    d = f(a, axis=3).astype("float32")  # NaN propagates: incomplete days stay NaN
+    return np.moveaxis(d, 2, 0)  # (day, lat, lon)
+
+
+def era5land(names=None):
+    import datetime as dt
+    from concurrent.futures import ThreadPoolExecutor
+
+    import pandas as pd
+    import xarray as xr
+
+    d = RAW / "openmeteo_era5"
+    names = names or list(OM_VARS)
+    ends = {m: _om_meta_end(m) for m in OM_MODELS}
+    last_year = max(dt.datetime.utcfromtimestamp(e * 3600).year for e in ends.values())
+    log("ERA5 data end:", {m: str(dt.datetime.utcfromtimestamp(e * 3600)) for m, e in ends.items()})
+    # derive daily per variable-year, cached as .npy (resumable)
+    jobs = []
+    for n in names:
+        for y in range(ERA5_START, last_year + 1):
+            f = d / "daily_cache" / n / f"{y}.npy"
+            # the last (incomplete) year is always recomputed
+            if f.exists() and y < last_year:
+                continue
+            jobs.append((n, y, f))
+    # group so that variables sharing an open-meteo source don't re-read twice in parallel
+    t0 = time.time()
+
+    def run(job):
+        n, y, f = job
+        a = _om_daily(n, y, ends[OM_VARS[n][0]])
+        if a is not None:
+            f.parent.mkdir(parents=True, exist_ok=True)
+            np.save(f.with_suffix(".tmp.npy"), a)
+            os.replace(f.with_suffix(".tmp.npy"), f)
+        return n, y
+
+    with ThreadPoolExecutor(2) as ex:
+        for i, (n, y) in enumerate(ex.map(run, jobs), 1):
+            if i % 25 == 0 or i == len(jobs):
+                log(f"era5 {i}/{len(jobs)} {n} {y} {time.time() - t0:.0f}s")
+    # assemble one NetCDF per model grid
+    CLIM.mkdir(parents=True, exist_ok=True)
+    for model, m in OM_MODELS.items():
+        sy, sx, la, lo = _om_index(model)
+        vs = [n for n in OM_VARS if OM_VARS[n][0] == model]
+        data = {}
+        for n in vs:
+            parts = [np.load(f) for y in range(ERA5_START, last_year + 1)
+                     if (f := d / "daily_cache" / n / f"{y}.npy").exists()]
+            if parts:
+                data[n] = np.concatenate(parts)
+        if not data:
+            continue
+        nt = min(len(v) for v in data.values())
+        time_ = pd.date_range(f"{ERA5_START}-01-01", periods=nt, freq="D")
+        ds = xr.Dataset(coords={"time": time_, "latitude": ("latitude", la, {"units": "degrees_north"}),
+                                "longitude": ("longitude", lo, {"units": "degrees_east"})})
+        for n, a in data.items():
+            ds[n] = (("time", "latitude", "longitude"), a[:nt],
+                     {"units": OM_VARS[n][4], "long_name": OM_VARS[n][5],
+                      "open_meteo_variable": ",".join(OM_VARS[n][1]),
+                      "daily_window_utc": "01-24 h (preceding-hour values)" if OM_VARS[n][2] == "prev" else "00-23 h"})
+        try:
+            import omfiles
+
+            r = omfiles.OmFileReader.from_fsspec(_om_fs(), f"{OM_BUCKET}/{m['path']}/static/HSURF.om")
+            ds["orography"] = (("latitude", "longitude"), r.read_array((sy, sx)).astype("float32"),
+                               {"units": "m", "long_name": "model surface height (Open-Meteo HSURF)"})
+        except Exception as e:  # noqa: BLE001
+            log("no HSURF", e)
+        ds.attrs.update(
+            title=f"{'ERA5-Land 0.1 deg' if model == 'era5land' else 'ERA5 0.25 deg'} daily aggregates for DOMAIN",
+            source=f"Open-Meteo mirror of Copernicus {model.upper()} hourly data, s3://{OM_BUCKET}/{m['path']}/",
+            domain=str(DOMAIN), grid_rule="grid cells (centre +- d/2) intersecting DOMAIN",
+            licence="Copernicus licence (C3S): 'Contains modified Copernicus Climate Change Service information'; Open-Meteo data CC BY 4.0",
+            processed=f"{TODAY} voda.download.grids era5land", time_zone="UTC days")
+        enc = {v: {"zlib": True, "complevel": 5, "dtype": "float32",
+                   **({"chunksizes": (366, len(la), len(lo))} if ds[v].ndim == 3 else {})}
+               for v in ds.data_vars}
+        enc["time"] = {"units": "days since 1950-01-01", "dtype": "int32"}
+        out = CLIM / m["out"]
+        ds.to_netcdf(out.with_suffix(".nc.part"), engine="netcdf4", encoding=enc)
+        os.replace(out.with_suffix(".nc.part"), out)
+        log("wrote", out)
+    _era5_manifest(d, ends)
+    era5_summary()
+
+
+def _era5_manifest(d, ends):
+    import datetime as dt
+
+    lines = "\n".join(f"* `{n}` <- {OM_VARS[n][0]}: {', '.join(OM_VARS[n][1])} ({OM_VARS[n][2]}, "
+                      f"{OM_VARS[n][3]}, {OM_VARS[n][4]})" for n in OM_VARS)
+    write_manifest(d, f"""
+# ERA5-Land / ERA5 daily aggregates via the Open-Meteo AWS mirror
+
+Processed {TODAY} by `python -m voda.download.grids era5land`. No CDS API key was available.
+
+* Source: Open-Meteo open-data bucket on AWS (anonymous): https://openmeteo.s3.amazonaws.com/
+  - s3://openmeteo/data/copernicus_era5_land/<variable>/year_YYYY.om and chunk_N.om (0.1 deg, hourly)
+  - s3://openmeteo/data/copernicus_era5/<variable>/year_YYYY.om and chunk_N.om (0.25 deg, hourly)
+  `.om` = Open-Meteo file format (read with the `omfiles` python package, byte-range requests).
+  year files 1950..~2021, then 3-week `chunk_N` files (epoch hours N*504 ...) to present.
+* Data end (meta.json data_end_time): """ + ", ".join(
+        f"{m} {dt.datetime.utcfromtimestamp(e * 3600):%Y-%m-%d %H:00} UTC" for m, e in ends.items()) + """
+* Underlying data: Copernicus Climate Change Service (C3S) ERA5-Land hourly (Munoz-Sabater et
+  al. 2021, doi:10.5194/essd-13-4349-2021; CDS doi:10.24381/cds.e2161bac) and ERA5 hourly
+  single levels (Hersbach et al. 2020, doi:10.1002/qj.3803; doi:10.24381/cds.adbb2d47),
+  re-encoded by Open-Meteo (lossy scale/offset compression; e.g. temperatures to ~0.05 K).
+* Licence: C3S/Copernicus licence - attribution "Contains modified Copernicus Climate Change
+  Service information 2026"; Open-Meteo redistributes under CC BY 4.0 ("Weather data by
+  Open-Meteo.com", https://open-meteo.com/).
+* IMPORTANT: the Open-Meteo ERA5-Land mirror contains only temperature_2m, dew_point_2m,
+  soil_moisture_* (4 layers), soil_temperature_*, snow_depth. Precipitation, snowfall,
+  radiation and wind therefore come from ERA5 (0.25 deg). NOT available from this source:
+  potential evaporation, total evaporation, runoff, snow water equivalent (only snow depth).
+
+## Variables (daily, UTC days)
+""" + lines + """
+
+## Processing
+* Grid cells whose cell (centre +- d/2) intersects DOMAIN: ERA5-Land 23 lat x 41 lon
+  (48.2..50.4 N, 14.7..18.7 E); ERA5 10 lat x 17 lon (48.25..50.5 N, 14.75..18.75 E).
+* Daily values from hourly: instantaneous variables over 00..23 UTC; preceding-hour
+  accumulations/means (precipitation, snowfall, shortwave radiation) over 01..24 UTC so that
+  each day collects 00-24 UTC fluxes. Days with any missing hour are NaN.
+* Per-variable/year daily arrays cached under daily_cache/<var>/<year>.npy (resumable), then
+  assembled to data/interim/climate/era5land_daily_domain.nc (0.1 deg) and
+  data/interim/climate/era5_daily_domain.nc (0.25 deg), NetCDF4 zlib 5, chunks (366, lat, lon),
+  each with the model orography (HSURF).
+""")
+
+
+def era5_summary():
+    import xarray as xr
+
+    for f in (CLIM / "era5land_daily_domain.nc", CLIM / "era5_daily_domain.nc"):
+        if not f.exists():
+            continue
+        ds = xr.open_dataset(f)
+        print(f"{f.name}: {dict(ds.sizes)} {str(ds.time.values[0])[:10]}..{str(ds.time.values[-1])[:10]} "
+              f"{f.stat().st_size / 1e6:.1f} MB")
+        for v in ds.data_vars:
+            a = ds[v]
+            if "time" in a.dims and v.endswith("_sum"):
+                yr = a.sel(time=slice("1961", "2024")).resample(time="YS").sum().mean()
+                print(f"   {v:14s} annual mean (1961-2024, areal) = {float(yr):.0f}  nan={float(a.isnull().mean()):.3f}")
+            else:
+                print(f"   {v:14s} mean={float(a.mean()):.3f} min={float(a.min()):.3f} max={float(a.max()):.3f}")
+        ds.close()
 
 
 STEPS = {"dem": dem, "worldcover": worldcover, "soilgrids": soilgrids, "soilptf": soilptf,
