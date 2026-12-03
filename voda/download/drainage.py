@@ -1,13 +1,16 @@
 """Official tile-drainage areas (MZe LPIS layer "Meliorace") as a 25 m raster mask.
 
-    python -I voda/download/drainage.py [download|mask|all]     (default: all)
+    python -I voda/download/drainage.py [caps|download|mask|lapv|all]     (default: all)
 
 Source: MZe LPIS public WMS https://mze.gov.cz/public/app/wms/plpis.fcgi , layer
-MELIORACE_WMS ("Meliorace - aktuální"). No WFS for this layer exists (plpis_wfs.fcgi lists
-no melioration feature type), so the layer is rendered as images:
+MELIORACE_WMS ("Meliorace - aktuální"). No WFS for this layer exists (plpis_wfs.fcgi and the
+WFS of plpis/public_podklad/public_DPB_PB_OPV list no melioration feature type; the
+GetFeature link in the layer metadata answers "TYPENAME doesn't exist"), so the layer is
+rendered as images:
 
+* caps: GetCapabilities of the four LPIS services + layer metadata -> data/raw/drainage/caps/
 * download: GetMap tiles in EPSG:5514 at 8 m/pixel (the layer has MaxScaleDenominator
-  30100, so ~10 m/pixel is just above the limit and renders empty), 3200 px with a
+  30100; 8 m/px stays safely below it), 3200 px with a
   64 px overlap, transparent PNG. The default style is an outline + hatch symbol, so an
   SLD_BODY with a solid fill is sent instead (MapServer honours it). Only tiles that
   touch the Czech part of the model domain are requested. Raw PNGs go to
@@ -18,6 +21,8 @@ no melioration feature type), so the layer is rendered as images:
   grid of data/interim/grids/landcover_25m.tif (only cells whose centre lies in the
   tile core are written). Output data/interim/drainage_mask_25m.tif, uint8,
   1 = drained (drained fraction of the cell >= 0.5), 0 = not drained, 255 = no tile.
+* lapv: the Generel LAPV PDFs (2020 update and the 2011 edition) from the MZe portal
+  -> data/raw/drainage/lapv_pdf/ (parsed separately into data/human/lapv_sites.csv).
 
 Downloaded PNGs are untrusted: run with `python -I` (this file is self-contained).
 """
@@ -166,8 +171,42 @@ def mask():
           "| fraction-sum ha", float(np.nansum(frac)) * 625 / 1e4)
 
 
+CAPS = {
+    "public_podklad.xml": "https://mze.gov.cz/public/app/wms/public_podklad.fcgi?SERVICE=WMS&REQUEST=GetCapabilities",
+    "plpis.xml": "https://mze.gov.cz/public/app/wms/plpis.fcgi?SERVICE=WMS&REQUEST=GetCapabilities",
+    "public_DPB_PB_OPV.xml": "https://mze.gov.cz/public/app/wms/public_DPB_PB_OPV.fcgi?SERVICE=WMS&REQUEST=GetCapabilities",
+    "plpis_wfs.xml": "https://mze.gov.cz/public/app/wms/plpis_wfs.fcgi?SERVICE=WFS&REQUEST=GetCapabilities",
+    "meliorace_metadata.xml": "https://mze.gov.cz/public/app/wms/plpis.fcgi?language=eng&request=GetMetadata&layer=MELIORACE_WMS",
+}
+LAPV = {  # page: /public/portal/mze/voda/osveta-a-publikace/publikace-a-dokumenty/ostatni/generel-uzemi-chranenych-pro-akumulaci-2
+    "generel_lapv_2020.pdf": "https://mze.gov.cz/public/portal/mze/-q361575---2lu6Isnq/generel-uzemi-chranenych-pro-akumulaci?_linka=a544806",
+    "generel_lapv_a281513.pdf": "https://mze.gov.cz/public/portal/mze/-q357139---3xsF07T-/generel-uzemi-chranenych-pro-akumulaci?_linka=a281513",
+}
+
+
+def _fetch_all(files: dict, folder: Path):
+    folder.mkdir(parents=True, exist_ok=True)
+    s = requests.Session()
+    s.headers.update(UA)
+    for name, url in files.items():
+        dest = folder / name
+        if dest.exists() and dest.stat().st_size > 0:
+            continue
+        r = s.get(url, timeout=600)
+        print(name, r.status_code, r.headers.get("content-type"), len(r.content))
+        if r.status_code == 200:
+            tmp = dest.with_suffix(".part")
+            tmp.write_bytes(r.content)
+            tmp.rename(dest)
+        time.sleep(1)
+
+
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if what in ("caps", "all"):
+        _fetch_all(CAPS, ROOT / "data/raw/drainage/caps")
+    if what in ("lapv", "all"):
+        _fetch_all(LAPV, ROOT / "data/raw/drainage/lapv_pdf")
     if what in ("download", "all"):
         download()
     if what in ("mask", "all"):

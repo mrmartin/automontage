@@ -1091,8 +1091,8 @@ def era5land(names=None):
     d = RAW / "openmeteo_era5"
     names = names or list(OM_VARS)
     ends = {m: _om_meta_end(m) for m in OM_MODELS}
-    last_year = max(dt.datetime.utcfromtimestamp(e * 3600).year for e in ends.values())
-    log("ERA5 data end:", {m: str(dt.datetime.utcfromtimestamp(e * 3600)) for m, e in ends.items()})
+    last_year = max(dt.datetime.fromtimestamp(e * 3600, dt.timezone.utc).replace(tzinfo=None).year for e in ends.values())
+    log("ERA5 data end:", {m: str(dt.datetime.fromtimestamp(e * 3600, dt.timezone.utc).replace(tzinfo=None)) for m, e in ends.items()})
     # derive daily per variable-year, cached as .npy (resumable)
     jobs = []
     for n in names:
@@ -1183,7 +1183,7 @@ Processed {TODAY} by `python -m voda.download.grids era5land`. No CDS API key wa
   `.om` = Open-Meteo file format (read with the `omfiles` python package, byte-range requests).
   year files 1950..~2021, then 3-week `chunk_N` files (epoch hours N*504 ...) to present.
 * Data end (meta.json data_end_time): """ + ", ".join(
-        f"{m} {dt.datetime.utcfromtimestamp(e * 3600):%Y-%m-%d %H:00} UTC" for m, e in ends.items()) + """
+        f"{m} {dt.datetime.fromtimestamp(e * 3600, dt.timezone.utc).replace(tzinfo=None):%Y-%m-%d %H:00} UTC" for m, e in ends.items()) + """
 * Underlying data: Copernicus Climate Change Service (C3S) ERA5-Land hourly (Munoz-Sabater et
   al. 2021, doi:10.5194/essd-13-4349-2021; CDS doi:10.24381/cds.e2161bac) and ERA5 hourly
   single levels (Hersbach et al. 2020, doi:10.1002/qj.3803; doi:10.24381/cds.adbb2d47),
