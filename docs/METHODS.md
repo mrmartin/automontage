@@ -60,13 +60,17 @@ coefficient and interception are read at a position shifted by 4 days per K in s
 than in the 1960s. The effect on annual runoff is small (about 1 %), because evaporation in
 this basin is limited by water, not by the length of the season.
 
-Parameters are not fitted per catchment. One global vector of 40 coefficients is mapped to
+Parameters are not fitted per catchment. One global vector of 42 coefficients is mapped to
 units through physical attributes (`voda/model/params.py`): soil store = plant-available
 water capacity (SoilGrids 250 m + pedotransfer) x root factor of the class; percolation and
 groundwater recession by hydrogeological group (crystalline, flysch, Neogene, Culm,
 Cretaceous/Permian; from the ČHMÚ hydrogeological regions); extra percolation on Quaternary
 alluvium. Ungauged units and tiny streams therefore get parameters by the same rule as
 gauged ones.
+
+An optional process, evaporation from shallow groundwater on valley floors (two of the 42
+coefficients), was tested as an explanation of the long-term drift (section 10). It did not
+help and is switched off.
 
 Tile drainage: drained land is taken from the official map of main drainage facilities
 (MZe, WMS layer rasterised to 25 m: `voda/download/drainage.py`). It gives 121,757 ha in the
@@ -84,13 +88,16 @@ reservoirs, abstractions and returns, transfers, optional alluvial-aquifer boxes
   **The operating rule is assumed** (no dispatch graphs or operation records are public):
   release max(minimum flow, yield - direct abstraction), spill above a seasonal target
   level, save water below 20 % of active storage. Evaporation from the water surface is
-  included.
+  included. One exception: Znojmo is a compensation reservoir and passes on what Vranov
+  releases (minimum 3.22 m³/s); with the generic rule its simulated low flow was a third
+  of the observed one.
 * Water use (Povodí Moravy water-balance reports, year 2025): 139 named users placed on the
   network with their reported monthly volumes; the rest of the sub-basin totals is spread
   over built-up land. Reported sewage discharges include storm water and groundwater that
   leaks into sewers, which the runoff model already produces, so all discharges are scaled
-  by one factor (0.70) so that returns equal 88 % of non-irrigation abstractions.
-  Net consumption is about 31 mil. m³/yr plus about 30 mil. m³/yr at the Dukovany plant.
+  by one factor (0.67) so that returns equal 88 % of non-irrigation abstractions.
+  Net consumption is about 37 mil. m³/yr (15 of it irrigation) plus about 30 mil. m³/yr at
+  the Dukovany plant.
 * Groundwater abstraction depletes base flow. A well field is spread over the units of its
   hydrogeological region within 12 km (its capture zone). A stream never loses more than
   30 % of its unpumped flow to wells; the remainder is taken from the streams further down.
@@ -117,7 +124,15 @@ is water availability, not floods. Two fits:
    observed decline in mean flow and little of the decline in low flows; a model used for
    climate projections should have seen the 2015-2019 drought. All experiments use this fit.
    What remains independent for it: gauges not used in calibration, published statistics,
-   groundwater, snow.
+   groundwater, snow. The fit lowered the drift only a little (section 10).
+
+Results (median KGE of daily flow, calibrated / other gauges): 1981-2010 0.70 / 0.65,
+1962-1980 0.68 / 0.62, 2011-2025 0.62 / 0.50. Published 1991-2020 statistics at 134 gauges:
+mean flow median ratio 1.05, 90 % of gauges within 30 %; Q355 median ratio 1.22, 46 % within
+30 %, 72 % within a factor of two (catchments above 300 km²: 1.09, 63 % within 30 %).
+Naturalised monthly flows: median KGE 0.77. Groundwater: median rank correlation of
+simulated storage with observed level 0.56 (544 boreholes) and with spring yield 0.55 (51).
+Snow water equivalent: r = 0.89 (113 stations).
 
 Validation (`voda/model/validate.py`):
 
@@ -152,11 +167,17 @@ SSP5-8.5, one run per model (`voda/model/future.py`). The NASA NEX-GDDP downscal
 would be the natural choice but needs every global file in full (about 4 TB); only a sample
 of years was fetched for cross-checking.
 
+* 68 model-scenario runs are used (33 SSP2-4.5, 35 SSP5-8.5). KIOST-ESM is left out
+  (its archived temperature is wrong, mean 1.7 °C over the basin).
 * Precipitation: quantile mapping per calendar month onto observed precipitation of 26
   sub-basins (reference 1981-2010). The model's own long-term change in the monthly mean
-  is removed before the mapping and restored after it, so the mapping does not change the
-  climate signal. Sub-basin values are spread to units with observed monthly ratios.
-* Temperature: monthly offset per unit.
+  is removed before the mapping and restored after it. Mapping still stretches the change
+  when wet days change more than dry ones (it added a median 2-3 percentage points to the
+  precipitation change, up to 12 for single models), so the result is rescaled: the 31-year
+  running monthly mean changes exactly as in the raw model. Sub-basin values are spread to
+  units with observed monthly ratios.
+* Temperature: monthly offset per unit. Daily minimum and maximum keep the observed monthly
+  range around the mean (some models archive faulty extremes, up to 58 °C).
 * PET: Penman-Monteith with model temperatures and the observed seasonal cycle of relative
   humidity, wind and sunshine (assumed unchanged). Most models project slightly drier and
   sunnier summers in Central Europe, so this choice is on the low side for PET. The CO2
@@ -173,36 +194,54 @@ be combined. Sizes marked "assumed" are illustrative because no design value was
 
 | group | measure | representation |
 |---|---|---|
-| storage, rules | Nové Mlýny +35 cm | +5.165 (lower) and +3.577 (middle) mil. m³ active storage |
-| | new reservoirs | Vlachovice + 5 sites named in the Dyje study, volumes from the Generel LAPV 2020 (71.5 mil. m³); zones and release target assumed |
+| storage, rules | Nové Mlýny +35 cm | +5.165 (lower) and +3.577 (middle) mil. m³ active storage, the added volume released over 150 days as a higher minimum flow (assumed) |
+| | new reservoirs | Vlachovice + 5 sites named in the Dyje study, volumes from the Generel LAPV 2020 (71.5 mil. m³); release target = 85 % of the firm yield of the site (largest constant release the storage sustains over the design period), halved when storage is low |
 | | all protected sites | the 28 Generel LAPV sites that could be placed (612 mil. m³): an upper bound |
 | | operating rules | no autumn drawdown, earlier hedging (assumed) |
 | landscape | controlled drainage | drains closed on half of the drained cropland |
 | | soil care | +15 % plant-available water on cropland (assumed) |
 | | land cover | 10 % of cropland to grass and forest |
 | | ponds and wetlands | 1 % of farmland to open water / wetland (assumed) |
-| transfers | Danube -> Dyje | 2 or 4 m³/s into Vranov |
+| transfers | Danube -> Dyje | 2 or 4 m³/s into Vranov; minimum releases of Vranov and Nové Mlýny raised by the same amount (assumed) |
 | | high-flow skimming + managed recharge | winter high flows of the Morava and Dyje into alluvial aquifers, returned over about 4 months (assumed sizing) |
 | demand | -20 % | all abstractions and returns |
 | stress cases | irrigation +40 mil. m³/yr, Dukovany +60 % | |
+
+How a measure looks depends on the operating rule that goes with it. More storage or more
+inflow brings nothing at low flow if the release target stays as it is; the rules above are
+assumptions made here, not the operator's. Measures are run under the observed climate 1991-2020
+and under six climate-model runs chosen to span the ensemble (driest to wettest change in
+low flow).
 
 ## 9. Coupling to MODFLOW
 
 The groundwater side is conceptual (stores per unit). The run outputs what a groundwater
 model needs: recharge per unit and day, base flow, and the stream network with flows.
 `voda/model/mf6_export.py` writes these for a chosen hydrogeological region as inputs for
-FloPy/MODFLOW 6 (recharge array, stream segments with stage, wells).
+FloPy/MODFLOW 6 (recharge array, stream segments with stage, wells). Tested on region 1652:
+the input files are written (144 x 183 cells of 250 m); the MODFLOW solver itself was not
+available in this environment, so the groundwater model has not been run.
 
 ## 10. Main limitations
 
-1. Reservoir operation is a generic rule. Flows below large dams (Vranov, Dalešice, Nové
+1. **The model understates the observed drying.** At 96 gauges with long records, mean flow
+   fell by 28 % between 1961-1990 and 2011-2025; the model gives 21 %. Low flow (Q355) fell
+   by 31 %; the model gives 4 %. In 2015-2024 simulated low flows are 26-33 % above
+   observed. Checked and ruled out: a drift in interpolated precipitation (model/station
+   ratio 1.02 in every period), the longer vegetation season (about 1 percentage point),
+   parameter choice (about 2), evaporation from valley-floor groundwater (none). What is
+   left is not in the model: denser crops and forests with higher water use, wind and
+   humidity effects on evaporation that station data only partly capture (measured pan
+   evaporation rose 11.6 %, model PET 8.1 %), and changes in how low flows are measured.
+   Consequence: projections of future low flow are probably too optimistic.
+2. Reservoir operation is a generic rule. Flows below large dams (Vranov, Dalešice, Nové
    Mlýny, Vír) are less reliable than elsewhere, day-to-day in particular.
-2. Water use before 2002 and outside Czechia is assumed or missing.
-3. The drainage map shows built systems; many are 40-60 years old and partly out of order,
+3. Water use before 2002 and outside Czechia is assumed or missing.
+4. The drainage map shows built systems; many are 40-60 years old and partly out of order,
    so the effect of closing drains is an upper estimate.
-4. Headwater drying follows a general scaling rule, not local observations.
-5. Groundwater is not spatially explicit: deep regional flow (Cretaceous, Neogene basins)
+5. Headwater drying follows a general scaling rule, not local observations.
+6. Groundwater is not spatially explicit: deep regional flow (Cretaceous, Neogene basins)
    and the effect of a well field on a specific spring cannot be resolved.
-6. Future runs smooth day-to-day rainfall differences inside sub-basins and assume
+7. Future runs smooth day-to-day rainfall differences inside sub-basins and assume
    unchanged humidity, wind and cloudiness.
-7. Land cover is fixed at 2021; forest dieback and crop changes are not in the history.
+8. Land cover is fixed at 2021; forest dieback and crop changes are not in the history.
