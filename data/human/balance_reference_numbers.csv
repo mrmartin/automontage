@@ -1,0 +1,18 @@
+quantity,area,period,value,unit,source,quality,note
+area of dílčí povodí Dyje (CZ),Dyje,,11162.7,km2,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.9,quoted,
+active (zásobní) storage of 26 significant reservoirs,Dyje,,308.9,mil. m3,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.18,quoted,11.2x the active storage of >1 mil. m3 reservoirs in the Morava sub-basin above the Dyje confluence
+"active storage of reservoirs >1 mil. m3, Morava above Dyje",Morava,,27.6,mil. m3,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.18,derived,"308.9 / 11.2. reservoirs.csv (pmo.cz pages) gives 25.0 for the five PM reservoirs >1 mil. m3 (30.2 incl. Dlouhé Stráně lower+upper, a pumped-storage plant)"
+total abstractions (POD+POV),Dyje (study),2024,148.48,mil. m3,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.25 Tab.10,quoted,excludes Lesy ČR EHO->floodplain diversion
+total abstractions (POD+POV),Dyje (study),2002-2024 mean,146.77,mil. m3,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.25 Tab.10,quoted,
+groundwater share of public supply,Dyje (study),2002-2024,77,%,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.31 (3.4),quoted,'přibližně 77 %'
+"Q90 (90 % duration) natural vs influenced flow, Ladná (Dyje)",Dyje,1991-2020,6.5,m3/s,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.35,quoted,influenced 12.5 m3/s: reservoirs double the low flow
+"Q355d difference 1931-1960 vs 1991-2020, Znojmo",Dyje,,1.0,m3/s,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.35,quoted,shows reservoir influence on low flows
+Pt recommendation,general,,95,%,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.37,quoted,99.5 % for the most important purposes
+count of control profiles with Pt < 95 % (real use),Dyje,1991-2020,6,of 19,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.38,quoted,
+count of control profiles with Pt < 95 % (permitted use),Dyje,1991-2020,7,of 19,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.45,quoted,text lists 8 names
+Dukovany cooling abstraction,Dyje,2024,49.92,mil. m3,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.30 Tab.11,quoted,
+Březová abstraction (BVK I + II),Dyje,2024,800,l/s,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.38,quoted,22.4-26.9 mil. m3/yr range (p.28)
+surface irrigation abstraction typical,Dyje,,9.5,mil. m3/yr,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.27,derived,text: 'kolem 9-10 mil. m3/rok'; midpoint
+Danube MZP ID 1007 (CZ / AT method),Danube at Altenwörth,,789.4,m3/s,https://mzp.gov.cz/system/files/2025-11/OOV-P1_DD_2025_Vliv_mnozstvi_vody-anonym-20251121.pdf p.22,quoted,AT: 1067.1
+groundwater abstraction summed over HGR (Tab.24),Morava,2025,66.26,mil. m3,https://pmo.cz/wp-content/uploads/2026/10/HVB2025_tabulky.pdf p.203 (Morava - Tabulka 24),derived,sum of 24 HGR rows
+groundwater abstraction summed over HGR (Tab.24),Dyje,2025,58.9,mil. m3,https://pmo.cz/wp-content/uploads/2026/10/HVB2025_tabulky.pdf p.204 (Dyje - Tabulka 24),derived,sum of 18 HGR rows

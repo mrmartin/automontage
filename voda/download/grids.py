@@ -521,11 +521,25 @@ def soilptf():
         src = {p: rasterio.open(GRIDS / f"soil_{p}_250m.tif") for p in ("sand", "clay", "soc", "bdod", "cfvo")}
         prof = src["sand"].profile
         res = {k: [] for k in outs}
+        from rasterio.fill import fillnodata
+
+        gapfrac = []
         for b in range(1, 7):
-            a = {p: s.read(b).astype("float64") for p, s in src.items()}
-            bad = np.zeros(a["sand"].shape, bool)
-            for p in a:
-                bad |= a[p] <= -9999
+            a = {}
+            bad = np.zeros((src["sand"].height, src["sand"].width), bool)
+            for p, s in src.items():
+                x = s.read(b).astype("float32")
+                ok = x > -9999
+                bad |= ~ok
+                # SoilGrids leaves urban areas / water bodies empty: fill by inverse-distance
+                # interpolation from the surrounding soil (up to 50 km), so the model has values.
+                x = fillnodata(x, mask=ok.astype("uint8"), max_search_distance=200,
+                               smoothing_iterations=0)
+                x[x <= -9999] = np.nan
+                a[p] = x.astype("float64")
+            gapfrac.append(float(bad.mean()))
+            bad = np.isnan(a["sand"]) | np.isnan(a["clay"]) | np.isnan(a["soc"]) | \
+                np.isnan(a["bdod"]) | np.isnan(a["cfvo"])
             r = saxton_rawls(a["sand"], a["clay"], a["soc"], a["bdod"], a["cfvo"])
             for k in outs:
                 res[k].append(np.where(bad, -9999.0, r[k]).astype("float32"))
@@ -538,7 +552,9 @@ def soilptf():
                 for b in range(6):
                     out.write(res[k][b], b + 1)
                     out.set_band_description(b + 1, f"{k}_{SG_DEPTHS[b]}")
-                out.update_tags(units=unit, ptf="Saxton & Rawls 2006 (density + gravel adjusted)")
+                out.update_tags(units=unit, ptf="Saxton & Rawls 2006 (density + gravel adjusted)",
+                                gapfill="SoilGrids gaps (urban/water) filled by GDAL FillNodata "
+                                        f"(IDW, <=50 km) before the PTF; gap fraction per depth {gapfrac}")
             to_cog(tmp, dst)
             log("wrote", dst)
         fc = np.stack(res["fc"])
@@ -580,6 +596,11 @@ Files (data/interim/grids/, 6 bands = depths {', '.join(SG_DEPTHS)}):
   AWC = sum over layers (FC-WP) x thickness (50,100,150,300,400[,1000] mm).
 Caveat: S&R was fitted to US (USDA) soils; values are indicative. SoilGrids silt is not used
 by the PTF (silt = 100 - sand - clay implicitly).
+Gap filling: SoilGrids 2.0 has no prediction for built-up areas and water bodies (~6 % of the
+grid rectangle). Before applying the PTF each input property/depth was gap-filled with GDAL
+FillNodata (inverse-distance weighting from the surrounding valid pixels, search <= 50 km).
+The per-property soil_<prop>_250m.tif files keep the original gaps (nodata -9999); all
+derived files (wp, fc, sat, ksat, awc) are gap-filled and complete.
 """.strip() + "\n")
     for f in ("soil_wp_250m.tif", "soil_fc_250m.tif", "soil_sat_250m.tif", "soil_ksat_250m.tif",
               "soil_awc_250m.tif"):

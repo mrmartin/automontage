@@ -14,9 +14,14 @@ Options for ``nex``:
     --vars V1,..        (default: pr,tasmin,tasmax[,tas]  then hurs,rsds,sfcWind by priority)
     --years 1981-2010,2041-2070   restrict to these year ranges
     --step N            take every N-th year inside each range (ensemble-signal pass)
-    --plan NAME         predefined ordered plan: "signal" (sampled windows, all models, pr+tas)
-                        or "full" (default: everything in priority order)
-    --workers N         concurrent download processes (default 4; machine is shared)
+    --plan NAME         "full" (default): every year, priority tiers (1) pr+tasmin+tasmax
+                        [pr+tas if no tasmin/tasmax] historical/ssp245/ssp585, (2) ssp126/ssp370,
+                        (3) hurs/rsds/sfcWind; models alphabetically inside a tier.
+                        "signal": every 3rd year of 1981-2010 (1982..2009), 2041-2070 (2042..2069)
+                        and 2071-2100 (2072..2099), pr+tas, all models, historical/ssp245/ssp585,
+                        round-robin so an interrupted pass leaves a balanced sample.
+    --workers N         concurrent download streams (threads, default 4, max 4; machine is shared)
+    --decoders N        decode processes (default 3)
     --max-hours H       stop submitting new jobs after H hours
 
 Design notes
@@ -26,11 +31,14 @@ NEX-GDDP-CMIP6 files are NetCDF4/HDF5 with one chunk per day covering the whole 
 file, i.e. ~100 % of the bytes (verified: chunks ~0.66 MB each, 365 per file, the domain
 rows sit at 72-74 % of each chunk and the 4-byte shuffle spreads every value over all four
 quarters of the decompressed stream, so a partial inflate cannot stop early).  Remote
-"range reads" thus cost the full file; the fastest robust approach measured was a plain
-streaming HTTPS GET of the whole object into memory (one per process, 4 processes,
-~30 MB/s per stream, ~120 MB/s aggregate, vs ~48 MB/s for s3fs in one event loop), then
-h5py slicing of the domain in that process.  Only the domain slice is kept (cache in
-data/cache/cmip6/), the global bytes are discarded.
+"range reads" thus cost the full file.  Measured options: s3fs/fsspec in one event loop
+~48 MB/s total; whole-object streaming GETs ~25-30 MB/s per stream (curl or requests),
+roughly additive up to the proxy/bandwidth share (118 MB/s with 4 streams on an idle
+link, ~55 MB/s with 3 streams while other harvesters ran).  Chosen: up to 4 curl streams
+into RAM-backed temp files (/dev/shm), decoded in a separate process pool: daily chunks
+are inflated with zlib-ng (1.5 s/file vs 3.7 s with HDF5's filter pipeline) and only the
+domain bytes are un-shuffled and kept (cache in data/cache/cmip6/); global bytes are
+deleted immediately.
 
 ``tas`` in NEX-GDDP-CMIP6 is *derived* as (tasmin+tasmax)/2 (file attribute ``comment``;
 verified bit-identical for MPI-ESM1-2-HR ssp245 2050 v2.0), so for models that provide
@@ -168,61 +176,83 @@ def _fast_slice(dset, raw, sy: slice, sx: slice) -> np.ndarray:
     return out
 
 
-def _nex_fetch(job: dict) -> dict:
-    """Worker: GET whole object, slice domain with h5py, save npz.  Runs in a subprocess."""
-    import h5py
-    import requests
-    dest = Path(job["dest"])
-    if dest.exists():
-        return dict(job, status="skip", nbytes=0, secs=0.0)
+SHM = Path("/dev/shm/voda_cmip6") if Path("/dev/shm").is_dir() else CACHE / "tmp"
+
+
+def _nex_download(job: dict) -> Path:
+    """Fetch one whole object to a RAM-backed temp file with curl (no GIL, ~25-30 MB/s per
+    stream through the proxy).  Raises FileNotFoundError on 404, IOError after retries."""
+    import subprocess
+    import uuid
+    SHM.mkdir(parents=True, exist_ok=True)
     url = NEX_HTTP + job["path"]
-    t0 = time.time()
+    tmp = SHM / f"{uuid.uuid4().hex}.nc"
     last = ""
     for attempt in range(5):
-        try:
-            with requests.get(url, timeout=(30, 300), stream=True) as r:
-                if r.status_code == 404:
-                    return dict(job, status="fail:404", nbytes=0, secs=time.time() - t0)
-                r.raise_for_status()
-                n = int(r.headers.get("Content-Length", 0))
-                buf = io.BytesIO()
-                for chunk in r.iter_content(1 << 22):
-                    buf.write(chunk)
-            if n and buf.tell() != n:
-                raise IOError(f"short read {buf.tell()} of {n}")
-            t1 = time.time()
-            nread = buf.tell()
-            buf.seek(0)
-            with h5py.File(buf, "r") as h:
-                v = job["var"]
-                lat = h["lat"][:]
-                lon = h["lon"][:]
-                sy, sx = domain_index(lat, lon, NEX_RES, NEX_RES)
-                data = _fast_slice(h[v], buf.getbuffer(), sy, sx)
-                tm = h["time"][:]
-                ta = h["time"].attrs
-                va = h[v].attrs
-                fill = float(np.asarray(va.get("_FillValue", va.get("missing_value", 1e20))).ravel()[0])
-                data[data >= fill * 0.99] = np.nan
-                meta = dict(
-                    time_units=ta["units"].decode() if isinstance(ta["units"], bytes) else str(ta["units"]),
-                    calendar=(ta.get("calendar", b"standard").decode()
-                              if isinstance(ta.get("calendar", b"standard"), bytes) else str(ta.get("calendar"))),
-                    units=va["units"].decode() if isinstance(va["units"], bytes) else str(va["units"]),
-                    url=url, version=job["version"], nbytes=nread,
-                )
-            del buf
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            tmp = dest.with_name(dest.stem + ".part.npz")
-            np.savez(tmp, data=data, time=tm, lat=lat[sy], lon=np.where(lon[sx] > 180, lon[sx] - 360, lon[sx]),
-                     meta=json.dumps(meta))
-            os.replace(tmp, dest)
-            return dict(job, status="ok", nbytes=meta["nbytes"], secs=time.time() - t0,
-                        dl_secs=t1 - t0, decode_secs=time.time() - t1)
-        except Exception as e:  # noqa: BLE001
-            last = f"{type(e).__name__}: {str(e)[:150]}"
-            time.sleep(min(60, 3 * 2 ** attempt))
-    return dict(job, status=f"fail:{last}", nbytes=0, secs=time.time() - t0)
+        r = subprocess.run(["curl", "-sS", "-L", "--fail-with-body", "--connect-timeout", "30",
+                            "--speed-limit", "100000", "--speed-time", "60", "-o", str(tmp),
+                            "-w", "%{http_code} %{size_download}", url], capture_output=True, text=True)
+        code = r.stdout.split()[0] if r.stdout else "000"
+        if code == "404":
+            tmp.unlink(missing_ok=True)
+            raise FileNotFoundError(url)
+        if r.returncode == 0 and code == "200":
+            return tmp
+        last = f"curl rc={r.returncode} http={code} {r.stderr.strip()[:120]}"
+        tmp.unlink(missing_ok=True)
+        time.sleep(min(60, 3 * 2 ** attempt))
+    raise IOError(last)
+
+
+def _nex_decode(job: dict, path) -> dict:
+    """Slice the domain out of one temp NEX file, save the cache npz, delete the temp (subprocess)."""
+    import h5py
+    t1 = time.time()
+    path = Path(path)
+    raw = path.read_bytes()
+    path.unlink(missing_ok=True)
+    dest = Path(job["dest"])
+    url = NEX_HTTP + job["path"]
+    try:
+        with h5py.File(io.BytesIO(raw), "r") as h:
+            v = job["var"]
+            lat = h["lat"][:]
+            lon = h["lon"][:]
+            sy, sx = domain_index(lat, lon, NEX_RES, NEX_RES)
+            data = _fast_slice(h[v], raw, sy, sx)
+            tm = h["time"][:]
+            ta = h["time"].attrs
+            va = h[v].attrs
+            fill = float(np.asarray(va.get("_FillValue", va.get("missing_value", 1e20))).ravel()[0])
+            data[data >= fill * 0.99] = np.nan
+            dec = lambda x: x.decode() if isinstance(x, bytes) else str(x)  # noqa: E731
+            meta = dict(time_units=dec(ta["units"]), calendar=dec(ta.get("calendar", b"standard")),
+                        units=dec(va["units"]), url=url, version=job["version"], nbytes=len(raw),
+                        cmip6_license=dec(h.attrs.get("cmip6_license", b"")))
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dest.with_name(dest.stem + ".part.npz")
+        np.savez(tmp, data=data, time=tm, lat=lat[sy], lon=np.where(lon[sx] > 180, lon[sx] - 360, lon[sx]),
+                 meta=json.dumps(meta))
+        os.replace(tmp, dest)
+        return dict(job, status="ok", nbytes=len(raw), decode_secs=time.time() - t1)
+    except Exception as e:  # noqa: BLE001
+        return dict(job, status=f"fail:decode {type(e).__name__}: {str(e)[:150]}", nbytes=len(raw))
+
+
+def _nex_fetch(job: dict) -> dict:
+    """Download + decode in one call (single-file use / debugging)."""
+    if Path(job["dest"]).exists():
+        return dict(job, status="skip", nbytes=0)
+    t0 = time.time()
+    try:
+        raw = _nex_download(job)
+    except FileNotFoundError:
+        return dict(job, status="fail:404", nbytes=0)
+    except Exception as e:  # noqa: BLE001
+        return dict(job, status=f"fail:{e}", nbytes=0)
+    r = _nex_decode(job, raw)
+    r["dl_secs"] = time.time() - t0 - r.get("decode_secs", 0)
+    return r
 
 
 SIGNAL_YEARS = {"historical": list(range(1982, 2011, 3)),
@@ -305,39 +335,65 @@ def run_nex(args) -> None:
         f"workers={args.workers}")
     if not todo:
         return
+    for f in SHM.glob("*.nc"):  # stale temp files of an interrupted run
+        f.unlink(missing_ok=True)
     t0 = time.time()
     deadline = t0 + args.max_hours * 3600 if args.max_hours else None
-    done = nbytes = nfail = 0
+    import threading
+    stats_ = dict(done=0, nbytes=0, nfail=0)
     fails = []
+    lock = threading.Lock()
+    inflight = threading.BoundedSemaphore(args.workers + args.decoders)  # caps buffered bytes
     it = iter(todo)
-    with cf.ProcessPoolExecutor(args.workers) as ex:
-        pending = set()
-        def submit():
-            if deadline and time.time() > deadline:
-                return False
-            j = next(it, None)
-            if j is None:
-                return False
-            pending.add(ex.submit(_nex_fetch, j))
-            return True
-        for _ in range(args.workers * 2):
-            if not submit():
-                break
-        while pending:
-            fin, pending = cf.wait(pending, return_when=cf.FIRST_COMPLETED)
-            for f in fin:
-                r = f.result()
-                done += 1
-                nbytes += r.get("nbytes", 0)
-                if r["status"].startswith("fail"):
-                    nfail += 1
-                    fails.append(r)
-                    log(f"FAIL {r['path']} {r['status']}")
-                submit()
-            if done % 25 == 0 or not pending:
+    decoders = cf.ProcessPoolExecutor(args.decoders)
+
+    def finish(r):
+        with lock:
+            stats_["done"] += 1
+            stats_["nbytes"] += r.get("nbytes", 0)
+            if r["status"].startswith("fail"):
+                stats_["nfail"] += 1
+                fails.append(r)
+                log(f"FAIL {r['path']} {r['status']}")
+            d = stats_["done"]
+            if d % 25 == 0:
                 el = time.time() - t0
-                log(f"  {done}/{len(todo)} files, {nbytes / 1e9:.1f} GB, {nbytes / 1e6 / max(el, 1):.0f} MB/s, "
-                    f"{done / max(el, 1) * 3600:.0f} files/h, fails {nfail}, elapsed {el / 60:.1f} min")
+                log(f"  {d}/{len(todo)} files, {stats_['nbytes'] / 1e9:.1f} GB, "
+                    f"{stats_['nbytes'] / 1e6 / max(el, 1):.0f} MB/s, {d / max(el, 1) * 3600:.0f} files/h, "
+                    f"fails {stats_['nfail']}, elapsed {el / 60:.1f} min")
+
+    def downloader():
+        while True:
+            if deadline and time.time() > deadline:
+                return
+            with lock:
+                j = next(it, None)
+            if j is None:
+                return
+            inflight.acquire()
+            try:
+                raw = _nex_download(j)
+            except FileNotFoundError:
+                inflight.release()
+                finish(dict(j, status="fail:404", nbytes=0))
+                continue
+            except Exception as e:  # noqa: BLE001
+                inflight.release()
+                finish(dict(j, status=f"fail:{e}", nbytes=0))
+                continue
+            fut = decoders.submit(_nex_decode, j, raw)
+            del raw
+            fut.add_done_callback(lambda f: (inflight.release(), finish(f.result())))
+
+    threads = [threading.Thread(target=downloader, daemon=True) for _ in range(args.workers)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    decoders.shutdown(wait=True)
+    el = time.time() - t0
+    log(f"nex done: {stats_['done']} files, {stats_['nbytes'] / 1e9:.1f} GB in {el / 60:.1f} min "
+        f"({stats_['nbytes'] / 1e6 / max(el, 1):.0f} MB/s), fails {stats_['nfail']}")
     if fails:
         with open(CACHE / "nex_failures.json", "a") as f:
             for r in fails:
@@ -345,7 +401,7 @@ def run_nex(args) -> None:
 
 
 # --------------------------------------------------------------------------- Pangeo raw CMIP6
-def pangeo_catalog(refresh=False):
+def pangeo_catalog(refresh=False, dedup=True):
     import pandas as pd
     import requests
     f = CACHE / "pangeo-cmip6.csv"
@@ -356,8 +412,10 @@ def pangeo_catalog(refresh=False):
     df = df[(df.table_id == "day") & df.variable_id.isin(VARS_ALL) & df.experiment_id.isin(SCEN_ALL)]
     df = df[((df.experiment_id == "historical") & (df.activity_id == "CMIP")) |
             ((df.experiment_id != "historical") & (df.activity_id == "ScenarioMIP"))]
-    return df.sort_values("version").drop_duplicates(
-        ["source_id", "experiment_id", "member_id", "variable_id", "grid_label"], keep="last")
+    df = df.sort_values("version")
+    if not dedup:
+        return df
+    return df.drop_duplicates(["source_id", "experiment_id", "member_id", "variable_id", "grid_label"], keep="last")
 
 
 def pangeo_select(df):
@@ -385,20 +443,33 @@ def _pangeo_fetch(job: dict) -> dict:
     if dest.exists():
         return dict(job, status="skip")
     t0 = time.time()
+    y0, y1 = PERIOD[job["scen"]]
+    need = (y1 - y0 + 1) * 360 * 0.8
+    tried = []
     try:
-        ds = xr.open_zarr(job["zstore"], storage_options={"token": "anon"}, consolidated=True,
-                          decode_times=xr.coders.CFDatetimeCoder(use_cftime=True))
-        latn = "lat" if "lat" in ds.coords else "latitude"
-        lonn = "lon" if "lon" in ds.coords else "longitude"
-        lat, lon = ds[latn].values, ds[lonn].values
-        if lat.ndim != 1:
-            return dict(job, status="fail:curvilinear grid")
+        for zstore in job["candidates"]:
+            ds = xr.open_zarr(zstore, storage_options={"token": "anon"}, consolidated=True,
+                              decode_times=xr.coders.CFDatetimeCoder(use_cftime=True))
+            latn = "lat" if "lat" in ds.coords else "latitude"
+            lonn = "lon" if "lon" in ds.coords else "longitude"
+            lat, lon = ds[latn].values, ds[lonn].values
+            if lat.ndim != 1:
+                tried.append("curvilinear")
+                continue
+            n_in = int(((ds.time.dt.year >= y0) & (ds.time.dt.year <= y1)).sum())
+            if n_in < need:  # e.g. a newer version that only holds the 2101-2300 extension
+                tried.append(f"{zstore.split('/')[-6]}/{zstore.split('/')[-2]}:{n_in}d")
+                continue
+            break
+        else:
+            return dict(job, status=f"fail:no store covers {y0}-{y1} ({'; '.join(tried)})",
+                        secs=time.time() - t0)
+        job = dict(job, zstore=zstore, member=zstore.split("/")[-6], version=zstore.split("/")[-2])
         rl, rn = float(np.abs(np.diff(lat)).mean()), float(np.abs(np.diff(lon)).mean())
         if lat[0] > lat[-1]:
             ds = ds.isel({latn: slice(None, None, -1)})
             lat = lat[::-1]
         sy, sx = domain_index(lat, lon, rl, rn, min_cells=3)
-        y0, y1 = PERIOD[job["scen"]]
         da = ds[job["var"]].isel({latn: sy, lonn: sx}).sel(time=slice(f"{y0}-01-01", f"{y1}-12-31"))
         data = da.values.astype("float32")
         tt = da.time.values
@@ -406,7 +477,8 @@ def _pangeo_fetch(job: dict) -> dict:
         import cftime
         tnum = cftime.date2num(tt, "days since 1850-01-01", calendar=cal)
         meta = dict(time_units="days since 1850-01-01", calendar=cal, units=da.attrs.get("units", ""),
-                    url=job["zstore"], version=str(job["version"]), res=[rl, rn])
+                    url=job["zstore"], version=str(job["version"]), res=[rl, rn], member=job["member"],
+                    license=str(ds.attrs.get("license", ""))[:300], skipped_stores="; ".join(tried))
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_name(dest.stem + ".part.npz")
         lo = ds[lonn].values[sx]
@@ -418,16 +490,26 @@ def _pangeo_fetch(job: dict) -> dict:
 
 
 def run_pangeo(args) -> None:
+    full = pangeo_catalog(dedup=False)
     sel = pangeo_select(pangeo_catalog())
     sp = lambda s: s.split(",") if s else None  # noqa: E731
     models, scens, vs = sp(args.models), sp(args.scenarios) or SCEN_ALL, sp(args.vars) or VARS_ALL
     jobs = []
-    for r in sel.itertuples():
-        if (models and r.source_id not in models) or r.experiment_id not in scens or r.variable_id not in vs:
+    rnum = lambda m: tuple(int(x) for x in re.findall(r"\d+", m))  # noqa: E731
+    for mo, g in sel.groupby("source_id"):
+        if models and mo not in models:
             continue
-        jobs.append(dict(model=r.source_id, scen=r.experiment_id, var=r.variable_id, member=r.member_id,
-                         grid=r.grid_label, zstore=r.zstore, version=r.version,
-                         dest=str(CACHE / "pangeo" / r.source_id / r.experiment_id / f"{r.variable_id}.npz")))
+        best, gl = g.member_id.iloc[0], g.grid_label.iloc[0]
+        fm = full[(full.source_id == mo) & (full.grid_label == gl)]
+        for (sc, v), h in fm.groupby(["experiment_id", "variable_id"]):
+            if sc not in scens or v not in vs:
+                continue
+            # chosen member first (newest version first), then the other members in r/i/p/f order
+            h = h.assign(_own=h.member_id != best, _r=h.member_id.map(rnum))
+            h = h.sort_values(["_own", "_r", "version"], ascending=[True, True, False])
+            jobs.append(dict(model=mo, scen=sc, var=v, member=best, grid=gl, candidates=list(h.zstore),
+                             zstore=h.zstore.iloc[0], version=h.version.iloc[0],
+                             dest=str(CACHE / "pangeo" / mo / sc / f"{v}.npz")))
     order = {s: i for i, s in enumerate(SCEN_ALL)}
     vord = {v: i for i, v in enumerate(VARS_ALL)}
     jobs.sort(key=lambda j: (vord[j["var"]] > 3, order[j["scen"]] > 2, j["model"], order[j["scen"]], vord[j["var"]]))
@@ -655,9 +737,11 @@ def _member_of(source, model, scen):
             if mo == model and sc == scen:
                 return e["member"]
         return ""
+    mem = set()
     for f in (CACHE / "pangeo" / model / scen).glob("*.npz"):
-        return json.loads(str(np.load(f)["meta"])).get("url", "").split("/")[-6]
-    return ""
+        if ".part" not in f.name:
+            mem.add(json.loads(str(np.load(f)["meta"])).get("url", "").split("/")[-6])
+    return "+".join(sorted(mem))
 
 
 # --------------------------------------------------------------------------- QC / stats
@@ -905,6 +989,7 @@ def main(argv=None) -> None:
     ap.add_argument("--step", type=int, default=1)
     ap.add_argument("--plan", default="full", choices=["full", "signal"])
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--decoders", type=int, default=3)
     ap.add_argument("--max-hours", type=float, default=None)
     ap.add_argument("--source", default="all", choices=["nex", "pangeo", "all"])
     ap.add_argument("--force", action="store_true")

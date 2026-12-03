@@ -33,8 +33,8 @@ SRC_RIVER, SRC_RESERVOIR, SRC_EXTERNAL = 0, 1, 2
 
 @njit(cache=True)
 def route(order, down, area, runoff, kch, month, pet_w, prec,
-          sw_abs, sw_ret, gw_abs,
-          res_unit, res_par, res_target, res_draw, res_v0,
+          sw_abs, sw_ret, gw_abs, use_scale,
+          res_unit, res_par, res_target, res_draw, res_v0, res_t0,
           aq_unit, aq_par, aq_pump, aq_h0,
           links, q_out, res_v, res_rel, aq_h, link_q, unmet):
     """
@@ -42,6 +42,8 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
     runoff (N,nt) mm/d; kch (N,) = exp(-1/K) channel recession (0 = no delay)
     month (nt,) 0..11; pet_w, prec (nt,) basin-mean open-water PET and precipitation mm/d (reservoir surfaces)
     sw_abs, sw_ret, gw_abs (N,12) m3/s monthly surface abstraction, returns, groundwater pumping
+    use_scale (nt,) multiplier of all water-use terms (historical development of demand)
+    res_t0 (R,) first time index at which the reservoir exists (pass-through before)
     res_unit (R,) unit index of each reservoir; res_par (R,N_RPAR); res_target (R,12) fraction of active
         storage aimed for; res_draw (R,12) direct withdrawal m3/s; res_v0 (R,) initial volume
     aq_unit (A,), aq_par (A,N_APAR), aq_pump (A,12) m3/s, aq_h0 (A,) initial head (m rel. datum)
@@ -143,8 +145,9 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
                     q += rel * stor / DT
                 aq_h[a, t] = H[a]
             # --- water use
-            q += sw_ret[u, m]
-            dem = sw_abs[u, m] + gw_abs[u, m]
+            us = use_scale[t]
+            q += sw_ret[u, m] * us
+            dem = (sw_abs[u, m] + gw_abs[u, m]) * us
             if dem > 0.0:
                 if dem > q:
                     unmet[u] += (dem - q) * DT
@@ -174,7 +177,11 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
                 elif dk == DST_AQUIFER:
                     new_aq[d] += take * links[l, L_EFF]
             # --- storage
-            if r >= 0:
+            if r >= 0 and t < res_t0[r]:
+                qo = q + deliver_res[r]
+                res_v[r, t] = V[r]
+                res_rel[r, t] = qo
+            elif r >= 0:
                 vd = res_par[r, R_VDEAD]
                 vs = res_par[r, R_VSUP]
                 vf = res_par[r, R_VFLOOD]
@@ -188,7 +195,7 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
                     fr = 0.0
                 v -= (pet_w[t] - prec[t]) * 1e-3 * res_par[r, R_AREA] * 1e4 * fr ** 0.6
                 # direct withdrawal for supply
-                w = res_draw[r, m] * DT
+                w = res_draw[r, m] * us * DT
                 if w > v - vd:
                     short = w - max(v - vd, 0.0)
                     unmet[u] += short
@@ -241,7 +248,8 @@ def empty_human(n: int, nt: int):
     return dict(
         sw_abs=z12, sw_ret=z12, gw_abs=z12,
         res_unit=np.zeros(0, np.int32), res_par=np.zeros((0, N_RPAR)), res_target=np.zeros((0, 12)),
-        res_draw=np.zeros((0, 12)), res_v0=np.zeros(0),
+        res_draw=np.zeros((0, 12)), res_v0=np.zeros(0), res_t0=np.zeros(0, np.int64),
+        use_scale=np.ones(nt),
         aq_unit=np.zeros(0, np.int32), aq_par=np.zeros((0, N_APAR)), aq_pump=np.zeros((0, 12)), aq_h0=np.zeros(0),
         links=np.zeros((0, N_LPAR)),
     )
@@ -257,7 +265,7 @@ def run_route(order, down, area, runoff, kch, month, pet_w, prec, human):
     link_q = np.zeros((len(h["links"]), nt), np.float32)
     unmet = np.zeros(n)
     route(order, down, area.astype(np.float64), runoff, kch.astype(np.float64), month, pet_w.astype(np.float64),
-          prec.astype(np.float64), h["sw_abs"], h["sw_ret"], h["gw_abs"], h["res_unit"], h["res_par"],
-          h["res_target"], h["res_draw"], h["res_v0"], h["aq_unit"], h["aq_par"], h["aq_pump"], h["aq_h0"],
+          prec.astype(np.float64), h["sw_abs"], h["sw_ret"], h["gw_abs"], h["use_scale"], h["res_unit"],
+          h["res_par"], h["res_target"], h["res_draw"], h["res_v0"], h["res_t0"], h["aq_unit"], h["aq_par"], h["aq_pump"], h["aq_h0"],
           h["links"], q_out, res_v, res_rel, aq_h, link_q, unmet)
     return dict(q=q_out, res_v=res_v, res_rel=res_rel, aq_h=aq_h, link_q=link_q, unmet=unmet)

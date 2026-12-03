@@ -1,0 +1,315 @@
+"""Human water system for the routing model: reservoirs, abstractions, returns, transfers.
+
+    from voda.model.human import build
+    h = build(basin)            # dict accepted by Basin.run(human=h) / route.run_route
+
+Sources are the tables in data/human/ (Povodí Moravy water-balance reports and dam pages,
+see data/human/README.md). What is taken from them and what is assumed:
+
+Reservoirs (data/human/reservoirs.csv)
+  volumes, flooded area, minimum release, harmless outflow, yield QN, commissioning year: quoted.
+  Operating rule: ASSUMED. PM does not publish dispatch graphs or operation records, so every
+  reservoir gets the same simple rule: release max(minimum flow, QN - direct abstraction);
+  water above a seasonal target level (TARGET) is released within TAU days up to the
+  harmless outflow; below HEDGE of active storage the release drops to the minimum flow.
+  Pumped storage (Dlouhé stráně) is a closed cycle and is left out.
+
+Water use (major_users.csv, abstractions_*_by_year.csv; evaluated year 2025)
+  Named users (>500 000 m3/yr) are placed on the network: groundwater abstractions by their
+  catchment number, surface abstractions and discharges by river + river km. Monthly volumes
+  are the reported ones. The rest of the sub-basin totals is spread over built-up land.
+  Sewage-plant discharges also carry storm water and groundwater leaking into sewers, which
+  the runoff model already produces. All discharges are therefore scaled by one factor so
+  that total returns equal RETURN_FRAC of non-irrigation abstractions (printed by build()).
+  Irrigation abstractions have no return. No use data exist for the Austrian and Slovak parts.
+
+History of use: ASSUMED multiplier on all use terms (USE_HISTORY), following the national
+  rise to about 1990 and the fall afterwards; 2002-2024 sub-basin totals are flat.
+
+Transfers
+  Hodonín power plant: Morava -> Teplý járek -> Kyjovka, 60 mil. m3/yr (reported) as a link.
+  Dukovany: net consumption (abstraction - discharge) drawn from Mohelno.
+  Small feeders (Hubenov, Svitavský náhon, Malá Bečva) are not represented.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from . import route
+
+ROOT = Path(__file__).resolve().parents[2]
+HUM = ROOT / "data/human"
+MODEL = ROOT / "data/model"
+
+MONTH_DAYS = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
+MCOLS = [f"m{m:02d}_tis_m3" for m in range(1, 13)]
+RETURN_FRAC = 0.88
+# fraction of active storage aimed for, Jan..Dec (lower in autumn/winter: room for floods, refill in spring)
+TARGET = np.array([0.85, 0.85, 0.92, 1.0, 1.0, 1.0, 0.97, 0.93, 0.88, 0.85, 0.85, 0.85])
+TAU_DAYS = 5.0
+HEDGE = 0.2
+USE_HISTORY = {1950: 0.6, 1965: 1.0, 1980: 1.6, 1990: 1.8, 1995: 1.35, 2002: 1.02, 2010: 1.0, 2100: 1.0}
+MORAVA_KM_AT_DOMAIN_OUTLET = 69.4     # river km of the Dyje confluence (Morava km counts from the Danube)
+SKIP_RES = ("Dlouhé stráně",)
+RIVER_ALIAS = {"kanal krhovice hevlin": ("Dyje", 105.0)}     # canal intake at the Krhovice weir (approx. km)
+# users that are pure transfers or handled elsewhere
+TRANSFER_USERS = ("převod do Teplého járku", "převod z kanálu EHO", "JE Dukovany")
+RES_ALIAS = {"Dukovany": "Mohelno", "COO": "Nové Mlýny - dolní", "Štítary": "Vranov", "Vír (VN)": "Vír I",
+             "Karolinka": "Karolinka", "SV Znojmo": "Znojmo"}
+
+
+def _norm(s) -> str:
+    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"\(.*?\)", "", s).replace("–", "-")
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def monthly_rate(row) -> np.ndarray:
+    """Reported monthly volumes (thousand m3) -> m3/s per month; falls back to the yearly volume."""
+    v = np.array([row.get(c, np.nan) for c in MCOLS], float)
+    if not np.isfinite(v).all() or v.sum() <= 0:
+        v = np.full(12, float(row["year_tis_m3"]) / 365.25) * MONTH_DAYS
+    return v * 1e3 / (MONTH_DAYS * 86400.0)
+
+
+# ---------------------------------------------------------------- reservoirs
+def reservoirs(basin) -> pd.DataFrame:
+    """Reservoir table matched to model units (one per unit; the unit outlet is the dam)."""
+    r = pd.read_csv(HUM / "reservoirs.csv")
+    u = basin.units
+    by_name = {_norm(n): i for i, n in zip(u.uid, u.reservoir.fillna("")) if n}
+    rows = []
+    for x in r.itertuples():
+        if any(x.name.startswith(s) for s in SKIP_RES):
+            continue
+        uid = by_name.get(_norm(x.name), -1)
+        how = "name"
+        if uid < 0 and np.isfinite(x.lon) and np.isfinite(x.catchment_area_km2):
+            # dam inside a unit: accept if it controls most of what the unit drains
+            d2 = (u.lon - x.lon) ** 2 * 0.43 + (u.lat - x.lat) ** 2
+            for cand in np.argsort(d2.values)[:6]:
+                if 0.7 < x.catchment_area_km2 / basin.area_up[cand] < 1.4 and u.reservoir.fillna("")[cand] == "":
+                    uid, how = int(cand), "area"
+                    break
+        if uid < 0:
+            continue
+        nz = lambda v, d=0.0: d if not np.isfinite(v) else float(v)
+        vd = nz(x.dead_storage_mil_m3)
+        vs = vd + nz(x.active_storage_mil_m3)
+        vf = vs + nz(x.flood_ctrl_storage_mil_m3)
+        vm = max(nz(x.total_volume_mil_m3), vf + nz(x.flood_unctrl_storage_mil_m3), vf * 1.02 + 1e-3)
+        qa = nz(x.mean_inflow_qa_m3s, basin.area_up[uid] * 0.005)
+        rows.append(dict(
+            name=x.name, uid=uid, how=how, year=nz(x.year_commissioned, 1900.0),
+            vdead=vd * 1e6, vsup=vs * 1e6, vflood=vf * 1e6, vmax=vm * 1e6, area_ha=nz(x.flooded_area_ha),
+            qmin=nz(x.min_release_m3s), qn=nz(x.augmented_outflow_qn_m3s, np.nan),
+            qsafe=nz(x.harmless_outflow_m3s, 10.0 * qa), qa=qa, draw_ls=nz(x.drinking_abstraction_ls)))
+    out = pd.DataFrame(rows).drop_duplicates("uid").reset_index(drop=True)
+    return out
+
+
+# ---------------------------------------------------------------- locating users
+class RiverKm:
+    """Place a point given as (river name, river km) on the unit network using named reaches."""
+
+    def __init__(self, basin):
+        r = pd.read_parquet(MODEL / "reaches.parquet", columns=["rid", "name", "tok_id", "uid", "length_m", "up_area_km2"])
+        r = r[r.name.notna() & (r.name != "")].copy()
+        r["key"] = r.name.map(_norm)
+        self.sub = basin.units.subbasin.values
+        self.tok = {}
+        for (key, tok), g in r.groupby(["key", "tok_id"]):
+            g = g.sort_values("up_area_km2", ascending=False)
+            km = (g.length_m.cumsum() - g.length_m / 2).values / 1e3
+            self.tok.setdefault(key, []).append((km, g.uid.values, g.length_m.sum() / 1e3))
+
+    def locate(self, river, km, sub_basin) -> int:
+        key = _norm(river)
+        if key in RIVER_ALIAS:
+            river, km = RIVER_ALIAS[key]
+            key = _norm(river)
+        cands = self.tok.get(key, [])
+        if not cands and " " in key:
+            cands = self.tok.get(key.split(" ")[0], [])
+        if key == "morava":
+            km = km - MORAVA_KM_AT_DOMAIN_OUTLET
+        want = ("Dyje",) if sub_basin == "Dyje" else ("Morava", "Váh", "Morava_dolni")
+        best = (-1, -1.0)
+        for kms, uids, length in cands:
+            if km > length + 3 or km < -1:
+                continue
+            uid = int(uids[np.argmin(np.abs(kms - km))])
+            ok = self.sub[uid] in want or key in ("morava", "stara morava")
+            if ok and length > best[1]:
+                best = (uid, length)
+        return best[0]
+
+
+def users(basin) -> pd.DataFrame:
+    """Named users of the latest edition with their unit (uid = -1 where they could not be placed)."""
+    m = pd.read_csv(HUM / "major_users.csv")
+    m = m[m.edition_year == m.edition_year.max()].reset_index(drop=True)
+    u = basin.units
+    chp = np.asarray(u.chp.astype(str).tolist())
+    rk = RiverKm(basin)
+    res = reservoirs(basin)
+    res_by = {_norm(n): i for n, i in zip(res.name, res.uid)}
+    uid, kind2 = [], []
+    for x in m.itertuples():
+        k, target = x.kind, -1
+        if any(t in x.name for t in TRANSFER_USERS):
+            k = "TRANSFER"
+        elif isinstance(x.chp, str):
+            hit = np.where(np.char.startswith(chp, x.chp))[0]
+            if len(hit) == 0:
+                hit = np.where(np.char.startswith(chp, x.chp[:12]))[0]
+            target = int(hit[np.argmax(basin.area_up[hit])]) if len(hit) else -1
+        else:
+            if k == "POV" and x.source_type == "N":       # abstraction from a reservoir
+                nm = _norm(x.name)
+                for alias, rn in RES_ALIAS.items():
+                    if _norm(alias) in nm:
+                        target = res_by.get(_norm(rn), -1)
+                        break
+                else:
+                    for rn, ru in res_by.items():
+                        if rn in nm:
+                            target = ru
+                            break
+                if target >= 0:
+                    k = "RES"
+            if target < 0 and isinstance(x.river, str) and np.isfinite(x.river_km):
+                target = rk.locate(x.river, x.river_km, x.sub_basin)
+        uid.append(target)
+        kind2.append(k)
+    m["uid"], m["kind2"] = uid, kind2
+    return m
+
+
+# ---------------------------------------------------------------- assembling
+def use_history(time: pd.DatetimeIndex) -> np.ndarray:
+    yrs = np.array(sorted(USE_HISTORY))
+    return np.interp(time.year + (time.dayofyear - 1) / 365.25, yrs, [USE_HISTORY[y] for y in yrs])
+
+
+def build(basin, tslice=None, with_reservoirs=True, with_use=True, with_links=True, verbose=False) -> dict:
+    """Arrays for route.run_route for the present-day (2025) system on the basin's time axis.
+
+    Extra keys (ignored by the router, used by scenarios): 'res_table', 'user_table'.
+    """
+    time = basin.time if tslice is None else basin.time[tslice]
+    n, nt = basin.n, len(time)
+    h = route.empty_human(n, nt)
+    h = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in h.items()}
+    u = basin.units
+    res = reservoirs(basin)
+    us = users(basin)
+    h["res_table"], h["user_table"] = res, us
+    cz = (u.foreign_frac.values < 0.5)
+    built = u.f_builtup.values * basin.area * cz
+    sub_of = np.where(u.subbasin.values == "Dyje", "Dyje", "Morava")
+
+    res_draw = np.zeros((len(res), 12))
+    if with_use:
+        sw_abs, sw_ret, gw_abs = np.zeros((n, 12)), np.zeros((n, 12)), np.zeros((n, 12))
+        tot = pd.read_csv(HUM / "abstractions_morava_by_year.csv")
+        tot = tot[(tot.category == "all")].sort_values("year").groupby("sub_basin").last()
+        placed = {(s, k): 0.0 for s in ("Morava", "Dyje") for k in ("POD", "POV", "VYP")}
+        irrig = 0.0
+        ridx = {int(uu): i for i, uu in enumerate(res.uid)}
+        for x in us.itertuples():
+            row = x._asdict()
+            rate = monthly_rate(row)
+            if x.kind2 == "TRANSFER":
+                placed[(x.sub_basin, x.kind)] += x.year_tis_m3 / 1e3
+                continue
+            if x.uid < 0:
+                continue                                       # stays in the distributed remainder
+            placed[(x.sub_basin, x.kind)] += x.year_tis_m3 / 1e3
+            if x.kind2 == "RES":
+                res_draw[ridx[x.uid]] += rate
+            elif x.kind == "POD":
+                gw_abs[x.uid] += rate
+            elif x.kind == "POV":
+                sw_abs[x.uid] += rate
+                if "Závlahy" in x.name or "SPÚ" in x.name:
+                    irrig += x.year_tis_m3 / 1e3
+            else:
+                sw_ret[x.uid] += rate
+        # Dukovany: net consumption from Mohelno
+        duk = us[us.name.str.contains("JE Dukovany")]
+        if len(duk) and "Mohelno" in set(res.name):
+            net = sum((1 if x.kind == "POV" else -1) * monthly_rate(x._asdict()) for x in duk.itertuples())
+            res_draw[ridx[int(res.uid[res.name == "Mohelno"].iloc[0])]] += np.clip(net, 0, None)
+        # irrigation taken from Nové Mlýny (SPÚ COO) is consumptive too
+        irrig += us[(us.kind2 == "RES") & us.name.str.contains("SPÚ")].year_tis_m3.sum() / 1e3
+        # remainder of the sub-basin totals spread over built-up land
+        for s in ("Morava", "Dyje"):
+            w = built * (sub_of == s)
+            w = w / w.sum()
+            for k, arr, col in (("POD", gw_abs, "pod_mil_m3"), ("POV", sw_abs, "pov_mil_m3"), ("VYP", sw_ret, "vyp_mil_m3")):
+                rest = max(float(tot.loc[s, col]) - placed[(s, k)], 0.0)
+                arr += (w * rest * 1e6 / (365.25 * 86400.0))[:, None]
+                if verbose:
+                    print(f"{s} {k}: total {tot.loc[s, col]:.1f} mil m3, named {placed[(s, k)]:.1f}, spread {rest:.1f}")
+        sec = 365.25 * 86400.0 / 1e6
+        mean = lambda a: float((a * MONTH_DAYS / 365.25).sum()) * sec
+        a_tot = mean(gw_abs) + mean(sw_abs) + mean(res_draw) - (mean(res_draw[ridx[int(res.uid[res.name == "Mohelno"].iloc[0])]]) if "Mohelno" in set(res.name) else 0.0)
+        f = RETURN_FRAC * (a_tot - irrig) / mean(sw_ret)
+        sw_ret *= f
+        h.update(sw_abs=sw_abs, sw_ret=sw_ret, gw_abs=gw_abs)
+        h["use_summary"] = dict(abstraction_mil_m3=a_tot, irrigation_mil_m3=irrig, returns_mil_m3=mean(sw_ret),
+                                discharge_scale=f, consumptive_mil_m3=a_tot - mean(sw_ret))
+        if verbose:
+            print("use summary:", {k: round(v, 2) for k, v in h["use_summary"].items()})
+        h["use_scale"] = use_history(time)
+
+    if with_reservoirs and len(res):
+        par = np.zeros((len(res), route.N_RPAR))
+        par[:, route.R_VDEAD] = res.vdead
+        par[:, route.R_VSUP] = res.vsup
+        par[:, route.R_VFLOOD] = res.vflood
+        par[:, route.R_VMAX] = res.vmax
+        par[:, route.R_AREA] = res.area_ha
+        draw_mean = (res_draw * MONTH_DAYS / 365.25).sum(1)
+        if not with_use:
+            res_draw[:] = 0.0
+        qn = np.where(np.isfinite(res.qn), res.qn - draw_mean, res.qmin)
+        par[:, route.R_QMIN] = np.maximum(res.qmin, qn)
+        par[:, route.R_QSAFE] = np.maximum(res.qsafe, 2.0 * res.qa)
+        par[:, route.R_TAU] = TAU_DAYS
+        par[:, route.R_HEDGE] = HEDGE
+        par[:, route.R_QMIN_HEDGE] = res.qmin
+        t0 = np.searchsorted(time.values, pd.to_datetime(res.year.astype(int).astype(str) + "-01-01").values)
+        h.update(res_unit=res.uid.values.astype(np.int32), res_par=par, res_target=np.tile(TARGET, (len(res), 1)),
+                 res_draw=res_draw, res_v0=(res.vdead + 0.8 * (res.vsup - res.vdead)).values.astype(float),
+                 res_t0=t0.astype(np.int64))
+
+    if with_links and with_use:
+        chp = np.asarray(u.chp.astype(str).tolist())
+        src = np.where(np.char.startswith(chp, "4-13-02-0921"))[0]
+        dst = np.where(np.char.startswith(chp, "4-17-02-1123"))[0]
+        hod = us[us.name.str.contains("převod do Teplého járku") & (us.kind == "POV")]
+        if len(src) and len(dst) and len(hod):
+            cap = float(hod.year_tis_m3.iloc[0]) * 1e3 / (365.25 * 86400.0)
+            L = np.zeros((1, route.N_LPAR))
+            L[0] = [src[0], dst[0], route.DST_RIVER, cap, 3.0, 1.0, 1.0, 0, 11, route.SRC_RIVER]
+            h["links"] = L
+            h["link_names"] = ["Hodonín: Morava -> Teplý járek -> Kyjovka"]
+    return h
+
+
+if __name__ == "__main__":
+    from .basin import Basin
+    b = Basin("2000-01-01", "2000-12-31", load_forcing=False)
+    h = build(b, verbose=True)
+    r, us = h["res_table"], h["user_table"]
+    pd.set_option("display.width", 200)
+    print(r[["name", "uid", "how", "year", "vsup", "qmin", "qn", "qsafe"]].to_string())
+    print("users placed:", (us.uid >= 0).sum(), "of", len(us), "| by kind:", us.groupby("kind2").size().to_dict())
+    print(us[(us.uid < 0) & (us.kind2 != "TRANSFER")][["kind", "name", "river", "river_km", "year_tis_m3"]].to_string())

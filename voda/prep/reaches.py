@@ -3,7 +3,7 @@ direct contributing area, nested inside the authoritative ČHMÚ catchment units
 
     python -m voda.prep.reaches            # full rebuild (re-runnable; caches in data/interim/reaches)
 
-Inputs   data/model/units.gpkg, DIBAVOD A02 (fine stream segments), A05 (water bodies), A10 (Czech
+Inputs   data/model/units.gpkg, DIBAVOD A02 (fine stream segments), A05 (water bodies), B01 (Czech
          1st-order basins = Czech territory), data/interim/grids/dem_30m.tif (25 m, EPSG:3035),
          optional OSM waterways under data/raw/osm/ (burned into the DEM outside Czechia).
 Outputs  data/model/reaches.parquet, reaches.gpkg, reach_catchments_25m.tif,
@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DIB = ROOT / "data/raw/dibavod"
 A02 = DIB / "dib_A02_Vodni_tok_JU/A02_Vodni_tok_JU.shp"
 A05 = DIB / "dib_A05_Vodni_nadrze/A05_Vodni_nadrze.shp"
-A10 = DIB / "dib_A10_Povodi_I/A10_Povodi_I.shp"
+B01 = DIB / "dib_B01_Oblasti_povodi/B01_Oblasti_povodi.shp"  # river basin districts = Czech territory
 OSM = ROOT / "data/raw/osm"
 DEM = ROOT / "data/interim/grids/dem_30m.tif"
 DEM100 = ROOT / "data/interim/grids/dem_100m.tif"
@@ -184,6 +184,122 @@ def load_a02(units, uidr, grid, stats):
     return a, keep.values
 
 
+def merge_runs(u, L, min_run, protect=()):
+    """Merge runs shorter than min_run (or outside the domain) into the longer neighbour run.
+    Runs whose unit is in `protect` are never merged away."""
+    u = u.copy()
+    n = len(u)
+    runs = compress_runs(u)
+    for _ in range(200):
+        if len(runs) == 1:
+            break
+        lens = np.array([(b - a_) * L / n for _, a_, b in runs])
+        small = [k for k in range(len(runs))
+                 if runs[k][0] < 0 or (lens[k] < min_run and runs[k][0] not in protect)]
+        if not small:
+            break
+        k = min(small, key=lambda q: lens[q])
+        nb = [q for q in (k - 1, k + 1) if 0 <= q < len(runs)]
+        q = max(nb, key=lambda q: (runs[q][0] >= 0, lens[q]))
+        u[runs[k][1]:runs[k][2]] = runs[q][0]
+        runs = compress_runs(u)
+    return runs
+
+
+def split_at_units(r, uidr, grid, stats, step=10.0, min_run=100.0):
+    """Cut A02 segments where they cross a unit boundary (runs < min_run m are merged into the
+    longer neighbour run, so boundary wiggles do not create slivers).  Units that would end up with no
+    piece at all (small units on a main river, e.g. split at a gauge or dam) keep their run on the line
+    that has the most length inside them, however short.  Pieces are chained; pointers to a segment go
+    to its first piece.  Returns a new table with `nxt`, `piece` and endpoints."""
+    from shapely.ops import substring
+    geoms = r.geometry.values
+    upl = accumulate(r.nxt.values, r.geometry.length.values, topo_order(r.nxt.values))
+    raw = {}
+    for i, g in enumerate(geoms):
+        L = g.length
+        if g.geom_type != "LineString" or L < 20:
+            continue
+        n = max(int(math.ceil(L / step)), 2)
+        f = (np.arange(n) + 0.5) / n
+        pts = shapely.get_coordinates(shapely.line_interpolate_point(g, f, normalized=True))
+        rr, cc = grid.rowcol(pts[:, 0], pts[:, 1])
+        ok = grid.inside(rr, cc)
+        u = np.full(n, -1, np.int32)
+        u[ok] = uidr[rr[ok], cc[ok]]
+        if (u != u[0]).any():
+            raw[i] = u
+    # pass 1
+    runs_of = {i: merge_runs(u, geoms[i].length, min_run) for i, u in raw.items()}
+    has_piece = set(r.uid.values[[i for i in range(len(r)) if i not in raw]].tolist())
+    for rl in runs_of.values():
+        has_piece |= {q for q, _, _ in rl if q >= 0}
+    # orphan units: present in samples but without a piece
+    best = {}
+    for i, u in raw.items():
+        vals, cnt = np.unique(u[u >= 0], return_counts=True)
+        for q, c_ in zip(vals, cnt):
+            if q in has_piece:
+                continue
+            key = (c_, upl[i])
+            if q not in best or key > best[q][0]:
+                best[q] = (key, i)
+    prot = {}
+    for q, (_, i) in best.items():
+        prot.setdefault(i, set()).add(int(q))
+    for i, ps in prot.items():
+        runs_of[i] = merge_runs(raw[i], geoms[i].length, min_run, protect=ps)
+    stats["orphan_units_given_a_piece"] = len(best)
+
+    rows_geom, rows_src, rows_uid, rows_piece = [], [], [], []
+    first_piece = np.zeros(len(r), np.int64)
+    last_piece = np.zeros(len(r), np.int64)
+    nsplit = 0
+    for i, g in enumerate(geoms):
+        runs = runs_of.get(i)
+        if runs is not None and (len(runs) == 1 or runs[0][0] < 0):
+            runs = None
+        first_piece[i] = len(rows_geom)
+        if runs is None:
+            rows_geom.append(g); rows_src.append(i); rows_uid.append(int(r.uid.values[i])); rows_piece.append(0)
+        else:
+            nsplit += 1
+            n = len(raw[i])
+            for k, (uu, a_, b) in enumerate(runs):
+                rows_geom.append(substring(g, a_ / n, b / n, normalized=True))
+                rows_src.append(i); rows_uid.append(int(uu)); rows_piece.append(k)
+        last_piece[i] = len(rows_geom) - 1
+    src = np.array(rows_src)
+    out = r.iloc[src].reset_index(drop=True).copy()
+    out = out.set_geometry(gpd.GeoSeries(rows_geom, crs=r.crs).values)
+    out["uid"] = rows_uid
+    out["piece"] = rows_piece
+    nxt = np.full(len(out), -1, np.int64)
+    for p in range(len(out)):
+        i = src[p]
+        if p < last_piece[i]:
+            nxt[p] = p + 1
+        else:
+            j = r.nxt.values[i]
+            nxt[p] = first_piece[j] if j >= 0 else -1
+    out["nxt"] = nxt
+    is_last = np.zeros(len(out), bool); is_last[last_piece] = True
+    out.loc[~is_last, "has_fork"] = False
+    s, t = endpoints(out.geometry.values)
+    out["sx"], out["sy"], out["tx"], out["ty"] = s[:, 0], s[:, 1], t[:, 0], t[:, 1]
+    stats["a02_segments_split_at_unit_boundaries"] = nsplit
+    stats["a02_pieces"] = len(out)
+    return out
+
+
+def compress_runs(u):
+    """[(value, start, stop), ...] of constant runs in a 1-D array."""
+    b = np.flatnonzero(np.diff(u)) + 1
+    st = np.r_[0, b]
+    en = np.r_[b, len(u)]
+    return [(int(u[a_]), int(a_), int(e)) for a_, e in zip(st, en)]
+
+
 def build_topology(a, keep, stats):
     """Return reach table (kept A02 only) with `nxt` (row index) and `topo_fix` flags."""
     full_idx = pd.Series(np.arange(len(a)), index=a.UTOKJ_ID.values)
@@ -318,6 +434,24 @@ def build_topology(a, keep, stats):
 # ------------------------------------------------------------------------------------------------
 # helpers on reach graphs
 # ------------------------------------------------------------------------------------------------
+def link_nearest_in_unit(rch, i, D, maxdist=None):
+    """Point reach i to the nearest reach of unit D (no cycles).  Returns True if linked."""
+    cand = np.where(rch.uid.values == D)[0]
+    cand = cand[cand != i]
+    if len(cand) == 0:
+        return False
+    pt = shapely.points(rch.tx.values[i], rch.ty.values[i])
+    dist = shapely.distance(pt, rch.geometry.values[cand])
+    nxt = rch.next_rid.values
+    for k in np.argsort(dist)[:20]:
+        if maxdist is not None and dist[k] > maxdist:
+            return False
+        if not creates_cycle(nxt, i, cand[k]):
+            rch.loc[i, "next_rid"] = cand[k]
+            return True
+    return False
+
+
 def topo_order(nxt):
     n = len(nxt)
     indeg = np.bincount(nxt[nxt >= 0], minlength=n)
@@ -411,21 +545,15 @@ def foreign_streams(units, grid, dem, uidr, czr, burn, reach_uid, a02_len_by_uid
     from scipy import ndimage
 
     foreign = (uidr >= 0) & (~czr)
-    # components at 100 m to define windows
-    f100 = foreign[: grid.height // 4 * 4, : grid.width // 4 * 4].reshape(
-        grid.height // 4, 4, grid.width // 4, 4).any(axis=(1, 3))
-    lab, nlab = ndimage.label(ndimage.binary_dilation(f100, iterations=20))
-    objs = ndimage.find_objects(lab)
+    # one window per 3rd-order basin (chp_3) containing foreign land: bbox of all its units + 5 km
+    fa = pd.Series(np.bincount(uidr[foreign].ravel(), minlength=len(units)) * CELL * CELL / 1e6)
     pad = 200  # 5 km at 25 m
     wins = []
-    for k, sl in enumerate(objs):
-        if sl is None:
+    for k, (c3, grp) in enumerate(units.groupby("chp_3")):
+        if fa[grp.uid.values].sum() < 0.1:
             continue
-        if f100[sl][lab[sl] == k + 1].sum() < 10:      # < 0.1 km2 of foreign land
-            continue
-        r0, r1 = max(sl[0].start * 4 - pad, 0), min(sl[0].stop * 4 + pad, grid.height)
-        c0, c1 = max(sl[1].start * 4 - pad, 0), min(sl[1].stop * 4 + pad, grid.width)
-        wins.append([r0, r1, c0, c1, k + 1])
+        r0, r1, c0, c1 = grid.window(grp.total_bounds, pad=pad)
+        wins.append([r0, r1, c0, c1, c3, grp.uid.values])
     log(f"foreign windows: {len(wins)}", [(w[1] - w[0]) * (w[3] - w[2]) for w in wins])
     osm = load_osm_lines()
     stats["osm_lines_used"] = 0 if osm is None else len(osm)
@@ -436,18 +564,13 @@ def foreign_streams(units, grid, dem, uidr, czr, burn, reach_uid, a02_len_by_uid
 
     ua = units.set_index("uid")
     fr = ua.foreign_frac.values
-    dem_rid = np.full((grid.height, grid.width), -1, np.int32)   # global DEM-stream cell -> local id
-    reaches = []
     calib = []
     thresholds = np.array([0.05, 0.08, 0.12, 0.18, 0.25, 0.35, 0.5, 0.7, 1.0, 1.5, 2.0])
-    for (r0, r1, c0, c1, k) in wins:
+    for (r0, r1, c0, c1, k, guids) in wins:
         sl = (slice(r0, r1), slice(c0, c1))
         u_w = uidr[sl]
         dom_w = u_w >= 0
-        lsub = lab[r0 // 4: (r1 + 3) // 4, c0 // 4: (c1 + 3) // 4] == k
-        lw = np.repeat(np.repeat(lsub, 4, 0), 4, 1)[r0 % 4: r0 % 4 + (r1 - r0), c0 % 4: c0 % 4 + (c1 - c0)]
-        lw = np.pad(lw, ((0, (r1 - r0) - lw.shape[0]), (0, (c1 - c0) - lw.shape[1])))
-        comp_w = foreign[sl] & lw
+        comp_w = foreign[sl] & np.isin(u_w, guids)
         z = dem[sl].astype(np.float32).copy()
         z[~dom_w] = NODATA
         z[dom_w & (z == NODATA)] = np.nan
@@ -493,53 +616,142 @@ def foreign_streams(units, grid, dem, uidr, czr, burn, reach_uid, a02_len_by_uid
                       "threshold_km2": None if np.isnan(th) else round(th, 3),
                       "foreign_km2": round(comp_w.sum() * CELL * CELL / 1e6, 1)})
         del flw0, upa0
-        reaches_w = (th, sl, comp_w, z, tr, u_w)
-        calib[-1]["_args"] = reaches_w
-    # thresholds: windows without calibration use the area-weighted median of the others
-    ths = [(c["threshold_km2"], c["cz_area_km2"]) for c in calib if c["threshold_km2"]]
-    default = float(np.median([t for t, _ in ths])) if ths else 0.3
+    # thresholds: windows without calibration use the median of the others
+    ths = [c["threshold_km2"] for c in calib if c["threshold_km2"]]
+    default = float(np.clip(np.median(ths), 0.1, 1.0)) if ths else 0.3
     stats["dem_threshold_default_km2"] = round(default, 3)
+    thr_by_c3 = {}
     for c in calib:
-        th, sl, comp_w, z, tr, u_w = c.pop("_args")
-        th = default if (th is None or np.isnan(th)) else th
-        th = float(np.clip(th, 0.1, 1.0))
+        th = default if c["threshold_km2"] is None else float(np.clip(c["threshold_km2"], 0.1, 1.0))
         c["threshold_used_km2"] = round(th, 3)
-        if comp_w.sum() == 0:
+        thr_by_c3[c["window"]] = th
+    stats["dem_calibration"] = calib
+    return per_unit_dem_streams(units, grid, dem, uidr, foreign, burn, osm_r, thr_by_c3, default, stats)
+
+
+def nearest_in_mask(m, r, c, maxr=80):
+    for k in (1, 3, 10, 30, maxr):
+        r0, r1, c0, c1 = max(r - k, 0), min(r + k + 1, m.shape[0]), max(c - k, 0), min(c + k + 1, m.shape[1])
+        if r1 <= r0 or c1 <= c0:
             continue
-        zb = z.copy()
-        bw = burn[sl] >= 0
-        zb[bw & (zb != NODATA)] -= BURN_M
+        rr, cc = np.nonzero(m[r0:r1, c0:c1])
+        if len(rr):
+            d = (rr + r0 - r) ** 2 + (cc + c0 - c) ** 2
+            q = int(np.argmin(d))
+            return int((rr[q] + r0) * m.shape[1] + cc[q] + c0)
+    return None
+
+
+def per_unit_dem_streams(units, grid, dem, uidr, foreign, burn, osm_r, thr_by_c3, default, stats):
+    """DEM streams on the foreign land of each unit, computed unit by unit so that they respect the
+    ČHMÚ unit topology: D8 on the burned DEM masked to the unit with a single outlet (lowest edge cell),
+    accumulation = own cells + the area_up of each upstream unit injected at its entry cell; streams
+    end at A02 cells or at the unit outlet, which is linked to the reach at the entry cell of unit `down`."""
+    import pyflwdir
+    n_u = len(units)
+    down = units.down.values
+    upa_up = units.area_up_km2.values
+    chp3 = units.chp_3.values
+    fcount = np.bincount(uidr[foreign].ravel(), minlength=n_u)
+    need_dem = fcount >= 4
+    need_out = need_dem.copy()
+    upstream = [[] for _ in range(n_u)]
+    for u in range(n_u):
+        if down[u] >= 0:
+            upstream[down[u]].append(u)
+            if need_dem[down[u]]:
+                need_out[u] = True
+    order = topo_order(down.astype(np.int64))
+    outlet, entry, out_reach = {}, {}, {}
+    dem_rid = np.full((grid.height, grid.width), -1, np.int32)
+    reaches = []
+    t = time.time()
+    for u in order:
+        if not need_out[u]:
+            continue
+        r0, r1, c0, c1 = grid.window(units.geometry.values[u].bounds, pad=2)
+        sl = (slice(r0, r1), slice(c0, c1))
+        m = uidr[sl] == u
+        if not m.any():
+            continue
+        z = dem[sl].astype(np.float32).copy()
+        z[~m] = NODATA
+        holes = m & (z == NODATA)
+        if holes.any():
+            z[holes] = np.nan
+            z = fill_nan(z)
+            z[~m] = NODATA
+        bw = (burn[sl] >= 0) & m
+        zb = z
+        zb[bw] -= BURN_M
         if osm_r is not None:
-            ow = (osm_r[sl] > 0) & ~bw & (zb != NODATA)
+            ow = (osm_r[sl] > 0) & m & ~bw
             zb[ow] -= BURN_M / 2
-        flw = pyflwdir.from_dem(zb, nodata=NODATA, transform=tr, outlets="edge")
-        upa = flw.upstream_area("km2").ravel()
+        tr = grid.transform * rasterio.Affine.translation(c0, r0)
+        flw = pyflwdir.from_dem(zb, nodata=NODATA, transform=tr, outlets="min")
         ds = flw.idxs_ds
-        bw_f = bw.ravel()
-        burn_f = burn[sl].ravel()
-        stream = (upa >= th) & comp_w.ravel() & ~bw_f & (dem_rid[sl].ravel() < 0)
-        # extend downstream until an A02 cell / existing DEM stream / pit
-        st_idx = np.where(stream)[0]
+        W = m.shape[1]
+        mf = m.ravel()
+        accc = flw.accuflux(m.astype(np.float32)).ravel()
+        pits = flw.idxs_pit
+        o = int(pits[np.argmax(accc[pits])])
+        outlet[u] = (o // W + r0, o % W + c0)
+        if not need_dem[u]:
+            continue
+        w = np.where(mf, CELL * CELL / 1e6, 0.0).astype(np.float64)
+        for U in upstream[u]:
+            if U not in outlet:
+                continue
+            e = nearest_in_mask(m, outlet[U][0] - r0, outlet[U][1] - c0)
+            if e is None:
+                continue
+            w[e] += upa_up[U]
+            entry[U] = (e // W + r0, e % W + c0)
+        acc = flw.accuflux(w.reshape(m.shape)).ravel()
+        th = thr_by_c3.get(chp3[u], default)
+        bwf = bw.ravel()
+        stream = (foreign[sl] & m).ravel() & (acc >= th) & ~bwf
         ext = np.zeros_like(stream)
-        drw = dem_rid[sl].ravel()
-        uwf = u_w.ravel()
-        for i0 in st_idx:
+        for i0 in np.flatnonzero(stream):
             j = ds[i0]
-            while j >= 0 and j != i0 and not stream[j] and not ext[j] and not bw_f[j] and drw[j] < 0 and uwf[j] >= 0:
+            while j >= 0 and j != i0 and mf[j] and not stream[j] and not ext[j] and not bwf[j]:
                 ext[j] = True
                 i0, j = j, ds[j]
         stream |= ext
-        new = split_streams(stream, ds, u_w.ravel(), burn_f, drw, upa, c0=sl[1].start, r0=sl[0].start,
-                            wshape=zb.shape, grid=grid, base_id=len(reaches))
-        for rr in new:
-            rr["window"] = c["window"]
-        # register cells globally
+        if not stream.any():
+            continue
+        burn_f = np.where(bwf, burn[sl].ravel(), -1)
+        new = split_streams(stream, ds, np.full(stream.size, u, np.int32), burn_f,
+                            np.full(stream.size, -1, np.int32), acc, c0=c0, r0=r0, wshape=m.shape,
+                            grid=grid, base_id=len(reaches))
         for rr in new:
             dem_rid[rr["_cells_global"]] = rr["lid"]
+            if rr["next_kind"] == "none" and rr.pop("_last") == o:
+                out_reach[u] = rr["lid"]
+            rr.pop("_last", None)
         reaches.extend(new)
-        del flw, upa
-        log(f"window {c['window']}: thr {th:.3f} km2, {len(new)} DEM reaches")
-    stats["dem_calibration"] = calib
+    # link unit-outlet DEM reaches to the reach at their entry cell in unit `down`
+    n_entry, n_near = 0, 0
+    for u, lid in out_reach.items():
+        D = down[u]
+        rr = reaches[lid]
+        if D < 0:
+            continue
+        if u in entry:
+            er, ec = entry[u]
+            x2, y2 = grid.xy(er, ec)
+            rr["geometry"] = shapely.LineString(list(rr["geometry"].coords) + [(float(x2), float(y2))])
+            if dem_rid[er, ec] >= 0:
+                rr["next_kind"], rr["next_ref"] = "dem", int(dem_rid[er, ec]); n_entry += 1
+                continue
+            if burn[er, ec] >= 0:
+                rr["next_kind"], rr["next_ref"] = "a02", int(burn[er, ec]); n_entry += 1
+                continue
+        rr["next_kind"], rr["next_ref"] = "near_uid", int(D); n_near += 1
+    stats["dem_unit_outlets_linked_at_entry"] = n_entry
+    stats["dem_unit_outlets_linked_nearest"] = n_near
+    stats["dem_units_processed"] = int(need_dem.sum())
+    log(f"DEM streams: {len(reaches)} reaches in {int(need_dem.sum())} units ({time.time() - t:.0f}s)")
     return reaches, dem_rid
 
 
@@ -592,7 +804,7 @@ def split_streams(stream, ds, uid_f, burn_f, drw_f, upa, c0, r0, wshape, grid, b
             x, y = np.append(x, x2), np.append(y, y2)
         if len(x) == 1:
             x, y = np.append(x, x + 0.5), np.append(y, y)
-        out.append({"lid": lid, "_cells": cells, "_ds": dsj if dsj != last else -1,
+        out.append({"lid": lid, "_cells": cells, "_ds": dsj if dsj != last else -1, "_last": int(last),
                     "_cells_global": (rr + r0, cc + c0),
                     "geometry": shapely.LineString(np.c_[x, y]), "uid": int(uid_f[h]),
                     "upa_dem_km2": float(upa[last])})
@@ -775,7 +987,7 @@ def main():
     log("uid raster ready")
 
     def _cz():
-        cz = gpd.read_file(A10).to_crs(CRS)
+        cz = gpd.read_file(B01).to_crs(CRS)
         return rasterize(((g, 1) for g in cz.geometry.values), grid, 0, "uint8").astype(bool)
     czr = cached_array("czech_25m", _cz)
     log("czech mask ready")
@@ -784,6 +996,7 @@ def main():
     a, keep = load_a02(units, uidr, grid, stats)
     r = build_topology(a, keep, stats)
     del a
+    r = split_at_units(r, uidr, grid, stats)
     n_a = len(r)
     log(f"A02 reaches: {n_a}", {k: v for k, v in stats.items() if not isinstance(v, list)})
     r["rid"] = np.arange(n_a)
@@ -812,6 +1025,7 @@ def main():
         nk = d.next_kind.values
         ref = d.next_ref.values
         d["next_rid"] = np.where(nk == "dem", base + ref, np.where(nk == "a02", ref, -1))
+        d["_near"] = np.where(nk == "near_uid", ref, -1)
         # write DEM stream cells into the burn raster
         m = dem_rid >= 0
         burn[m] = base + dem_rid[m]
@@ -819,7 +1033,7 @@ def main():
     del dem_rid
 
     # A02 reaches ending where a DEM reach continues (border crossings) are linked in link_sinks.
-    cols = ["rid", "source", "UTOKJ_ID", "TOK_ID", "NAZ_TOK", "uid", "length_m", "topo_fix",
+    cols = ["rid", "source", "UTOKJ_ID", "piece", "TOK_ID", "NAZ_TOK", "uid", "length_m", "topo_fix",
             "has_fork", "geometry"]
     ra = r.rename(columns={})[cols + ["nxt", "sx", "sy", "tx", "ty"]].copy()
     ra["next_rid"] = ra.nxt
@@ -827,7 +1041,7 @@ def main():
     parts = [ra]
     if nd:
         d["source"] = "dem"
-        d["UTOKJ_ID"], d["TOK_ID"], d["NAZ_TOK"] = -1, -1, None
+        d["UTOKJ_ID"], d["TOK_ID"], d["NAZ_TOK"], d["piece"] = -1, -1, None, 0
         d["length_m"] = d.geometry.length
         d["topo_fix"], d["has_fork"] = "", False
         s, t = endpoints(d.geometry.values)
@@ -835,6 +1049,9 @@ def main():
         parts.append(d[cols + ["next_rid", "sx", "sy", "tx", "ty"]])
     rch = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), geometry="geometry", crs=CRS)
     assert (rch.rid.values == np.arange(len(rch))).all()
+    if nd:
+        for lid in np.flatnonzero(d._near.values >= 0):
+            link_nearest_in_unit(rch, base + lid, int(d._near.values[lid]))
     rch = link_sinks(rch, units, stats)
     log("sinks linked", stats["sinks_linked_dem100"], "terminal", stats["terminal_reaches_after"])
 
@@ -852,7 +1069,7 @@ def main():
             x, y = np.append(x, x + 0.5), np.append(y, y)
         srows.append({"rid": rid, "source": "synthetic", "UTOKJ_ID": -1, "TOK_ID": -1, "NAZ_TOK": None,
                       "uid": s_["uid"], "geometry": shapely.LineString(np.c_[x, y]), "topo_fix": "",
-                      "has_fork": False, "next_rid": -1, "sx": x[0], "sy": y[0], "tx": x[-1], "ty": y[-1]})
+                      "has_fork": False, "piece": 0, "next_rid": -1, "sx": x[0], "sy": y[0], "tx": x[-1], "ty": y[-1]})
     if synth:
         neg = labels <= -2
         labels[neg] = len(rch) + (-2 - labels[neg])
@@ -866,7 +1083,7 @@ def main():
         srows.append({"rid": len(rch) + len(srows), "source": "synthetic", "UTOKJ_ID": -1, "TOK_ID": -1,
                       "NAZ_TOK": None, "uid": int(uid),
                       "geometry": shapely.LineString([(p.x, p.y), (p.x + 1, p.y)]), "topo_fix": "",
-                      "has_fork": False, "next_rid": -1, "sx": p.x, "sy": p.y, "tx": p.x + 1, "ty": p.y})
+                      "has_fork": False, "piece": 0, "next_rid": -1, "sx": p.x, "sy": p.y, "tx": p.x + 1, "ty": p.y})
     stats["synthetic_reaches"] = len(srows)
     if srows:
         s = gpd.GeoDataFrame(srows, geometry="geometry", crs=CRS)
@@ -888,7 +1105,21 @@ def main():
         j = cand[int(np.argmin(dist))]
         if not creates_cycle(rch.next_rid.values, i, j):
             rch.loc[i, "next_rid"] = j
-    # also: DEM/A02 sinks may point to synthetic? (no: synthetic reaches did not exist then)
+    # remaining terminal reaches that end next to their unit's downstream unit: nearest reach there
+    ugeo = units.geometry.values
+    n_fb = 0
+    for i in np.where(rch.next_rid.values < 0)[0]:
+        du = down[rch.uid.values[i]]
+        if du < 0 or rch.source.values[i] == "synthetic":
+            continue
+        pt = shapely.points(rch.tx.values[i], rch.ty.values[i])
+        if shapely.distance(pt, ugeo[du]) > 500:
+            continue
+        if link_nearest_in_unit(rch, i, du, maxdist=1000):
+            rch.loc[i, "topo_fix"] = (rch.topo_fix[i] + ";" if rch.topo_fix[i] else "") + "sink_linked_down_unit"
+            n_fb += 1
+    stats["sinks_linked_down_unit"] = n_fb
+    stats["terminal_reaches_final"] = int((rch.next_rid.values < 0).sum())
 
     # --- 4. attributes
     cnt = np.bincount(labels[labels >= 0].ravel(), minlength=n)
@@ -906,12 +1137,12 @@ def main():
     nuid = np.where(nxt >= 0, rch.uid.values[np.maximum(nxt, 0)], -1)
     leaves = (nxt < 0) | (nuid != rch.uid.values)
     rch["is_unit_outlet"] = False
-    tmp = rch.assign(_leaves=leaves).sort_values("up_area_km2", ascending=False)
-    out_rid = tmp[tmp._leaves].drop_duplicates("uid").set_index("uid").rid
-    missing = set(units.uid) - set(out_rid.index)
-    if missing:
-        extra = tmp[tmp.uid.isin(missing)].drop_duplicates("uid").set_index("uid").rid
-        out_rid = pd.concat([out_rid, extra])
+    # preference: leaves into unit `down` (or out of the domain when down = -1) > leaves the unit
+    # elsewhere > any reach; within a class the largest up_area
+    to_down = leaves & (nuid == down[rch.uid.values])
+    tmp = rch.assign(_cls=np.where(to_down, 0, np.where(leaves, 1, 2))).sort_values(
+        ["_cls", "up_area_km2"], ascending=[True, False])
+    out_rid = tmp.drop_duplicates("uid").set_index("uid").rid
     rch.loc[out_rid.values, "is_unit_outlet"] = True
 
     # ponds
@@ -976,7 +1207,7 @@ def main():
     chk.to_parquet(OUT / "reach_unit_check.parquet", index=False)
 
     # --- outputs
-    keep_cols = ["rid", "source", "utokj_id", "tok_id", "name", "uid", "next_rid", "next_uid", "length_m",
+    keep_cols = ["rid", "source", "utokj_id", "piece", "tok_id", "name", "uid", "next_rid", "next_uid", "length_m",
                  "local_area_km2", "up_area_km2", "strahler", "elev_up_m", "elev_down_m", "slope",
                  "is_unit_outlet", "in_pond", "pond_area_ha", "topo_fix", "has_fork"]
     att = pd.DataFrame(rch[keep_cols])
@@ -1030,6 +1261,14 @@ def summarize(rch, chk, units, stats):
     s["outlet_within_5pct"] = int((e2.abs() <= 0.05).sum())
     s["outlet_ok"] = int(chk.outlet_ok.sum())
     s["outlet_next_unit_match"] = int(chk.next_unit_match.sum())
+    bad = chk[~chk.outlet_ok]
+    kind = np.where(bad.area_km2 < 0.01, "sliver_unit<0.01km2",
+                    np.where(bad.river.fillna("").str.contains("náhon|kanál|rameno|strouha|svodnice|Mlýnsk", case=False),
+                             "canal/mill-race/arm unit",
+                             np.where(bad.foreign_frac > 0.3, "foreign (DEM streams)", "other")))
+    s["not_ok_breakdown"] = pd.Series(kind).value_counts().to_dict()
+    fc = pd.cut(chk.foreign_frac, [-0.01, 0.05, 0.3, 1.0], labels=["<=5%", "5-30%", ">30%"])
+    s["ok_by_foreign"] = {str(k): f"{int(g.outlet_ok.sum())}/{len(g)}" for k, g in chk.groupby(fc, observed=True)}
     # drainage density by sub-basin / source
     ua = units.set_index("uid")
     rr = rch.assign(sub=ua.subbasin.reindex(rch.uid.values).values,
@@ -1059,7 +1298,11 @@ def write_md(stats, s, chk):
                                   "geom_mismatch_kept_near", "geom_mismatch_kept_gap", "ptr_added_geom",
                                   "bifurcations_utokjn_f", "bifurc_main_same_tok", "bifurc_neither_same_tok",
                                   "bifurc_main_switched", "side_arms_offtakes", "cycles_broken",
-                                  "sinks_before_dem_link", "sinks_linked_dem100", "terminal_reaches_after"]
+                                  "a02_segments_split_at_unit_boundaries", "orphan_units_given_a_piece", "a02_pieces",
+                                  "sinks_before_dem_link", "sinks_linked_dem100", "terminal_reaches_after",
+                                  "sinks_linked_down_unit", "terminal_reaches_final", "dem_units_processed",
+                                  "dem_unit_outlets_linked_at_entry", "dem_unit_outlets_linked_nearest",
+                                  "units_reaches_not_rasterised", "synthetic_reaches"]
             if k in stats}
     md = f"""# Reach layer (`python -m voda.prep.reaches`)
 
@@ -1067,11 +1310,13 @@ Generated {time.strftime('%Y-%m-%d')}; runtime {time.time() - T0:.0f} s.
 
 ## Files
 * `reaches.parquet` – one row per reach (no geometry): rid (0..n-1), source (dibavod | dem | synthetic),
-  utokj_id / tok_id (DIBAVOD ids, -1 otherwise), name, uid (unit holding most of the reach length; for DEM
+  utokj_id / piece / tok_id (DIBAVOD ids, -1 otherwise; piece = part of an A02 segment cut at unit
+  boundaries), name, uid (unit holding most of the reach length; for DEM
   and synthetic reaches the unit they lie in), next_rid (-1 = leaves the domain or terminal), next_uid,
   length_m, local_area_km2 (from the label raster), up_area_km2 (accumulated along next_rid), strahler,
   elev_up_m / elev_down_m (min of the 3x3 DEM cells at the end points; Copernicus DSM, EGM2008), slope (m/m,
-  floor 1e-4), is_unit_outlet, in_pond / pond_area_ha (largest A05 water body >= 0.5 ha the reach crosses),
+  floor 1e-4), is_unit_outlet (per unit the reach leaving it into unit `down` – or the domain – with the largest
+  up_area; fallback: largest leaving reach), in_pond / pond_area_ha (largest A05 water body >= 0.5 ha the reach crosses),
   topo_fix (repair flag), has_fork (A02 bifurcation at the reach end).
 * `reaches.gpkg` – lines (EPSG:3035, simplified 5 m) with key attributes.
 * `reach_catchments_25m.tif` – int32 rid of the reach each 25 m cell drains to directly (nodata -1),
@@ -1098,16 +1343,26 @@ Generated {time.strftime('%Y-%m-%d')}; runtime {time.time() - T0:.0f} s.
    the link with the largest geometric gap; remaining terminal reaches (incl. A02 streams ending at the
    state border) are linked by tracing D8 downstream on the 100 m DEM (all reaches burned 15 m) for up to
    3 km to the first other reach that is not upstream; if the trace leaves the domain the reach stays
-   terminal (next_rid = -1).
-3. **Foreign part.** Domain cells outside Czechia (A10 1st-order basins = Czech territory) get DEM
-   streams: windows around each foreign area (+5 km), D8 by priority-flood (`pyflwdir.from_dem`) on the
-   DEM masked to the domain, A02 cells lowered by {BURN_M:.0f} m (OSM waterways by half of that if present
-   under `data/raw/osm/`). The accumulation threshold is calibrated per window on the *unburned* DEM so
+   terminal (next_rid = -1); terminal reaches ending ≤ 500 m from their unit's `down` unit are linked to
+   the nearest reach there (≤ 1 km).
+   Finally A02 segments are cut where they cross a unit boundary (runs < 100 m merged into the neighbour
+   run; a unit that would otherwise get no piece keeps its run on the line with most length inside it),
+   so every piece lies in one unit (`piece` = 0,1,.. along the segment; `utokj_id` repeats).
+3. **Foreign part.** Domain land outside Czechia (B01 river-basin districts = Czech territory) gets DEM
+   streams. *Threshold*: per 3rd-order basin (chp_3) window (+5 km), D8 by priority-flood
+   (`pyflwdir.from_dem`) on the unburned DEM masked to the domain; the accumulation threshold is chosen so
    that the DEM stream length per km² in the Czech units of the window (foreign_frac < 5 %, within 15 km
-   of the foreign land, fully inside the window) equals the A02 length per km² there (threshold clipped to
-   0.1–1.0 km²). Stream cells outside Czechia (plus their downstream continuation until an A02 cell) are
-   split at confluences and unit boundaries into reaches (source = "dem"), linked to the downstream DEM or
-   A02 reach. This is applied to *all* domain land outside Czechia, not only units with foreign_frac > 0.3.
+   of the foreign land, fully inside the window) equals the A02 length per km² there (log-interpolated,
+   clipped to 0.1–1.0 km²; windows without Czech reference units use the median). *Extraction* is done
+   unit by unit (upstream units first) so that DEM reaches respect the ČHMÚ unit topology: D8 on the DEM
+   masked to the unit with a single outlet (lowest edge cell), A02 cells lowered by {BURN_M:.0f} m (OSM
+   waterways by half of that, if present under `data/raw/osm/`); accumulation = own cell areas plus the
+   `area_up_km2` of every upstream unit injected at the unit cell nearest to that unit's outlet; stream
+   cells = foreign cells with accumulation ≥ threshold, continued downstream until an A02 cell or the unit
+   outlet; split at confluences into reaches (source = "dem"). A DEM reach ending at the unit outlet is
+   linked to the reach occupying the entry cell in unit `down` (else the nearest reach of `down`).
+   Applied to every unit with ≥ 4 foreign cells, i.e. to all domain land abroad, not only units with
+   foreign_frac > 0.3.
 4. **Direct contributing areas.** Reaches are rasterised (DEM reaches by their cells). For every unit, the
    DEM is masked to the unit, own-reach cells are lowered by {BURN_M:.0f} m, D8 is computed
    (`pyflwdir.from_dem`, outlets at the unit edge) and every cell gets the rid of the first own reach cell
@@ -1141,12 +1396,28 @@ The residual is purely the 25 m rasterisation of the unit polygons (plus a few u
 grid edge); within a unit the bookkeeping is exact.
 
 (b) Outlet reach up_area vs unit area_up_km2: relative error quantiles {s['outlet_rel_err_q']};
-|err| ≤ 1 %: {s['outlet_within_1pct']}, ≤ 5 %: {s['outlet_within_5pct']}, outlet_ok: {s['outlet_ok']} of {len(chk)};
+abs. error ≤ 1 %: {s['outlet_within_1pct']}, ≤ 5 %: {s['outlet_within_5pct']}, outlet_ok: {s['outlet_ok']} of {len(chk)};
 outlet reach drains into unit `down`: {s['outlet_next_unit_match']}.
 
 Worst 30 units:
 
 {wt}
+
+Not-ok units by type: {s['not_ok_breakdown']}.
+outlet_ok share by foreign_frac class: {s['ok_by_foreign']}.
+
+Typical causes (from inspecting the worst cases): (1) *parallel channels* – mill races (náhon), canals
+(Baťův kanál, kanál Krhovice–Hevlín), relief arms (odlehčovací rameno) and floodplain arms are separate
+ČHMÚ units, while in A02 the main river runs through/along their polygon or feeds them via the single
+A02 pointer, so the unit's outlet reach carries the main river's area (huge positive errors) or the main
+river unit misses the part routed through the side unit; (2) *confluence position* – A02 joins a
+tributary a few hundred metres up-/downstream of the ČHMÚ split point, so the tributary's area enters the
+neighbouring unit (e.g. Dyje joins Morava inside unit 1469, ČHMÚ puts the confluence in 2809, +127 %); a
+border river running along a foreign unit's polygon (Morava through Myjava unit 1468); (3) *sliver units*
+(< 0.01 km², split points at gauges/dams) with no or one raster cell – their outlet cannot carry the
+upstream area; (4) *karst* – Punkva/Moravian Karst streams end in swallow holes (A02 terminal reaches,
+e.g. Krasovský p.), ČHMÚ counts the surface catchment (−8 %); (5) *DEM streams abroad* in flat
+floodplains (Myjava/Záhorie, Thaya lowland) where D8 on the DSM routes across ČHMÚ divides.
 
 (c) {s['n_reaches']} reaches ({s['n_by_source']}), total length {s['total_length_km']} km
 ({s['length_km_by_source']}); Strahler-1 (headwater) reaches: {s['headwaters_strahler1']};
@@ -1166,7 +1437,12 @@ Drainage density (km/km²): {s['drainage_density_km_per_km2']}.
   False use unit-level routing.
 * DEM streams abroad are a calibrated approximation (single threshold per window, no OSM unless present);
   their geometry is a 25 m cell-centre staircase.
-* Cells of the domain outside the DEM grid (east edge, lon > 18.7°) are not labelled.
+* 12.1 km² of the domain lie east of the DEM grid edge (lon > 18.7°, Slovak units 2839/2840) and are not
+  labelled (hence Σ local area 12 km² below Σ unit area).
+* A few terminal reaches remain inside the domain (karst swallow holes, closed DEM depressions); their
+  water does not reach the outlet in reach-level accumulation.
+* `local_area_km2` = 0 for reaches shorter than a cell or overprinted at confluences; such reaches only
+  pass flow through. Slopes of short reaches are noisy (DSM), up to >1 m/m.
 """
     (OUT / "REACHES.md").write_text(md)
 

@@ -783,8 +783,12 @@ def _vhb_users(edition: int, pdf: Path, idx: dict) -> list[dict]:
                             if kind == "POD":
                                 r["hgr"], r["chp"] = row[1], row[2]
                             elif kind == "POV":
-                                r["source_type"], r["treatment_plant"] = row[1], (row[2] or "").replace("\n", " ")
-                                r["river"], r["river_km"] = (row[3] or "").replace("\n", " "), num(row[4])
+                                col = lambda key: next((i for i, c in enumerate(hdr) if key in c), None)
+                                r["source_type"] = row[1]
+                                if col("úpravny") is not None:
+                                    r["treatment_plant"] = (row[col("úpravny")] or "").replace("\n", " ")
+                                r["river"] = (row[col("toku")] or "").replace("\n", " ")
+                                r["river_km"] = num(row[col("říční km")])
                             else:
                                 r["river"], r["river_km"] = (row[1] or "").replace("\n", " "), num(row[2])
                                 r["origin"] = row[-1]
@@ -857,8 +861,18 @@ def vhb() -> None:
             users += _vhb_users(ed, pdf, idx)
         trans += _vhb_transfers(ed, pdf, idx)
         print(f"  VHB {ed}: {len(h)} profile pages, {len(l)} monthly values, tab14 rows so far {len(t14)}")
-    write_csv("vhb_profiles.csv", long, ["edition_year", "sub_basin", "profile", "dbc", "month", "variable",
-                                         "value", "unit", "source"])
+    # wide per profile-month (the long form edition x profile x month x variable is ~5 MB)
+    wide: dict = {}
+    for r in long:
+        k = (r["edition_year"], r["sub_basin"], r["dbc"], r["profile"], r["month"])
+        w = wide.setdefault(k, {"edition_year": k[0], "sub_basin": k[1], "dbc": k[2], "profile": k[3],
+                                "month": k[4], "source": r["source"]})
+        w[r["variable"] if r["variable"] == "balance_state" else r["variable"] + "_m3s"] = r["value"]
+    vcols = ["QMO", "QMN", "users_POD", "users_POV", "users_VYP", "users_VYPP", "users_total", "ZPNC", "ZPR",
+             "QMP", "QMM", "QMX"]
+    write_csv("vhb_profiles.csv", list(wide.values()),
+              ["edition_year", "sub_basin", "dbc", "profile", "month", "balance_state"] +
+              [v + "_m3s" for v in vcols] + ["source"])
     write_csv("vhb_profile_headers.csv", heads, ["edition", "sub_basin", "profile", "dbc", "chp", "river", "river_km",
                                                  "qa_m3s", "q330_m3s", "q355_m3s", "q364_m3s", "mzp_m3s", "source"])
     ucols = ["edition_year", "sub_basin", "vhb_table", "kind", "purpose", "name", "hgr", "chp", "source_type",
@@ -933,8 +947,81 @@ def mzp_profiles() -> None:
             "permit_use_pov_pct", "permit_use_pod_pct", "permit_use_vyp_pct", "edition", "source", "quality", "note"]
     write_csv("mzp_profiles.csv", rows, cols)
 
+# ================================================================ curated + VHB transfers / HGR
+def _vhb_hgr(edition: int, pdf: Path, idx: dict) -> list[dict]:
+    """Tab.24: groundwater abstraction per hydrogeological region vs natural resources (PZ), monthly l/s."""
+    import pdfplumber
 
-PARTS = {"reservoirs": reservoirs, "dyje": dyje, "vhb": vhb}
+    out = []
+    with pdfplumber.open(pdf) as doc:
+        for b in ("Morava", "Dyje"):
+            for pg in idx.get((b, 24, None), []):
+                for t in doc.pages[pg].extract_tables():
+                    for row in t:
+                        if len(row) < 17 or not re.match(r"^\d{4}$", (row[0] or "").strip()):
+                            continue
+                        r = {"edition": edition, "sub_basin": b, "hgr": row[0], "name": (row[1] or "").replace("\n", " "),
+                             "abstraction_tis_m3": num(row[2]), "abstraction_mean_ls": num(row[3]),
+                             "natural_resource_pz_ls": num(row[16]),
+                             "source": f"{vhb_url(pdf.name)} p.{pg + 1} ({b} - Tabulka 24)"}
+                        for m in range(12):
+                            r[f"pz_m{m + 1:02d}_ls"] = num(row[4 + m])
+                        out.append(r)
+    return out
+
+
+def curated() -> None:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import human_curated as hc
+
+    for name, (rows, cols) in hc.ALL.items():
+        write_csv(name, rows, cols)
+    # transfers: curated + VHB Tab.12 (all editions; one row per transfer from the latest edition, changes noted)
+    if not _VHB_TRANS:
+        for ed, (tabf, _) in sorted(VHB_FILES.items()):
+            pdf = VHB_DIR / tabf
+            _VHB_TRANS.extend(_vhb_transfers(ed, pdf, vhb_table_pages(pdf)))
+    latest: dict = {}
+    raw: dict = {}
+    for r in sorted(_VHB_TRANS, key=lambda r: r["edition"]):
+        k = (r["name"], r["from_chp"], r["to_river"])  # Teplý járek is listed in both sub-basin tables
+        prev, praw = latest.get(k), raw.get(k)
+        note = prev["note"].replace(praw["type_note"], "") if prev else ""
+        if praw and (praw["mean_annual_text"], praw["capacity_m3s"]) != (r["mean_annual_text"], r["capacity_m3s"]):
+            note += (f"; edition {praw['edition']}: capacity {praw['capacity_m3s']} m3/s, "
+                     f"mean {praw['mean_annual_text']} mil. m3/yr")
+        raw[k] = r
+        latest[k] = {"name": r["name"], "kind": f"VHB transfer type {r['type']}", "from_basin": r["sub_basin"],
+                     "from_river": f"{r['from_river']} ({r['from_profile']}, km {r['from_river_km']}, {r['from_chp']})",
+                     "to_basin": sub_basin_from_chp(r["to_chp"]),
+                     "to_river": f"{r['to_river']} ({r['to_profile'] or ''}, km {r['to_river_km']}, {r['to_chp']})",
+                     "status": "existing", "capacity_m3s": r["capacity_m3s"], "mean_annual_mil_m3": r["mean_annual_mil_m3"],
+                     "value": r["length_km"], "unit": "km (length)", "edition": r["edition"], "source": r["source"],
+                     "quality": "quoted", "note": (r["type_note"] + note).strip("; ")}
+    for k, v in latest.items():
+        basins = sorted({x["sub_basin"] for x in _VHB_TRANS if (x["name"], x["from_chp"], x["to_river"]) == k})
+        if len(basins) > 1:
+            v["note"] += "; listed in both Morava and Dyje Tab.12 (one physical transfer)"
+    rows = hc.TRANSFERS + list(latest.values())
+    write_csv("transfers_interventions.csv", rows, hc.TR_COLS)
+    # HGR groundwater (latest edition) + reference numbers
+    ed = max(VHB_FILES)
+    pdf = VHB_DIR / VHB_FILES[ed][0]
+    hgr = _vhb_hgr(ed, pdf, vhb_table_pages(pdf))
+    write_csv("hgr_groundwater.csv", hgr, ["edition", "sub_basin", "hgr", "name", "abstraction_tis_m3",
+                                           "abstraction_mean_ls"] + [f"pz_m{m:02d}_ls" for m in range(1, 13)] +
+              ["natural_resource_pz_ls", "source"])
+    ref = list(hc.REFERENCE)
+    for b in ("Morava", "Dyje"):
+        sel = [h for h in hgr if h["sub_basin"] == b]
+        if sel:
+            ref.append({"quantity": "groundwater abstraction summed over HGR (Tab.24)", "area": b, "period": str(ed),
+                        "value": round(sum(h["abstraction_tis_m3"] or 0 for h in sel) / 1000, 2), "unit": "mil. m3",
+                        "source": sel[0]["source"], "quality": "derived", "note": f"sum of {len(sel)} HGR rows"})
+    write_csv("balance_reference_numbers.csv", ref, hc.BR_COLS)
+
+
+PARTS = {"reservoirs": reservoirs, "dyje": dyje, "vhb": vhb, "curated": curated}
 
 
 def main(argv):

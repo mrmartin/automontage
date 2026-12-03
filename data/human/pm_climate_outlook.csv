@@ -1,0 +1,35 @@
+variable,scenario,period,area,value,unit,source,quality,note
+mean annual temperature trend,observed,2001-2020,whole Dyje basin (CZ+AT),0.7,degC per decade,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.1,quoted,
+reference evapotranspiration trend,observed,2001-2020,whole Dyje basin,23.7,mm per decade,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.1,quoted,'za jednu dekádu' applies to the sentence
+mean annual runoff trend,observed,2001-2020,whole Dyje basin,-24.8,mm per decade,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.1,quoted,
+share of precipitation leaving as evapotranspiration,observed,1981-2020,whole Dyje basin,86,%,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.1,quoted,runoff (surface+subsurface) 14 %
+share of precipitation leaving as evapotranspiration,observed,1981-2020,south Moravia + NE Lower Austria (Weinviertel),93,%,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.1,quoted,runoff 7 %
+mean annual temperature change,CMIP5 RCP4.5,2021-2050,Dyje basin,1.0,degC,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.1,quoted,
+mean annual temperature change,CMIP5 RCP8.5,2021-2050,Dyje basin,1.2,degC,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.1,quoted,
+mean annual temperature change,CMIP5 RCP4.5,2071-2100,Dyje basin,1.8,degC,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.1,quoted,
+mean annual temperature change,CMIP5 RCP8.5,2071-2100,Dyje basin,3.4,degC,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.1,quoted,
+mean annual temperature change,CMIP6 SSP2-4.5,2035-2064,Dyje basin,1.5,degC,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.1,quoted,
+mean annual temperature change,CMIP6 SSP5-8.5,2035-2064,Dyje basin,1.7,degC,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.1,quoted,printed as 'SSP55-8.5'
+mean annual temperature change,CMIP6 SSP2-4.5,2071-2100,Dyje basin,3.1,degC,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.1,quoted,
+mean annual temperature change,CMIP6 SSP5-8.5,2071-2100,Dyje basin,5.3,degC,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.1,quoted,
+mean annual precipitation change,CMIP5 RCP4.5,2021-2050,Dyje basin,-2,%,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.2,quoted,
+mean annual precipitation change,CMIP5 RCP8.5,2021-2050,Dyje basin,-1,%,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.2,quoted,
+mean annual precipitation change,CMIP5 RCP4.5,2071-2100,Dyje basin,-10,%,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.2,quoted,
+mean annual precipitation change,CMIP5 RCP8.5,2071-2100,Dyje basin,-12,%,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.2,quoted,
+mean annual precipitation change,CMIP6 SSP2-4.5,2035-2064,Dyje basin,2,%,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.2,quoted,
+mean annual precipitation change,CMIP6 SSP5-8.5,2035-2064,Dyje basin,1,%,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.2,quoted,
+mean annual precipitation change,CMIP6 SSP2-4.5,2071-2100,Dyje basin,4,%,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.2,quoted,
+mean annual precipitation change,CMIP6 SSP5-8.5,2071-2100,Dyje basin,0,%,https://mzp.gov.cz/system/files/2025-11/OOV-DD_2024_Trendy_a_bilance-20251121.pdf p.3 Tab.2,quoted,
+Vranov inflow-driven mean flow,Bilan-1995-HIST-History,historical,VD Vranov-Znojmo,8.945,m3/s,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.64 Tab.26,quoted,"release at 99.5 % reliability 4.5, at 97.5 % 5.3 m3/s"
+Vranov inflow-driven mean flow,Bilan-2050-rcp85-miroc,2050,VD Vranov-Znojmo,5.054,m3/s,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.64 Tab.26,quoted,"99.5 %: 3.0, 97.5 %: 3.3 m3/s"
+Vranov inflow-driven mean flow,Bilan-2050-rcp85-mpi,2050,VD Vranov-Znojmo,6.615,m3/s,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.64 Tab.26,quoted,"99.5 %: 2.9, 97.5 %: 3.6 m3/s"
+water-supply balance surplus JMK+VYS,"scenario 1 (current use, 60 % of permits)",50-yr outlook,JMK + Kraj Vysočina,0.64,m3/s,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.60,quoted,with 233 l/s from VN Švihov
+water-supply balance surplus JMK+VYS,scenario 2 (optimistic),50-yr outlook,JMK + Kraj Vysočina,0.86,m3/s,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.61,quoted,with 277 l/s from VN Švihov
+water-supply balance surplus JMK+VYS,scenario 3 (pessimistic),50-yr outlook,JMK + Kraj Vysočina,0.85,m3/s,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.62,quoted,with 308 l/s from VN Švihov
+profile flow-quantile changes P10..P90 for 2050/2085,VÚV TGM climate series,"2050, 2085",Dyje study profiles,,%,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.50-56 Tab.24,quoted,NOT EXTRACTED: Tab.24 is an image heat-map
+reservoir reliability (Pt) at permitted abstractions,VÚV TGM climate series,2050 (2040-2070),Landštejn,92.11,%,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.45 Tab.22,quoted,real abstractions: 100 %
+reservoir reliability (Pt) at permitted abstractions,VÚV TGM climate series,2050 (2040-2070),Nová Říše,84.49,%,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.45 Tab.22,quoted,real abstractions: 100 %
+reservoir reliability (Pt) at permitted abstractions,VÚV TGM climate series,2050 (2040-2070),Hubenov,97.54,%,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.45 Tab.22,quoted,real abstractions: 100 %
+reservoir reliability (Pt) at permitted abstractions,VÚV TGM climate series,2050 (2040-2070),Mostiště,100,%,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.45 Tab.22,quoted,real abstractions: 100 %
+reservoir reliability (Pt) at permitted abstractions,VÚV TGM climate series,2050 (2040-2070),Vír I,95.06,%,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.45 Tab.22,quoted,computed before the 2025 permit cut
+reservoir reliability (Pt) at permitted abstractions,VÚV TGM climate series,2050 (2040-2070),Boskovice,97.18,%,https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.45 Tab.22,quoted,real abstractions: 100 %

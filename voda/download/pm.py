@@ -1,7 +1,7 @@
 """Human water system documents: Povodí Moravy s.p. (pmo.cz), MŽP Dunaj–Dyje studies, DIBAVOD.
 
 Usage:  python -m voda.download.pm [group ...]
-Groups: vd sap vhb mzp dibavod iz     (default: vd sap vhb mzp dibavod; `iz` = drought bulletins)
+Groups: vd sap vhb mzp dibavod pages iz   (default: all but `iz` = drought bulletins)
 
   vd       pmo.cz "Vodní díla" pages (one HTML per dam; parameters, hydrology, MZP)
   sap      live reservoir-volume table sap.pmo.cz/portal/Nadrze/cz/pc/Objemy.aspx
@@ -9,6 +9,7 @@ Groups: vd sap vhb mzp dibavod iz     (default: vd sap vhb mzp dibavod; `iz` = d
   vhb      annual "Vodohospodářská bilance" pages + PDFs, editions 2014-2025
   mzp      MŽP 2025 Dunaj–Dyje study package (incl. PM "Vodní bilance v povodí řeky Dyje")
   dibavod  VÚV DIBAVOD A05 reservoir polygons (used only to locate dams)
+  pages    a few pmo.cz project / press pages (planned reservoirs, Nové Mlýny, drought manipulations)
   iz       pmo.cz drought "Informační zpráva" PDFs linked from news posts (optional)
 
 Everything goes to data/raw/pm/ . Downloads are idempotent (existing files are skipped).
@@ -142,6 +143,30 @@ def dibavod():
         print(f"  {st:8s} dibavod/{f}")
 
 
+# ---------------------------------------------------------------- project / press pages
+PAGES = {
+    "pripravovane-vodni-nadrze": "/ochrana-pred-povodnemi/pripravovane-vodni-nadrze/",
+    "vodarenska-nadrz-vlachovice": "/vodarenska-nadrz-vlachovice/",
+    "vd-skalicka": "/vd-skalicka/",
+    "skalicka-predprojektova-priprava": "/pro-media/tiskove-zpravy/povodi-moravy-zahajilo-predprojektovou-pripravu-vodniho-dila-skalicka/",
+    "vlachovice-nova-prehrada": "/pro-media/tiskove-zpravy/ve-vlachovicich-na-zlinsku-by-mohla-stat-nova-prehrada/",
+    "vd-nove-mlyny-dyje": "/hydrologicka-situace/vd-nove-mlyny-dyje/",
+    "povodnovani-z-novych-mlynu-2020": "/povodnovani-z-novych-mlynu-2020/",
+    "manipulace-na-vodnich-dilech": "/ochrana-pred-povodnemi/manipulace-na-vodnich-dilech/",
+    "sucho-v-tocich": "/sucho-v-tocich/",
+    "virska-prehrada-snizi-odtok-na-mimoradne-minimum":
+        "/pro-media/tiskove-zpravy/virska-prehrada-snizi-odtok-na-mimoradne-minimum/",
+    "vranovska-prehrada-omezila-odtok-na-mimoradne-minimum":
+        "/pro-media/tiskove-zpravy/vranovska-prehrada-omezila-odtok-na-mimoradne-minimum/",
+}
+
+
+def pages():
+    for name, path in PAGES.items():
+        st = _save_html(PMO + path, RAW / "news" / f"{name}.html")
+        print(f"  {st:8s} news/{name}.html")
+
+
 # ---------------------------------------------------------------- drought bulletins
 def iz():
     """Weekly drought information reports are attached to news posts; there is no
@@ -167,8 +192,8 @@ def iz():
                 _fetch_polite(url, RAW / "drought_bulletins" / url.rsplit("/", 1)[-1])
 
 
-GROUPS = {"vd": vd, "sap": sap, "vhb": vhb, "mzp": mzp, "dibavod": dibavod, "iz": iz}
-DEFAULT = ["vd", "sap", "vhb", "mzp", "dibavod"]
+GROUPS = {"vd": vd, "sap": sap, "vhb": vhb, "mzp": mzp, "dibavod": dibavod, "pages": pages, "iz": iz}
+DEFAULT = ["vd", "sap", "vhb", "mzp", "dibavod", "pages"]
 
 
 def main(argv: list[str]) -> None:
