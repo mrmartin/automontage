@@ -6,7 +6,19 @@ Usage
     python -m voda.download.cmip6 pangeo   [options]   # harvest raw CMIP6 (Pangeo GCS Zarr) domain slices
     python -m voda.download.cmip6 assemble [--source nex|pangeo|all]   # cache -> data/interim/cmip6/<source>/*.nc
     python -m voda.download.cmip6 stats                # QC + summary_stats.csv + INDEX.csv
-    python -m voda.download.cmip6 all                  # nex (default plan) + assemble + stats
+    python -m voda.download.cmip6 all                  # pangeo (pr,tas,tasmin,tasmax; historical,ssp245,ssp585)
+                                                       # + assemble + stats.  NEX is NOT harvested by
+                                                       # default (only via the explicit `nex` command).
+    python -m voda.download.cmip6 manifest             # rewrite source_files.csv + MANIFEST.md
+
+Typical re-run (resumes, skips cached pieces, refreshes outputs atomically):
+    python -m voda.download.cmip6 pangeo --scenarios historical,ssp245,ssp585 --vars pr,tas,tasmin,tasmax --workers 2
+    python -m voda.download.cmip6 assemble --source pangeo
+    python -m voda.download.cmip6 stats
+
+Pangeo ordering: pr+tas for historical/ssp245/ssp585 model by model first (a model/scenario is
+usable once historical and the scenario both have pr and tas), then tasmin/tasmax, then the rest;
+each model/scenario file is re-assembled as soon as one of its variables is fetched.
 
 Options for ``nex``:
     --models M1,M2      (default: all in the bucket index except the duplicate GFDL-CM4_gr2)
@@ -1007,9 +1019,14 @@ def main(argv=None) -> None:
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args(argv)
     a.workers = max(1, min(a.workers, 4))
-    if a.cmd in ("nex", "all"):
+    if a.cmd == "nex":
         run_nex(a)
     if a.cmd == "pangeo":
+        run_pangeo(a)
+    if a.cmd == "all":
+        a.scenarios = a.scenarios or "historical,ssp245,ssp585"
+        a.vars = a.vars or "pr,tas,tasmin,tasmax"
+        a.workers = min(a.workers, 2)
         run_pangeo(a)
     if a.cmd in ("assemble", "all"):
         for s in (["nex", "pangeo"] if a.source == "all" else [a.source]):
