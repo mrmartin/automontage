@@ -482,6 +482,53 @@ def fig_measures():
         a0.invert_yaxis()
         fig.suptitle(f"{title}: effect of each measure under the observed climate 1991-2020", x=0.01, ha="left", fontsize=10, fontweight="bold", y=1.02)
         _save(fig, fn)
+    # worst month and drought years, from monthly flows at the profiles (observed climate)
+    prof = pd.read_csv(RES / "profiles.csv").set_index("name")
+    base_m = pd.read_parquet(RES / "runs/obs__baseline/gauges_m.parquet")
+    base_m.index = pd.PeriodIndex(base_m.index, freq="M")
+    rows = []
+    for d in sorted((RES / "runs").glob("obs__*")):
+        ms = d.name.split("__")[1]
+        if ms == "baseline":
+            continue
+        gm = pd.read_parquet(d / "gauges_m.parquet")
+        gm.index = pd.PeriodIndex(gm.index, freq="M")
+        for n in names:
+            c = str(int(prof.uid[n]))
+            b0, b1 = base_m[c].loc["1991":"2020"], gm[c].loc["1991":"2020"]
+            dry = (b0.index.year >= 2015) & (b0.index.year <= 2019) & (b0.index.month >= 6) & (b0.index.month <= 9)
+            rows.append(dict(measure=ms, profile=n, worst_month_base=b0.min(), worst_month_delta=b1.min() - b0.min(),
+                             p5_month_base=b0.quantile(0.05), p5_month_delta=b1.quantile(0.05) - b0.quantile(0.05),
+                             summer_2015_19_base=b0[dry].mean(), summer_2015_19_delta=b1[dry].mean() - b0[dry].mean()))
+    pd.DataFrame(rows).round(2).to_csv(TAB / "measures_drought_months.csv", index=False)
+    # basin water balance of each measure (mm per year, 1991-2020)
+    by0 = pd.read_parquet(RES / "runs/obs__baseline/basin_y.parquet").loc[1991:2020].mean()
+    rows = []
+    for d in sorted((RES / "runs").glob("obs__*")):
+        ms = d.name.split("__")[1]
+        if ms != "baseline":
+            by1 = pd.read_parquet(d / "basin_y.parquet").loc[1991:2020].mean()
+            rows.append(dict(measure=ms, **{f"d_{k}": by1[k] - by0[k] for k in ("aet_mm", "runoff_mm", "recharge_mm", "base_mm")}))
+    pd.DataFrame(rows).round(2).to_csv(TAB / "measures_basin_balance.csv", index=False)
+    # new reservoirs: effect just below each site
+    u0 = pd.read_parquet(RES / "runs/obs__baseline/units.parquet").set_index("uid")
+    rows = []
+    for ms in ("new_reservoirs", "lapv_all"):
+        f = RES / f"runs/obs__{ms}/meta.json"
+        if not f.exists():
+            continue
+        u1 = pd.read_parquet(RES / f"runs/obs__{ms}/units.parquet").set_index("uid")
+        import re
+        for note in json.loads(f.read_text()).get("notes", []):
+            m = re.match(r"(.+?) \((.+)\): unit (\d+), catchment ([\d.]+) km2 .* Vo ([\d.]+) mil m3, mean flow ([\d.]+) m3/s, release target ([\d.]+)", note)
+            if m:
+                uid = int(m.group(3))
+                rows.append(dict(set=ms, site=m.group(1), stream=m.group(2), catchment_km2=float(m.group(4)), volume_mil_m3=float(m.group(5)),
+                                 mean_flow=float(m.group(6)), release_target=float(m.group(7)),
+                                 q355_before=u0.loc[uid, "1991-2020:q355"], q355_after=u1.loc[uid, "1991-2020:q355"],
+                                 q_mean_before=u0.loc[uid, "1991-2020:q_mean"], q_mean_after=u1.loc[uid, "1991-2020:q_mean"]))
+    if rows:
+        pd.DataFrame(rows).round(3).to_csv(TAB / "measures_new_reservoirs_local.csv", index=False)
     # future climate: does the effect hold?
     fut = mp[(mp.climate != "obs") & (mp.period == "2041-2070") & (mp.stat == "q355") & mp.name.isin(names)]
     if len(fut):

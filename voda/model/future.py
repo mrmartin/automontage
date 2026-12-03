@@ -182,7 +182,15 @@ class Climate:
                 run = pd.Series(annual).rolling(31, center=True, min_periods=10).mean().values
                 refmean = x[refm[sel]].mean()
                 r = np.clip(run / max(refmean, 1e-6), 0.3, 3.0)[ysel]
-                zp[z, sel] = _eqm((x / r)[refm[sel]], self.zP[z, omon == m], x / r) * r
+                y = _eqm((x / r)[refm[sel]], self.zP[z, omon == m], x / r) * r
+                # quantile mapping stretches the wet tail, which would inflate the model's change in the
+                # mean (by 2-3 points of precipitation on average); scale back so that the 31-year
+                # running mean changes exactly as in the model itself
+                ann_y = np.bincount(ysel, y, len(years)) / np.maximum(np.bincount(ysel, minlength=len(years)), 1)
+                run_y = pd.Series(ann_y).rolling(31, center=True, min_periods=10).mean().values
+                ry = run_y / max(y[refm[sel]].mean(), 1e-6)
+                rr = np.clip(run / max(refmean, 1e-6), 0.3, 3.0)
+                zp[z, sel] = y * np.clip(rr / np.maximum(ry, 1e-6), 0.5, 2.0)[ysel]
         P = zp.astype(np.float32)[self.zid] * self.pattern[:, mon]
         # ---- temperature
         T = field("tas", Wu) if "tas" in ds else 0.5 * (field("tasmin", Wu) + field("tasmax", Wu))

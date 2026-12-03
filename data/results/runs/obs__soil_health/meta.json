@@ -1,0 +1,8 @@
+{
+ "kind": "measures_obs",
+ "measures": [
+  "soil_health"
+ ],
+ "notes": [],
+ "unmet_mil_m3": 101.2458442895715
+}

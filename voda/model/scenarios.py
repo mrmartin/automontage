@@ -23,10 +23,10 @@ MEASURES = {
     "nm_storage": "Nové Mlýny: restore storage by raising the level 35 cm (+5.165 lower, +3.577 middle mil. m3; PM project); "
                   "the volume backs a 0.67 m3/s higher guaranteed release (ASSUMED use)",
     "new_reservoirs": "New reservoirs at 6 protected sites: Vlachovice + Borovnice, Brodce, Kuřimské Jestřabí, Plaveč, "
-                      "Vysočany (Generel LAPV volumes, 71.5 mil. m3 together). Split into storage zones and the "
-                      "release target are ASSUMED",
+                      "Vysočany (Generel LAPV volumes, 71.5 mil. m3 together). ASSUMED: 80 % of the volume is active "
+                      "storage; guaranteed release = 85 % of the firm yield in the design period",
     "lapv_all": "The 28 protected reservoir sites of the Generel LAPV that could be placed on the network (612 mil. m3). Upper bound "
-                "of what new storage could do; zones and release targets ASSUMED",
+                "of what new storage could do; same assumptions as above",
     "rules_conserve": "Operating rules: keep reservoirs full all year (no autumn drawdown) and start saving water at 40 % "
                       "instead of 20 % of active storage. ASSUMED",
     # landscape
@@ -141,10 +141,29 @@ def _add_aquifer(h, uid, area_km2, sy, hmax, kout):
     return len(h["aq_unit"]) - 1
 
 
-def make(basin, theta, measures=(), human=None, qmean=None, start_index=0) -> Setup:
+def firm_yield(q_month, vact) -> float:
+    """Largest constant release (m3/s) that the monthly inflow series q_month (m3/s) can sustain
+    with active storage vact (m3) without emptying (sequent-peak test, bisection)."""
+    dt = 30.44 * 86400.0
+    lo, hi = 0.0, float(np.mean(q_month))
+    for _ in range(30):
+        y = 0.5 * (lo + hi)
+        s, ok = vact, True
+        for q in q_month:
+            s = min(vact, s + (q - y) * dt)
+            if s < 0.0:
+                ok = False
+                break
+        lo, hi = (y, hi) if ok else (lo, y)
+    return lo
+
+
+def make(basin, theta, measures=(), human=None, qmean=None, start_index=0, qdesign=None) -> Setup:
     """Build the set-up with the listed measures applied on top of the present-day system.
 
     qmean: (N,) mean flow per unit of a reference run (needed for 'new_reservoirs', 'skim_mar').
+    qdesign: (N, n_months) monthly mean flow of the reference run in the design period; new
+             reservoirs are given a release target of 85 % of their firm yield over it.
     start_index: time index from which new structures exist (0 = whole run).
     """
     h = copy.deepcopy(human if human is not None else hum.build(basin))
@@ -173,9 +192,12 @@ def make(basin, theta, measures=(), human=None, qmean=None, start_index=0) -> Se
                 q = float(qmean[x.uid])
                 vo = x.volume_mil_m3 * 1e6                      # total controllable storage (quoted)
                 vact = 0.80 * vo
-                rel = vact / max(q * 365.25 * 86400.0, 1.0)     # active storage in years of inflow
-                target = float(np.clip(0.2 + rel, 0.25, 0.75)) * q
-                _add_reservoir(h, x.uid, 0.05 * vo, vact, 0.15 * vo, x.area_ha, target, 0.1 * q, 20.0 * q,
+                if qdesign is not None:
+                    target = 0.85 * firm_yield(qdesign[x.uid], vact)
+                else:
+                    rel = vact / max(q * 365.25 * 86400.0, 1.0)     # active storage in years of inflow
+                    target = float(np.clip(0.2 + rel, 0.25, 0.75)) * q
+                _add_reservoir(h, x.uid, 0.05 * vo, vact, 0.15 * vo, x.area_ha, target, 0.5 * target, 20.0 * q,
                                hum.TAU_DAYS, t0=start_index)
                 s.notes.append(f"{x.site} ({x.stream}): unit {x.uid}, catchment {x.catchment_km2:.0f} km2 "
                                f"(model {x.area_model_km2:.0f}), Vo {x.volume_mil_m3} mil m3, mean flow {q:.2f} m3/s, "

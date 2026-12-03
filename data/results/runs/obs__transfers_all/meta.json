@@ -1,0 +1,9 @@
+{
+ "kind": "measures_obs",
+ "measures": [
+  "danube_4",
+  "skim_mar"
+ ],
+ "notes": [],
+ "unmet_mil_m3": 100.33291248317954
+}

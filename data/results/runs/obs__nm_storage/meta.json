@@ -1,0 +1,8 @@
+{
+ "kind": "measures_obs",
+ "measures": [
+  "nm_storage"
+ ],
+ "notes": [],
+ "unmet_mil_m3": 100.33291248317954
+}

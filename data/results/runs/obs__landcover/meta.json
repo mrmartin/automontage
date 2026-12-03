@@ -1,0 +1,8 @@
+{
+ "kind": "measures_obs",
+ "measures": [
+  "landcover"
+ ],
+ "notes": [],
+ "unmet_mil_m3": 100.47839262429622
+}

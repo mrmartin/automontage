@@ -1,0 +1,66 @@
+id,name,river,area_km2,uid
+0-203-1-403000,Kroměříž,Morava,7012.53,987
+0-203-1-477000,Moravský Krumlov,Rokytná,561.23,2579
+0-203-1-412000,Zlín,Dřevnice,311.79,1085
+0-203-1-469000,Třebíč-Ptáčov,Jihlava,962.99,2379
+0-203-1-413000,Spytihněv,Morava,7889.1,1111
+0-203-1-360900,Loštice,Třebůvka,553.25,268
+0-203-1-354000,Lupěné,Moravská Sázava,445.09,182
+0-203-1-435000,VD Znojmo,Dyje,2496.93,1627
+0-203-1-473000,Nesměř,Oslava,478.87,2456
+0-203-1-465000,Dvorce,Jihlava,307.46,2303
+0-203-1-379000,Vsetín,Vsetínská Bečva,505.53,586
+0-203-1-432000,Vysočany,Želetavka,368.34,1605
+0-203-1-439000,Výrovice,Jevišovka,382.62,1730
+0-203-1-449000,Brno-Poříčí,Svratka,1637.18,1966
+0-203-1-469500,VD Mohelno,Jihlava,1155.2,2394
+0-203-1-345000,Raškov,Morava,349.82,48
+0-203-1-421500,Strážnice,Morava,9145.07,1265
+0-203-1-429000,Janov,Moravská Dyje,517.69,1528
+0-203-1-430000,Podhradí nad Dyjí,Dyje,1751.54,1562
+0-203-1-454000,Letovice,Svitava,423.96,2013
+0-203-1-389000,Teplice nad Bečvou,Bečva,1275.54,700
+0-203-1-367000,Olomouc-Nové Sady,Morava,3323.43,438
+0-203-1-445000,VD Vír pod vyrovnávací nádrží,Svratka,486.71,1841
+0-203-1-440000,Božice,Jevišovka,643.3,1747
+0-203-1-478000,Ivančice,Jihlava,2679.7,2583
+0-203-1-390000,Dluhonice,Bečva,1592.32,754
+0-203-1-355000,Moravičany,Morava,1559.11,207
+0-203-1-426000,Lanžhot,Morava,9726.22,1375
+0-203-1-418000,Uherský Brod,Olšava,400.87,1211
+0-203-1-461000,Rychmanov,Litava,497.08,2222
+0-203-1-480500,Ladná,Dyje,12285.42,2674
+0-203-1-382000,Jarcová,Vsetínská Bečva,723.8,616
+0-203-1-479500,VD Nové Mlýny,Dyje,11873.22,2627
+0-203-1-437000,Trávní Dvůr,Dyje,3524.62,1675
+0-203-1-360000,Hraničky,Třebůvka,425.93,253
+0-203-1-474000,Oslavany,Oslava,862.22,2509
+0-203-1-397000,Polkovice,Romže,433.47,850
+0-203-1-462000,Židlochovice,Svratka,3937.78,2250
+0-203-1-447000,Dolní Loučky,Bobrůvka,385.53,1917
+0-203-1-457000,Bílovice nad Svitavou,Svitava,1120.18,2109
+0-203-1-448000,Veverská Bítýška,Svratka,1479.97,1950
+0-203-1-480300,Velké Pavlovice,Trkmanka,304.62,2668
+0-203-1-442000,Dalečín,Svratka,367.16,1826
+0-203-1-434000,Vranov-Hamry,Dyje,2225.16,1615
+0-203-1-481000,Břeclav-město,Dyje,12351.84,2683
+0-203-1-425100,Hodonín,Morava,9756.33,1342
+0-203-1-361000,Loštice,Třebůvka,573.07,271
+0-203-1-448900,Brno-Pisárky,Svratka,1628.57,1965
+0-203-1-440200,Jevišovka,Dyje,4372.88,1755
+0-203-1-443000,Vír pod nádrží,Svratka,411.13,1832
+0-203-1-413800,Uherské Hradiště,Morava,8113.16,1137
+0-203-1-390100,Rokytnice,Bečva,1598.79,755
+0-203-1-402900,Kroměříž-JV,Morava,7012.53,986
+0-203-1-482500,Pohansko,Dyje,12540.71,2725
+0-203-1-433000,VD Vranov,Dyje,2212.96,1612
+0-203-1-419000,Kunovice,Olšava,516.0,1220
+0-203-1-479000,Dolní Věstonice,Dyje,11741.62,2614
+0-203-1-477500,Ivančice-Nové Bránice,Jihlava,2681.21,2584
+0-203-1-428000,Dačice,Moravská Dyje,308.92,1505
+ehyd_214460,Dobersberg (B30),Deutsche Thaya,597.5999755859375,1552
+ehyd_209601,Alberndorf,Mährische Thaya,621.5,1536
+ehyd_208629,Raabs an der Thaya,Thaya,1405.800048828125,1558
+ehyd_209171,Hardegg,Thaya,2382.300048828125,1618
+ehyd_207290,Bernhardsthal (Staatsgrenzpunkt IX),Thaya,12623.0,2726
+outlet,Morava below the Dyje (domain outlet),Morava,23888.64609805,2809

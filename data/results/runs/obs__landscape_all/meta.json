@@ -1,0 +1,11 @@
+{
+ "kind": "measures_obs",
+ "measures": [
+  "drain_block",
+  "soil_health",
+  "landcover",
+  "ponds_wetlands"
+ ],
+ "notes": [],
+ "unmet_mil_m3": 101.4879005589771
+}

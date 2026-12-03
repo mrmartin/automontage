@@ -163,21 +163,29 @@ def hist():
     print("hist done", round(_time.time() - t0), "s")
 
 
-def _measure_runs(b, theta, tag, forcing=None, sets=MEASURE_SETS, meta=None):
+FUTURE_SETS = {k: v for k, v in MEASURE_SETS.items() if k in scenarios.MEASURES or k == "all_improvements"}
+
+
+def _measure_runs(b, theta, tag, forcing=None, sets=MEASURE_SETS, meta=None, outputs=OUTPUTS, save_baseline=True):
     """Baseline (present system) + each measure set; returns nothing, saves runs."""
     h0 = present_system(b)
     if forcing is not None:
         h0["use_scale"] = np.ones(len(forcing["time"]))
-    base = b.run(theta, human=_routing(h0), outputs=OUTPUTS, forcing=forcing)
+    base = b.run(theta, human=_routing(h0), outputs=outputs, forcing=forcing)
     if forcing is not None:
         base["time"] = forcing["time"]
-    save(f"{tag}__baseline", summarise(b, base, forcing), dict(meta or {}, measures=[]))
+    if save_baseline:
+        save(f"{tag}__baseline", summarise(b, base, forcing), dict(meta or {}, measures=[]))
     qmean = base["q"].mean(1)
+    # design period for new reservoirs: 1991-2020 of the observed climate, 1981-2010 of a climate model
+    tt = base["time"]
+    dsel = (tt.year >= 1991) & (tt.year <= 2020) if forcing is None else (tt.year >= 1981) & (tt.year <= 2010)
+    qdesign = pd.DataFrame(base["q"][:, dsel].T, index=tt[dsel]).resample("MS").mean().values.T
     for name, ms in sets.items():
-        s = scenarios.make(b, theta, ms, human=h0, qmean=qmean)
+        s = scenarios.make(b, theta, ms, human=h0, qmean=qmean, qdesign=qdesign)
         kw = s.run_kwargs()
         gen = base if set(ms) <= ROUTING_ONLY else None
-        r = b.run(theta, outputs=OUTPUTS, forcing=forcing, generated=gen, **kw)
+        r = b.run(theta, outputs=outputs, forcing=forcing, generated=gen, **kw)
         if forcing is not None:
             r["time"] = forcing["time"]
         save(f"{tag}__{name}", summarise(b, r, forcing), dict(meta or {}, measures=ms, notes=s.notes))
@@ -207,7 +215,9 @@ def _future_one(args):
     b.time, b.month = f["time"], f["month"]
     meta = dict(kind="future", model=model, scenario=scen)
     if with_measures:
-        _measure_runs(b, theta, f"fut_{tag}", forcing=f, meta=meta)
+        # flows only (keeps memory low); the baseline of the ensemble run is kept as it is
+        _measure_runs(b, theta, f"fut_{tag}", forcing=f, meta=meta, sets=FUTURE_SETS, outputs=("runoff",),
+                      save_baseline=not done.exists())
     else:
         h0 = present_system(b)
         r = b.run(theta, human=_routing(h0), outputs=OUTPUTS, forcing=f)
