@@ -22,6 +22,7 @@ import pandas as pd
 
 from . import metrics
 from .basin import Basin, load_obs_q
+from .calibrate import annual_min7, lowflow_years
 from .project import RES, load_theta
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -218,6 +219,14 @@ def change(b: Basin) -> tuple[pd.DataFrame, pd.DataFrame]:
             s1, s2 = s[i].loc["1961":"1990"][o1.notna().values], s[i].loc["2011":"2025"][o2.notna().values]
             row[f"dq_{k}"] = pct(s2.mean(), s1.mean())
             row[f"dq355_{k}"] = pct(q355(s2), q355(s1))
+        # year-to-year behaviour of the annual minimum flow: are dry years dry enough?
+        sim = sims["natural" if ctrl[i] <= 0.10 else "actual"][i].reindex(obs.index)
+        ystart = np.r_[np.searchsorted(obs.index, [pd.Timestamp(f"{y}-01-01") for y in range(1961, 2026)]), len(obs.index)]
+        o7 = annual_min7(obs[i].values.astype(float), ystart)
+        s7 = annual_min7(sim.values.astype(float), ystart, 0)
+        row["min7_r"], row["min7_sd_ratio"] = lowflow_years(s7, o7, 0.01 * float(obs[i].mean()))
+        dry = o7 <= np.nanquantile(o7, 0.2)
+        row["min7_dry_years_sim_over_obs"] = float(np.nanmean(s7[dry]) / max(np.nanmean(o7[dry]), 1e-6))
         rows.append(row)
         if ctrl[i] <= 0.10:
             ids.append(i)

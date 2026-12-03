@@ -7,8 +7,10 @@ upstream area is not materially controlled by reservoirs ("near-natural"), in th
 period only. Reservoirs and water use are added afterwards with their documented parameters
 and evaluated - not tuned - at the remaining gauges.
 
-Objective per gauge: 0.5*KGE(sqrt Q) + 0.3*KGE(log Q) + 0.2*KGE(Q); the calibrated score is
-the mean over gauges of that number (clipped at -0.5 so that one bad gauge cannot dominate).
+Objective per gauge: 0.5*KGE(sqrt Q) + 0.3*KGE(log Q) + 0.2*KGE(Q), combined (weight 0.25) with
+the year-to-year behaviour of the annual minimum 7-day flow (correlation and ratio of standard
+deviations of its logarithm). Daily scores alone do not see whether dry years are dry enough.
+The calibrated score is the mean over gauges (clipped at -0.5 so that one bad gauge cannot dominate).
 
 Two fits are made:
   split-sample  python -m voda.model.calibrate 350 1          fitted on 1981-2010 only; 1962-1980 and
@@ -42,6 +44,7 @@ VAL0 = ("1962-01-01", "1980-12-31")
 FINAL_SPINUP, FINAL = "1961-01-01", ("1966-01-01", "2025-12-31")
 BLOCKS = (("1966-01-01", "1990-12-31"), ("1991-01-01", "2010-12-31"), ("2011-01-01", "2025-12-31"))
 W_DRIFT = 1.0
+W_LOW = 0.25       # weight of the year-to-year behaviour of annual minimum flow in the gauge score
 
 
 def drift(sim: np.ndarray, obs: np.ndarray, blocks) -> float:
@@ -55,6 +58,35 @@ def drift(sim: np.ndarray, obs: np.ndarray, blocks) -> float:
                 r.append(np.log(max(f(sim[mm]).mean(), 1e-9) / max(f(obs[mm]).mean(), 1e-9)))
         out.append(np.std(r) if len(r) >= 2 else 0.0)   # NaN if the record has invalid values: such a gauge is skipped by nanmean
     return float(np.mean(out))
+
+
+def annual_min7(x: np.ndarray, ystart: np.ndarray, valid_days=350) -> np.ndarray:
+    """Lowest 7-day mean of each calendar year (NaN for years with fewer than valid_days values).
+    x (nt,), ystart: index of the first day of each year plus the end."""
+    ok = np.isfinite(x)
+    c = np.cumsum(np.where(ok, x, 0.0))
+    n = np.cumsum(ok)
+    r = np.full(len(x), np.nan)
+    r[6:] = (c[6:] - np.r_[0.0, c[:-7]]) / 7.0
+    r[6:][(n[6:] - np.r_[0, n[:-7]]) < 7] = np.nan
+    out = np.full(len(ystart) - 1, np.nan)
+    for i in range(len(out)):
+        a, z = ystart[i], ystart[i + 1]
+        if ok[a:z].sum() >= valid_days:
+            out[i] = np.nanmin(r[a:z])
+    return out
+
+
+def lowflow_years(sim7: np.ndarray, obs7: np.ndarray, floor: float) -> tuple[float, float]:
+    """Year-to-year behaviour of the annual minimum flow: (correlation, ratio of standard deviations)
+    of log(min7 + floor), simulated against observed."""
+    m = np.isfinite(obs7) & np.isfinite(sim7)
+    if m.sum() < 15:
+        return np.nan, np.nan
+    a, b = np.log(sim7[m] + floor), np.log(obs7[m] + floor)
+    if b.std() < 1e-6 or a.std() < 1e-9:
+        return np.nan, np.nan
+    return float(np.corrcoef(a, b)[0, 1]), float(a.std() / b.std())
 
 
 def gauge_score(sim: np.ndarray, obs: np.ndarray) -> float:
@@ -85,17 +117,30 @@ class Objective:
         self.n_eval = 0
         self.blocks = None if blocks is None else [np.asarray((self.t >= pd.Timestamp(a)) & (self.t <= pd.Timestamp(z)))
                                                    for a, z in blocks]
+        # annual minimum flows of the evaluation years
+        te = self.t[self.eval_mask]
+        yrs = np.unique(te.year)
+        self.ystart = np.r_[[int(np.searchsorted(te, pd.Timestamp(f"{y}-01-01"))) for y in yrs], len(te)]
+        self.obs7 = [annual_min7(o[self.eval_mask], self.ystart) for o in self.obs]
+        self.floor = [0.01 * np.nanmean(o[self.eval_mask]) for o in self.obs]
+        self.last_lf = None
 
     def scores(self, theta) -> np.ndarray:
         res = self.b.run(theta, sel=self.sel, tslice=self.ts)
         sim = self.b.gauge_series(res, self.g)
         m = self.eval_mask
         out = np.empty(len(self.g))
+        lf = np.full((len(self.g), 2), np.nan)
         for j, gid in enumerate(self.g.id.values):
             out[j] = gauge_score(sim[gid].values[m], self.obs[j][m])
+            r, a = lowflow_years(annual_min7(sim[gid].values[m].astype(float), self.ystart, 0), self.obs7[j], self.floor[j])
+            lf[j] = r, a
+            if np.isfinite(r):
+                out[j] = (1.0 - W_LOW) * out[j] + W_LOW * (1.0 - np.sqrt((r - 1.0) ** 2 + (a - 1.0) ** 2))
             if self.blocks is not None:
                 out[j] -= W_DRIFT * drift(sim[gid].values, self.obs[j], self.blocks)
         self.n_eval += 1
+        self.last_lf = lf
         return out
 
     def __call__(self, theta) -> float:
