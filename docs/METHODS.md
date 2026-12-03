@@ -61,10 +61,11 @@ Cretaceous/Permian; from the ČHMÚ hydrogeological regions); extra percolation 
 alluvium. Ungauged units and tiny streams therefore get parameters by the same rule as
 gauged ones.
 
-Tile drainage: the official register polygons could not be downloaded. Drained land is
-approximated as farmland within 481 m of mapped drainage canals (DIBAVOD A04); the distance
-is set so that the total in the Morava sub-basin equals the published 122,034 ha. The total
-is right, the position of individual fields is not.
+Tile drainage: drained land is taken from the official map of main drainage facilities
+(MZe, WMS layer rasterised to 25 m: `voda/download/drainage.py`). It gives 121,757 ha in the
+Morava sub-basin against 122,034 ha in the register. Drained cropland is a separate land
+class with a fast drain outlet; drained grassland is counted but treated as grassland. The
+map shows where drains were built, not whether they still work.
 
 ## 4. Routing and the human system
 
@@ -149,7 +150,8 @@ be combined. Sizes marked "assumed" are illustrative because no design value was
 | group | measure | representation |
 |---|---|---|
 | storage, rules | Nové Mlýny +35 cm | +5.165 (lower) and +3.577 (middle) mil. m³ active storage |
-| | new reservoirs | Vlachovice + 5 LAPV sites; assumed active storage = 30 % of mean annual inflow |
+| | new reservoirs | Vlachovice + 5 sites named in the Dyje study, volumes from the Generel LAPV 2020 (71.5 mil. m³); zones and release target assumed |
+| | all protected sites | the 28 Generel LAPV sites that could be placed (612 mil. m³): an upper bound |
 | | operating rules | no autumn drawdown, earlier hedging (assumed) |
 | landscape | controlled drainage | drains closed on half of the drained cropland |
 | | soil care | +15 % plant-available water on cropland (assumed) |
@@ -172,8 +174,8 @@ FloPy/MODFLOW 6 (recharge array, stream segments with stage, wells).
 1. Reservoir operation is a generic rule. Flows below large dams (Vranov, Dalešice, Nové
    Mlýny, Vír) are less reliable than elsewhere, day-to-day in particular.
 2. Water use before 2002 and outside Czechia is assumed or missing.
-3. Tile-drainage location is a proxy; drainage results are meaningful for sub-basins, not
-   for individual fields.
+3. The drainage map shows built systems; many are 40-60 years old and partly out of order,
+   so the effect of closing drains is an upper estimate.
 4. Headwater drying follows a general scaling rule, not local observations.
 5. Groundwater is not spatially explicit: deep regional flow (Cretaceous, Neogene basins)
    and the effect of a well field on a specific spring cannot be resolved.

@@ -29,14 +29,15 @@ and future to 2100 (CMIP6), with interventions that could improve the water situ
     python -m voda.download.grids && python -m voda.download.pm && python -m voda.download.cmip6 all
     # 2. preparation
     python -m voda.prep.obs && python -m voda.prep.skeleton && python -m voda.prep.gauges_extra
-    python -m voda.prep.reaches && python -m voda.prep.drainage_proxy
+    python -m voda.prep.reaches && python -I voda/download/drainage.py all
     python -m voda.prep.attrs units reaches && python -m voda.prep.forcing_extra && python -m voda.prep.forcing
     python -I voda/prep/human.py
     # 3. model
     python -m voda.model.calibrate 350 1
     python -m voda.model.project hist && python -m voda.model.validate
-    python -m voda.model.project measures_obs
-    python -m voda.model.project future 2 && python -m voda.model.project measures_future 1
+    python -m voda.model.project measures_obs && python -m voda.model.project reaches
+    python -m voda.model.project future 2 && python -m voda.model.project select_models
+    python -m voda.model.project measures_future 1 && python -m voda.model.project collect
     python -m voda.model.report
 
 ## Use from Python

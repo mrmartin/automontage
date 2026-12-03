@@ -7,6 +7,7 @@ and results (`data/results/`).
     python -m voda.download.chmi  gis hydro natural char products gw climate yearbooks hourly
     python -m voda.download.dibavod ; python -m voda.download.ehyd ; python -m voda.download.foreign
     python -m voda.download.grids ; python -m voda.download.pm ; python -m voda.download.cmip6 all
+    python -I voda/download/drainage.py all
 
 ## Used in the model
 
@@ -26,21 +27,21 @@ and results (`data/results/`).
 | soil | ISRIC SoilGrids 250 m | texture, organic carbon, bulk density, coarse fragments -> water retention by pedotransfer | CC BY 4.0 |
 | reservoirs, water use, minimum flows, transfers | Povodí Moravy: dam pages, water-balance reports 2014-2025, reservoir portal; MŽP Dunaj-Dyje study package | see `data/human/README.md` | public documents; pmo.cz robots.txt disallows AI crawlers - downloaded once, slowly, on the owner's instruction |
 | climate projections | CMIP6 via Pangeo (Google Cloud) | daily pr, tas, tasmin, tasmax, 1950-2100, SSP2-4.5 and SSP5-8.5 | CMIP6 terms (CC BY 4.0 for most models) |
+| tile drainage | MZe map of main drainage facilities (WMS `MELIORACE_WMS`, mze.gov.cz) | drained areas rasterised to 25 m; 121,757 ha in the Morava sub-basin (register: 122,034 ha) | public map service |
+| planned reservoirs | Generel LAPV 2020 (MZe) | 33 protected sites in the basin with volume, flooded area, catchment (`data/human/lapv_sites.csv`) | public document |
 | cross-check sets | CAMELS-CZ, LamaH-CE, Caravan/GRDC, EStreams | catchment forcing and flow for comparison | CAMELS-CZ licence unclear (treated as non-commercial), EStreams CC BY-NC |
 
 ## Not obtained, and what stands in
 
 | wanted | why not | stand-in |
 |---|---|---|
-| tile-drainage register polygons (MZe/ZVHS, eagri.cz, meliorace.vumop.cz) | hosts not reachable from this environment | farmland within 481 m of mapped drainage canals, scaled to the published 122,034 ha (`voda/prep/drainage_proxy.py`) |
-| OpenStreetMap waterways abroad (Overpass, Geofabrik) | hosts not reachable / connection resets | DEM-derived streams with density matched to Czech neighbours |
+| OpenStreetMap waterways abroad (Overpass, Geofabrik) | connections reset by the network proxy even after allow-listing | DEM-derived streams with density matched to Czech neighbours |
 | Slovak gauges and stations (SHMÚ) | host not reachable | E-OBS pseudo-stations; no Slovak discharge used |
 | Austrian open-data portal (data.gv.at) | host not reachable | eHYD directly |
 | reservoir operation records and dispatch graphs (Povodí Moravy) | not public | generic rule from quoted volumes and limits |
 | per-user abstraction register (HEIS VÚV, all users) | not downloadable | named users above 500,000 m³/yr from the water-balance reports; remainder spread over built-up land |
-| Generel LAPV volumes, Vlachovice design | mze.gov.cz and project sites not reachable | illustrative sizing (30 % of mean annual inflow) |
+| storage zones and operating rules of planned reservoirs | not published | total volume quoted from the Generel LAPV; 5 % dead, 80 % active, 15 % flood space assumed |
+| aquifer properties (GLHYMPS, IHME1500) | hosts not reachable | hydrogeological regions of ČHMÚ as groups |
 | NEX-GDDP-CMIP6 in full | about 4 TB of global files | raw CMIP6 with own bias adjustment; a sample of NEX years for cross-checking |
 
-To replace a stand-in with the real data: put drainage polygons in
-`data/interim/drainage_poz.gpkg` and rerun `python -m voda.prep.attrs units reaches`;
-put OSM waterways in `data/raw/osm/` and rerun `python -m voda.prep.reaches`.
+To replace a stand-in with the real data: put OSM waterways in `data/raw/osm/` and rerun `python -m voda.prep.reaches`.

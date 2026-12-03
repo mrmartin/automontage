@@ -187,8 +187,8 @@ VHB 2025 Tab.24, per hydrogeological region (HGR) in each sub-basin:
 * the five Generel-LAPV sites named in the Dyje study (Borovnice, Brodce, Kuřimské Jestřabí, Plaveč, Vysočany)
 * the Hustopečsko irrigation tanks
 
-Volumes are mostly **empty**: the Generel LAPV (mze.gov.cz) and the PM project sites (vdvlachovice.pmo.cz,
-skalicka.pmo.cz) could not be reached. Spálov (Odra basin) is excluded.
+Volumes here are mostly **empty**; the Generel LAPV volumes are in `lapv_sites.csv` (33 sites, from the
+MZe document), which is what the model uses. Spálov (Odra basin) is excluded.
 
 ## pm_measures.csv (11 rows, curated)
 Measures and policy facts from the Dyje study and the 2026 press releases: Nové Mlýny restoration, Pohansko,
