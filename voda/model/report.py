@@ -174,6 +174,294 @@ def fig_valid():
     print(summ.to_string())
 
 
+# ---------------------------------------------------------------- history
+def _roll(x, n=10):
+    return x.rolling(n, center=True, min_periods=n // 2 + 1).mean()
+
+
+def fig_history():
+    plt = _plt()
+    by = pd.read_parquet(RES / "runs/hist_actual/basin_y.parquet").loc[1961:2025]
+    fig, axes = plt.subplots(1, 5, figsize=(13, 2.6))
+    for ax, (c, t, col) in zip(axes, (("t", "Air temperature (°C)", C2), ("p_mm", "Precipitation (mm/yr)", C1),
+                                      ("pet_mm", "Potential ET (mm/yr)", C2), ("aet_mm", "Actual ET (mm/yr)", C3),
+                                      ("runoff_mm", "Runoff (mm/yr)", C1))):
+        ax.plot(by.index, by[c], color=GREY, lw=1)
+        ax.plot(by.index, _roll(by[c]), color=col, lw=2.2)
+        a, z = by.loc[1961:1990, c].mean(), by.loc[2011:2025, c].mean()
+        d = f"{z - a:+.1f} °C" if c == "t" else f"{100 * (z / a - 1):+.0f} %"
+        ax.set_title(f"{t}\n2011-25 vs 1961-90: {d}", fontsize=8.5)
+    fig.suptitle("Whole basin, yearly values (grey) and 10-year mean (colour)", x=0.01, ha="left", fontsize=10, fontweight="bold", y=1.08)
+    _save(fig, "hist_balance")
+    by.round(2).to_csv(TAB / "hist_basin_yearly.csv")
+    # low flows: observed vs simulated, with and without the human system
+    from .basin import load_obs_q
+    obs = load_obs_q("1961-01-01", "2025-12-31")
+    sa = pd.read_parquet(RES / "hist_gauges_daily_actual.parquet")
+    sn = pd.read_parquet(RES / "hist_gauges_daily_natural.parquet")
+    g = pd.read_parquet(ROOT / "data/model/gauges.parquet").drop_duplicates("name").set_index("name")
+    pick = [n for n in ("Strážnice", "Ladná", "Olomouc", "Znojmo") if n in g.index and g.id[n] in sa]
+    fig, axes = plt.subplots(1, len(pick), figsize=(3.3 * len(pick), 2.9))
+    m7 = lambda x: x.rolling(7).mean().groupby(x.index.year).min()   # noqa: E731
+    for ax, n in zip(np.atleast_1d(axes), pick):
+        i = g.id[n]
+        o = obs[i]
+        cov = o.notna().groupby(o.index.year).sum()
+        om = m7(o).where(cov > 350)
+        ax.plot(om.index, om.values, color=INK, lw=1.4, label="observed")
+        ax.plot(m7(sa[i]).loc[1961:], color=C1, lw=1.6, label="simulated, with reservoirs and water use")
+        ax.plot(m7(sn[i]).loc[1961:], color=C2, lw=1.2, label="simulated, natural (no reservoirs, no use)")
+        ax.set_title(f"{n} ({g.river[n]})")
+        ax.set_ylabel("lowest 7-day flow of the year (m³/s)")
+        ax.set_ylim(0, None)
+    np.atleast_1d(axes)[0].legend(fontsize=7, loc="upper right")
+    _save(fig, "hist_lowflow")
+    # map: change of Q355 and mean flow per unit, natural run (climate only)
+    u = pd.read_parquet(RES / "runs/hist_natural/units.parquet").set_index("uid")
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+    for ax, (st, t) in zip(axes, (("q_mean", "Mean flow"), ("q355", "Low flow Q355"))):
+        ch = 100 * (u[f"2011-2025:{st}"] / u[f"1961-1990:{st}"].clip(lower=1e-6) - 1)
+        _map(ax, ch.values, _div_cmap(), -50, 50, "change, %")
+        ax.set_title(f"{t}: 2011-2025 compared with 1961-1990 (climate only, simulated)")
+    _save(fig, "hist_change_map")
+
+
+def fig_reaches():
+    plt = _plt()
+    st = pd.read_parquet(RES / "reach_stats_hist.parquet")
+    re = pd.read_parquet(ROOT / "data/model/reaches.parquet").set_index("rid").join(st)
+    per = ["1961-1990", "1991-2020", "2011-2025", "2015-2019"]
+    rows = []
+    for o in (1, 2, 3):
+        d = re[re.strahler == o]
+        for p in per:
+            rows.append(dict(order=o, period=p, km=d.length_m.sum() / 1e3,
+                             dry30_km=d.length_m[d[f"{p}:dry_days"] > 30].sum() / 1e3,
+                             dry90_km=d.length_m[d[f"{p}:dry_days"] > 90].sum() / 1e3,
+                             median_dry_days=d[f"{p}:dry_days"].median()))
+    t = pd.DataFrame(rows)
+    t["dry30_pct"] = 100 * t.dry30_km / t.km
+    t["dry90_pct"] = 100 * t.dry90_km / t.km
+    t.round(1).to_csv(TAB / "reach_drying.csv", index=False)
+    fig, axes = plt.subplots(1, 3, figsize=(9.5, 2.9), sharey=True)
+    cols = [SEQ[2], SEQ[3], SEQ[5], C2]
+    for ax, o in zip(axes, (1, 2, 3)):
+        d = t[t.order == o]
+        bars = ax.bar(range(len(per)), d.dry30_pct, width=0.55, color=[C1, C1, C1, C2])
+        for b, v in zip(bars, d.dry30_pct):
+            ax.annotate(f"{v:.0f} %", (b.get_x() + b.get_width() / 2, v), xytext=(0, 3), textcoords="offset points", ha="center", color=INK)
+        ax.set_xticks(range(len(per)))
+        ax.set_xticklabels(per, fontsize=7.5)
+        ax.set_title(f"Stream order {o} ({d.km.iloc[0]:,.0f} km)")
+        ax.grid(axis="x", visible=False)
+    axes[0].set_ylabel("share of stream length dry\nmore than 30 days a year (%)")
+    _save(fig, "reach_drying")
+    # map of change in dry days for headwater reaches
+    import geopandas as gpd
+    rg = gpd.read_file(ROOT / "data/model/reaches.gpkg", engine="pyogrio")[["rid", "geometry"]].to_crs(3035)
+    rg = rg.merge(re[["strahler", "1961-1990:dry_days", "2011-2025:dry_days", "1991-2020:q_mean"]], left_on="rid", right_index=True)
+    rg["d"] = rg["2011-2025:dry_days"] - rg["1961-1990:dry_days"]
+    fig, ax = plt.subplots(figsize=(11, 8.5))
+    from matplotlib.colors import LinearSegmentedColormap, Normalize
+    cm = LinearSegmentedColormap.from_list("dry", ["#d9d9d9", "#f6c6c6", "#ef8f8f", "#dc3c3d", "#8f1d1f"])
+    big = rg[rg.strahler >= 4]
+    rg[rg.strahler < 4].plot(ax=ax, column="d", cmap=cm, norm=Normalize(0, 90), linewidth=0.25)
+    big.plot(ax=ax, color=SEQ[4], linewidth=0.3 + 0.25 * (big.strahler - 3))
+    sm = plt.cm.ScalarMappable(norm=Normalize(0, 90), cmap=cm)
+    cb = fig.colorbar(sm, ax=ax, fraction=0.03, pad=0.01, shrink=0.6)
+    cb.set_label("additional days per year without flow, 2011-2025 vs 1961-1990 (small streams)", color=INK2)
+    cb.outline.set_visible(False)
+    ax.set_axis_off()
+    ax.set_title("Where small streams dry up more often (simulated); larger rivers in blue")
+    _save(fig, "reach_drying_map")
+
+
+# ---------------------------------------------------------------- future
+SCEN = {"ssp245": ("SSP2-4.5 (middle path)", C1), "ssp585": ("SSP5-8.5 (high emissions)", C2)}
+FPER = ["2021-2050", "2041-2070", "2071-2100"]
+
+
+def _interval(ax, x, vals, col, label=None):
+    lo, med, hi = np.nanpercentile(vals, [10, 50, 90])
+    ax.plot([x, x], [lo, hi], color=col, lw=2, solid_capstyle="round")
+    ax.plot([x], [med], "o", ms=8, color=col, mec="white", mew=2, label=label)
+    return med
+
+
+def fig_future():
+    plt = _plt()
+    by = pd.read_parquet(RES / "future_basin_yearly.parquet")
+    rows = []
+    for (m, sc), d in by.groupby(["model", "scenario"]):
+        d = d.set_index("year")
+        ref = d.loc[1981:2010].mean(numeric_only=True)
+        for p in FPER:
+            a, z = map(int, p.split("-"))
+            x = d.loc[a:z].mean(numeric_only=True)
+            rows.append(dict(model=m, scenario=sc, period=p, dT=x.t - ref.t, dP=100 * (x.p_mm / ref.p_mm - 1),
+                             dPET=100 * (x.pet_mm / ref.pet_mm - 1), dAET=100 * (x.aet_mm / ref.aet_mm - 1),
+                             dR=100 * (x.runoff_mm / ref.runoff_mm - 1), dRech=100 * (x.recharge_mm / ref.recharge_mm - 1)))
+    ch = pd.DataFrame(rows)
+    ch.round(2).to_csv(TAB / "future_basin_change_by_model.csv", index=False)
+    summ = ch.groupby(["scenario", "period"]).agg(
+        n=("model", "size"), **{f"{v}_{q}": (v, (lambda x, qq=qq: np.percentile(x, qq)))
+                                for v in ("dT", "dP", "dPET", "dAET", "dR", "dRech") for q, qq in (("p10", 10), ("p50", 50), ("p90", 90))}).round(1)
+    summ.to_csv(TAB / "future_basin_change.csv")
+    fig, axes = plt.subplots(1, 4, figsize=(12, 3))
+    for ax, (v, t) in zip(axes, (("dT", "Temperature change (°C)"), ("dP", "Precipitation change (%)"),
+                                 ("dPET", "Potential ET change (%)"), ("dR", "Runoff change (%)"))):
+        for j, (sc, (lab, col)) in enumerate(SCEN.items()):
+            for i, p in enumerate(FPER):
+                d = ch[(ch.scenario == sc) & (ch.period == p)][v]
+                if len(d):
+                    med = _interval(ax, i + (j - 0.5) * 0.28, d, col, lab if i == 0 else None)
+                    ax.annotate(f"{med:+.1f}" if v == "dT" else f"{med:+.0f}", (i + (j - 0.5) * 0.28, med), xytext=(7, -3), textcoords="offset points", fontsize=7.5)
+        ax.axhline(0, color=AXIS, lw=1)
+        ax.set_xticks(range(3))
+        ax.set_xticklabels(FPER)
+        ax.set_title(t)
+        ax.grid(axis="x", visible=False)
+    axes[0].legend(fontsize=7.5, loc="upper left")
+    fig.suptitle("Whole basin, change from 1981-2010: median of climate models (dot) and 10-90 % range (line)", x=0.01, ha="left", fontsize=10, fontweight="bold", y=1.06)
+    _save(fig, "future_basin")
+    # profiles
+    fp = pd.read_parquet(RES / "future_profiles.parquet")
+    piv = fp.pivot_table(index=["model", "scenario", "name", "stat"], columns="period", values="value").reset_index()
+    rows = []
+    for p in FPER:
+        if p in piv:
+            d = piv.assign(period=p, change_pct=100 * (piv[p] / piv["1981-2010"].clip(lower=1e-6) - 1))
+            rows.append(d[["model", "scenario", "name", "stat", "period", "change_pct"]])
+    pc = pd.concat(rows)
+    q = pc.groupby(["scenario", "period", "name", "stat"]).change_pct.quantile([0.1, 0.5, 0.9]).unstack().round(1)
+    q.columns = ["p10", "p50", "p90"]
+    q.to_csv(TAB / "future_profiles_change.csv")
+    names = [n for n in KEY + ["Morava below the Dyje (domain outlet)"] if n in set(pc.name)]
+    fig, axes = plt.subplots(1, 3, figsize=(12, 0.38 * len(names) + 1.6), sharey=True)
+    for ax, (st, t) in zip(axes, (("q_mean", "Mean flow"), ("q_summer", "Summer flow (Jun-Sep)"), ("q355", "Low flow Q355"))):
+        for j, (sc, (lab, col)) in enumerate(SCEN.items()):
+            for i, n in enumerate(names):
+                d = pc[(pc.scenario == sc) & (pc.period == "2041-2070") & (pc.name == n) & (pc.stat == st)].change_pct
+                if len(d):
+                    lo, med, hi = np.percentile(d, [10, 50, 90])
+                    y = i + (j - 0.5) * 0.3
+                    ax.plot([lo, hi], [y, y], color=col, lw=2, solid_capstyle="round")
+                    ax.plot([med], [y], "o", ms=7, color=col, mec="white", mew=1.8, label=lab if i == 0 else None)
+        ax.axvline(0, color=AXIS, lw=1)
+        ax.set_title(f"{t}, 2041-2070 vs 1981-2010")
+        ax.set_xlabel("change, %")
+        ax.grid(axis="y", visible=False)
+    axes[0].set_yticks(range(len(names)))
+    axes[0].set_yticklabels([n.replace("Morava below the Dyje (domain outlet)", "Morava + Dyje (outlet)") for n in names])
+    axes[0].invert_yaxis()
+    axes[0].legend(fontsize=7.5, loc="lower left")
+    _save(fig, "future_profiles")
+    # maps
+    uc = pd.read_parquet(RES / "future_units_change_pct.parquet").set_index("uid")
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+    for ax, (c, t) in zip(axes, (("ssp245:2041-2070:q355:p50", "SSP2-4.5, 2041-2070"), ("ssp585:2071-2100:q355:p50", "SSP5-8.5, 2071-2100"))):
+        if c in uc:
+            _map(ax, uc[c].values, _div_cmap(), -60, 60, "change of Q355, % (ensemble median)")
+            ax.set_title(f"Low flow Q355: {t} compared with 1981-2010")
+    _save(fig, "future_q355_map")
+    # time series of basin runoff
+    fig, ax = plt.subplots(figsize=(8, 3.2))
+    for sc, (lab, col) in SCEN.items():
+        d = by[by.scenario == sc].pivot(index="year", columns="model", values="runoff_mm")
+        ref = d.loc[1981:2010].mean()
+        r = (100 * (d / ref - 1)).rolling(30, center=True, min_periods=20).mean()
+        ax.fill_between(r.index, r.quantile(0.1, axis=1), r.quantile(0.9, axis=1), color=col, alpha=0.12, lw=0)
+        ax.plot(r.index, r.median(axis=1), color=col, label=f"{lab}, n={d.shape[1]}")
+    ax.axhline(0, color=AXIS, lw=1)
+    ax.set_ylabel("basin runoff, 30-year mean,\n% change from 1981-2010")
+    ax.set_title("Basin runoff through the century: ensemble median and 10-90 % range")
+    ax.legend(loc="lower left")
+    _save(fig, "future_runoff_series")
+
+
+# ---------------------------------------------------------------- measures
+MLAB = {"nm_storage": "Nové Mlýny +35 cm", "new_reservoirs": "6 new reservoirs (LAPV)", "lapv_all": "all 28 LAPV sites",
+        "rules_conserve": "conserving operating rules", "drain_block": "controlled drainage (50 %)",
+        "soil_health": "soil care (+15 % water capacity)", "landcover": "10 % cropland to grass/forest",
+        "ponds_wetlands": "ponds and wetlands (1 %)", "danube_2": "Danube transfer 2 m³/s", "danube_4": "Danube transfer 4 m³/s",
+        "skim_mar": "high-flow skimming + recharge", "demand_minus20": "demand -20 %",
+        "irrigation_growth": "irrigation +40 mil. m³", "dukovany_new": "Dukovany +60 %",
+        "storage_all": "all storage measures", "landscape_all": "all landscape measures",
+        "transfers_all": "all transfers", "all_improvements": "everything combined"}
+MORDER = ["nm_storage", "rules_conserve", "new_reservoirs", "lapv_all", "storage_all", "drain_block", "soil_health", "landcover",
+          "ponds_wetlands", "landscape_all", "danube_2", "danube_4", "skim_mar", "transfers_all", "demand_minus20",
+          "all_improvements", "irrigation_growth", "dukovany_new"]
+
+
+def fig_measures():
+    plt = _plt()
+    mp = pd.read_parquet(RES / "measures_profiles.parquet")
+    mp["pct"] = 100 * mp.delta / mp.base.clip(lower=1e-6)
+    names = [n for n in ("Strážnice", "Ladná", "Morava below the Dyje (domain outlet)") if n in set(mp.name)]
+    obs = mp[(mp.climate == "obs") & (mp.period == "1991-2020")]
+    t = obs[obs.name.isin(KEY + names)].pivot_table(index=["measure", "name"], columns="stat", values=["delta", "pct"]).round(3)
+    t.to_csv(TAB / "measures_observed_climate.csv")
+    for st, title, fn in (("q355", "Low flow Q355", "measures_q355"), ("q_summer", "Summer flow (Jun-Sep)", "measures_summer"),
+                          ("q_mean", "Mean flow", "measures_mean")):
+        fig, axes = plt.subplots(1, len(names), figsize=(4.1 * len(names), 0.3 * len(MORDER) + 1.3), sharey=True)
+        for ax, n in zip(np.atleast_1d(axes), names):
+            d = obs[(obs.name == n) & (obs.stat == st)].set_index("measure").reindex(MORDER)
+            y = np.arange(len(MORDER))
+            ax.barh(y, d.delta.fillna(0), height=0.55, color=np.where(d.delta.fillna(0) >= 0, C1, "#dc3c3d"))
+            span = max(d.delta.abs().max(), 1e-3)
+            for yy, v, pc in zip(y, d.delta, d.pct):
+                if np.isfinite(v):
+                    ax.annotate(f"{v:+.2f} ({pc:+.0f} %)", (max(v, 0), yy), xytext=(4, -3), textcoords="offset points", fontsize=7, color=INK)
+            ax.set_xlim(min(d.delta.min(), 0) - 0.05 * span, span * 1.55)
+            ax.axvline(0, color=AXIS, lw=1)
+            base = d.base.dropna().iloc[0] if d.base.notna().any() else np.nan
+            ax.set_title(f"{n.replace('Morava below the Dyje (domain outlet)', 'Morava + Dyje (outlet)')}\nbaseline {base:.1f} m³/s", fontsize=9)
+            ax.set_xlabel("change, m³/s")
+            ax.grid(axis="y", visible=False)
+        a0 = np.atleast_1d(axes)[0]
+        a0.set_yticks(range(len(MORDER)))
+        a0.set_yticklabels([MLAB[m] for m in MORDER])
+        a0.invert_yaxis()
+        fig.suptitle(f"{title}: effect of each measure under the observed climate 1991-2020", x=0.01, ha="left", fontsize=10, fontweight="bold", y=1.02)
+        _save(fig, fn)
+    # future climate: does the effect hold?
+    fut = mp[(mp.climate != "obs") & (mp.period == "2041-2070") & (mp.stat == "q355") & mp.name.isin(names)]
+    if len(fut):
+        q = fut.groupby(["measure", "name"]).delta.agg(["median", "min", "max", "count"]).round(3)
+        q.to_csv(TAB / "measures_future_q355.csv")
+        fig, axes = plt.subplots(1, len(names), figsize=(4.1 * len(names), 0.3 * len(MORDER) + 1.3), sharey=True)
+        for ax, n in zip(np.atleast_1d(axes), names):
+            for i, m in enumerate(MORDER):
+                d = fut[(fut.name == n) & (fut.measure == m)].delta
+                o = obs[(obs.name == n) & (obs.measure == m) & (obs.stat == "q355")].delta
+                if len(o):
+                    ax.plot([o.iloc[0]], [i - 0.15], "o", ms=7, color=GREY, mec="white", mew=1.8, label="observed climate 1991-2020" if i == 0 else None)
+                if len(d):
+                    ax.plot([d.min(), d.max()], [i + 0.15, i + 0.15], color=C2, lw=2, solid_capstyle="round")
+                    ax.plot([d.median()], [i + 0.15], "o", ms=7, color=C2, mec="white", mew=1.8, label="2041-2070, range over climate models" if i == 0 else None)
+            ax.axvline(0, color=AXIS, lw=1)
+            ax.set_title(n.replace("Morava below the Dyje (domain outlet)", "Morava + Dyje (outlet)"), fontsize=9)
+            ax.set_xlabel("change of Q355, m³/s")
+            ax.grid(axis="y", visible=False)
+        a0 = np.atleast_1d(axes)[0]
+        a0.set_yticks(range(len(MORDER)))
+        a0.set_yticklabels([MLAB[m] for m in MORDER])
+        a0.invert_yaxis()
+        a0.legend(fontsize=7, loc="lower right")
+        _save(fig, "measures_future")
+    # where landscape measures act: map of local change in Q355
+    f = RES / "measures_units_obs_delta.parquet"
+    if f.exists():
+        du = pd.read_parquet(f).set_index("uid")
+        u0 = pd.read_parquet(RES / "runs/obs__baseline/units.parquet").set_index("uid")
+        fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+        for ax, (m, t) in zip(axes, (("landscape_all", "All landscape measures"), ("drain_block", "Controlled drainage alone"))):
+            ch = 100 * du[f"{m}:q355"] / u0["1991-2020:q355"].clip(lower=1e-4)
+            _map(ax, ch.values, _div_cmap(), -30, 30, "change of Q355, %")
+            ax.set_title(f"{t}: change of low flow Q355, 1991-2020")
+        _save(fig, "measures_landscape_map")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:] or [n for n in dir() if n.startswith("fig_")]
     for n in a:

@@ -512,12 +512,15 @@ def run_pangeo(args) -> None:
                              dest=str(CACHE / "pangeo" / mo / sc / f"{v}.npz")))
     order = {s: i for i, s in enumerate(SCEN_ALL)}
     vord = {v: i for i, v in enumerate(VARS_ALL)}
-    jobs.sort(key=lambda j: (vord[j["var"]] > 3, order[j["scen"]] > 2, j["model"], order[j["scen"]], vord[j["var"]]))
+    # usable sets first: pr+tas of historical+ssp245+ssp585 model by model, then tasmin/tasmax,
+    # then hurs/rsds/sfcWind, then ssp126/ssp370
+    tier = lambda j: (order[j["scen"]] > 2, 0 if j["var"] in ("pr", "tas") else 1 if j["var"] in ("tasmin", "tasmax") else 2)  # noqa: E731
+    jobs.sort(key=lambda j: (tier(j), j["model"], order[j["scen"]], vord[j["var"]]))
     todo = [j for j in jobs if not Path(j["dest"]).exists()]
     log(f"pangeo: {len(jobs)} jobs, {len(todo)} to fetch")
     t0 = time.time()
     deadline = t0 + args.max_hours * 3600 if args.max_hours else None
-    with cf.ProcessPoolExecutor(min(args.workers, 3)) as ex:
+    with cf.ProcessPoolExecutor(min(args.workers, 3)) as ex:  # pass --workers 2 on a busy machine
         futs = {}
         it = iter(todo)
         def submit():
@@ -533,9 +536,15 @@ def run_pangeo(args) -> None:
             for f in fin:
                 futs.pop(f)
                 r = f.result()
-                log(f"pangeo {r['model']} {r['scen']} {r['var']} {r['member']}: {r['status']} "
+                log(f"pangeo {r['model']} {r['scen']} {r['var']} {r.get('member', '')}: {r['status']} "
                     f"({r.get('secs', 0):.0f}s)")
                 submit()
+                # incremental assembly: refresh this model/scenario file now (atomic rename)
+                if r["status"] == "ok":
+                    try:
+                        assemble("pangeo", only={(r["model"], r["scen"])})
+                    except Exception as e:  # noqa: BLE001
+                        log(f"assemble {r['model']} {r['scen']} failed: {type(e).__name__}: {e}")
 
 
 # --------------------------------------------------------------------------- assemble
@@ -621,13 +630,15 @@ def _fill_single_days(da):
     return da.copy(data=a)
 
 
-def assemble(source="nex", force=False) -> list[dict]:
+def assemble(source="nex", force=False, only=None) -> list[dict]:
     import pandas as pd
     import xarray as xr
     outdir = OUT / ("nex-gddp-cmip6" if source == "nex" else "pangeo-cmip6")
     outdir.mkdir(parents=True, exist_ok=True)
     rows = []
     for model, scen in _cache_dirs(source):
+        if only is not None and (model, scen) not in only:
+            continue
         pieces, files = _load_pieces(source, model, scen)
         if not pieces:
             continue

@@ -320,6 +320,24 @@ def collect():
     print("collected:", len(fut) and len(bal), "future runs;", len(rows), "measure tables")
 
 
+def reaches_hist():
+    """Flow statistics of every mapped stream reach for three periods of the observed climate."""
+    from . import reachflow
+    theta = load_theta()
+    b = Basin("1960-01-01", "2025-12-31")
+    warm = b.run(theta, tslice=slice(0, 3653))["state"]
+    h = _routing(present_system(b, history=True))
+    res = b.run(theta, human=h, outputs=("runoff", "quick", "base"), class_yield=True, state=warm)
+    re = pd.read_parquet(ROOT / "data/model/reaches.parquet")
+    ra = pd.read_parquet(ROOT / "data/model/reach_attrs.parquet")
+    periods = {"1961-1990": ("1961-01-01", "1990-12-31"), "1991-2020": ("1991-01-01", "2020-12-31"),
+               "2011-2025": ("2011-01-01", "2025-12-31"), "2015-2019": ("2015-01-01", "2019-12-31")}
+    st = reachflow.reach_statistics(b, res, re, ra, periods, ref_period=("1961-01-01", "1990-12-31"))
+    st.index.name = "rid"
+    st.to_parquet(RES / "reach_stats_hist.parquet")
+    print("reach statistics written", st.shape)
+
+
 def _main():
     a = sys.argv[1:]
     cmd = a[0] if a else "hist"
@@ -336,6 +354,8 @@ def _main():
         print(select_models(int(a[1]) if len(a) > 1 else 6))
     elif cmd == "collect":
         collect()
+    elif cmd == "reaches":
+        reaches_hist()
 
 
 if __name__ == "__main__":
