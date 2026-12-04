@@ -72,10 +72,10 @@ def log(*a):
 def box_window(transform, box=BOX):
     """Row/col slice of all pixels of a north-up regular grid that overlap the box."""
     x0, dx, y0, dy = transform.c, transform.a, transform.f, transform.e
-    c0 = int(math.floor((box[0] - x0) / dx + 1e-6))
-    c1 = int(math.ceil((box[2] - x0) / dx - 1e-6))
-    r0 = int(math.floor((y0 - box[3]) / -dy + 1e-6))
-    r1 = int(math.ceil((y0 - box[1]) / -dy - 1e-6))
+    c0 = int(math.floor((box[0] - x0) / dx + 1e-3))
+    c1 = int(math.ceil((box[2] - x0) / dx - 1e-3))
+    r0 = int(math.floor((y0 - box[3]) / -dy + 1e-3))
+    r1 = int(math.ceil((y0 - box[1]) / -dy - 1e-3))
     lon = x0 + (np.arange(c0, c1) + 0.5) * dx
     lat = y0 + (np.arange(r0, r1) + 0.5) * dy
     return slice(r0, r1), slice(c0, c1), lat, lon
@@ -440,6 +440,10 @@ def noaacdr(years=None):
         L.append(z["lai"]); Q.append(z["qa"]); D += list(z["days"]); S += list(z["sats"])
         lat, lon = z["lat"], z["lon"]
     L = np.concatenate(L); Q = np.concatenate(Q)
+    # trim float32 edge effects: keep cells that overlap the box by more than 1e-4 degree
+    kr = (lat - 0.025 < BOX[3] - 1e-4) & (lat + 0.025 > BOX[1] + 1e-4)
+    kc = (lon + 0.025 > BOX[0] + 1e-4) & (lon - 0.025 < BOX[2] - 1e-4)
+    L, Q, lat, lon = L[:, kr][:, :, kc], Q[:, kr][:, :, kc], lat[kr], lon[kc]
     t0 = np.array([np.datetime64(f"{x[:4]}-{x[4:6]}-{x[6:]}") for x in D]).astype("datetime64[s]")
     good = (Q & 3) == 0
     lai = np.where((L < 0) | (L > 7000), np.nan, L * 0.001).astype("float32")
@@ -573,6 +577,7 @@ def globmap():
         # pass 1: intact members (GDAL read, cross-checked against the raw layout) and the zero masks
         always0 = np.ones((H, W), bool)
         never0 = np.ones((H, W), bool)
+        neg_codes = set()  # negative flag values present in intact members (-100, -20 in V3)
         got = {}
         for f in files:
             if f.name in failed:
@@ -584,6 +589,7 @@ def globmap():
             assert (raw_rows(f)[rs, cs] == img[rs, cs]).all()
             always0 &= img == 0
             never0 &= img != 0
+            neg_codes |= set(np.unique(img[img < 0]).tolist())
             got[f.name] = (img[rs, cs].copy(), False)
         # pass 2: members unar could only partly decode; accept the leading part only if it reproduces the
         # permanent zero (sea) and non-zero (vegetated land) pixels of the intact members of this archive
@@ -597,7 +603,7 @@ def globmap():
                 continue
             a0 = (r[always0[:n]] == 0).mean()
             a1 = (r[never0[:n]] != 0).mean()
-            if a0 < 0.999 or a1 < 0.995 or r.max() > 1000 or r.min() < 0:
+            if a0 < 0.999 or a1 < 0.995 or r.max() > 1000 or not set(np.unique(r[r < 0]).tolist()) <= neg_codes:
                 log(f"globmap: recovered member fails mask check ({a0:.5f}, {a1:.5f}), skipped:", f.name)
                 continue
             got[f.name] = (r[rs, cs].copy(), True)

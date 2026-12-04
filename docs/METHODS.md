@@ -180,16 +180,21 @@ in 1992, 2003, 2018, 2022). Two fits:
    What remains independent for it: gauges not used in calibration, published statistics,
    groundwater, snow.
 
-Results (median KGE of daily flow, calibrated / other gauges): 1981-2010 0.68 / 0.63,
-1962-1980 0.65 / 0.60, 2011-2025 0.60 / 0.48. Published 1991-2020 statistics at 134 gauges:
-mean flow median ratio 1.05, 89 % of gauges within 30 %; Q355 median ratio 0.96, 44 % within
-30 %, 71 % within a factor of two (catchments above 300 km²: 0.93, 66 % within 30 %).
+Results (median KGE of daily flow, calibrated / other gauges): 1981-2010 0.68 / 0.64,
+1962-1980 0.65 / 0.63, 2011-2025 0.61 / 0.53. Published 1991-2020 statistics at 134 gauges:
+mean flow median ratio 1.05, 90 % of gauges within 30 %; Q355 median ratio 0.95, 45 % within
+30 %, 74 % within a factor of two (catchments above 300 km²: 0.93, 61 % within 30 %).
 Naturalised monthly flows: median KGE 0.78 (165 stations). Groundwater: median rank
 correlation of simulated storage with observed level 0.57 (544 boreholes) and with spring
-yield 0.57 (51). Snow water equivalent: r = 0.89 (113 stations). Annual minimum 7-day flow,
-year to year: median correlation 0.66, spread ratio 0.90 (before the valley-floor uptake
+yield 0.58 (51). Snow water equivalent: r = 0.89 (113 stations). Annual minimum 7-day flow,
+year to year: median correlation 0.67, spread ratio 0.90 (before the valley-floor uptake
 and the low-flow term: 0.57 and 0.53). Daily KGE is 0.01-0.03 lower than before that
 change; this was accepted for the gain in dry years.
+
+The vegetation history (section 3) and the reservoir rules (section 4) were added after the
+fit, and the parameters were not fitted again: neither is tuned to flow at the calibration
+gauges, the change in simulated runoff is below 2 %, and the calibration gauges are by
+selection hardly affected by reservoirs. The scores above are from the model with both.
 
 Validation (`voda/model/validate.py`):
 
@@ -263,6 +268,8 @@ be combined. Sizes marked "assumed" are illustrative because no design value was
 | | soil care | +15 % plant-available water on cropland (assumed) |
 | | land cover | 10 % of cropland to grass and forest |
 | | ponds and wetlands | 1 % of farmland to open water / wetland (assumed) |
+| | less rapeseed | half of the rapeseed area sown with clover and alfalfa, from 2001 on (assumed) |
+| | crop mix of 1989 | sown areas of 1989 with today's yields, from 2001 on: more perennial fodder, potatoes and spring crops, less rapeseed and winter wheat |
 | transfers | Danube -> Dyje | 2 or 4 m³/s into Vranov; minimum releases of Vranov and Nové Mlýny raised by the same amount (assumed) |
 | | high-flow skimming + managed recharge | winter high flows of the Morava and Dyje into alluvial aquifers, returned over about 4 months (assumed sizing) |
 | demand | -20 % | all abstractions and returns |
@@ -285,21 +292,25 @@ available in this environment, so the groundwater model has not been run.
 
 ## 10. Main limitations
 
-1. **The model reproduces about two thirds of the observed drying.** At 96 gauges with long
-   records, mean flow fell by 28 % between 1961-1990 and 2011-2025; the model gives 19 %.
-   Low flow (Q355) fell by 31 %; the model gives 20 % (14 % in the split-sample fit, 4 %
-   before valley-floor uptake was added). Against observations, simulated mean flow is 1-11 %
-   low before 1990 and 7-9 % high since 2015; minimum flows are 12-32 % low before 1990 and
-   right since 2015. Checked: interpolated precipitation follows the stations (change at 48
-   long-record stations -1.6 %, model -2.2 %), though single stations range from -17 % to
-   +14 %, so the basin change is uncertain by about 1.5 points; the longer vegetation season
-   (about 1 point); a non-linear groundwater store (no effect). Probably missing: denser
-   crops and forests with higher water use, wind and humidity effects on evaporation that
-   station data only partly capture (measured pan evaporation rose 11.6 %, model PET 8.1 %),
-   and changes in how low flows are measured. Consequence: projected declines are probably
-   understated by about a third.
-2. Reservoir operation is a generic rule. Flows below large dams (Vranov, Dalešice, Nové
-   Mlýny, Vír) are less reliable than elsewhere, day-to-day in particular.
+1. **The model reproduces about 70 % of the observed drying.** At 96 gauges with
+   long records, mean flow fell by 28 % between 1961-1990 and 2011-2025; the model gives
+   20 %. Low flow (Q355) fell by 31 %; the model gives 23 % (16 % in the split-sample fit,
+   4 % before valley-floor uptake was added). Against observations, simulated mean flow is
+   1-11 % low before 1990 and 5-7 % high in 2015-2024; minimum flows are 15-31 % low before
+   1990 and right since 2015. Checked: interpolated precipitation follows the stations
+   (change at 48 long-record stations -1.6 %, model -2.2 %), though single stations range
+   from -17 % to +14 %, so the basin change is uncertain by about 1.5 points; the longer
+   vegetation season (about 1 point); crop mix, yields, satellite leaf area and land cover
+   (1 point of mean flow, 3 of low flow); a non-linear groundwater store (no effect). Still
+   open: wind and humidity effects on evaporation that station data only partly capture
+   (measured pan evaporation rose 11.6 %, model PET 8.1 %), the precipitation records, and
+   changes in how low flows are measured. Consequence: projected declines are probably
+   understated by a quarter to a third.
+2. Reservoir rules are documented for Vranov only (and one line for Brno). Twenty more are
+   fitted to measured outflow and storage, which describes how the dams were run in
+   the years of record and may not hold in a drier climate or after a change of manual; seventeen
+   keep a generic rule. Low flow of the Jihlava below Dalešice is 30 % too low. The
+   simulated inflow to the big dams is peakier than the measured one.
 3. Water use before 2002 and outside Czechia is assumed or missing.
 4. The drainage map shows built systems; many are 40-60 years old and partly out of order,
    so the effect of closing drains is an upper estimate.
@@ -310,9 +321,13 @@ available in this environment, so the groundwater model has not been run.
    unchanged humidity, wind and cloudiness. The climate models do not reproduce the dry
    2011-2025 period (precipitation -4.6 % against 1981-2010; ensemble median +4 %, 3 % of
    runs as dry), so the ensemble median is on the optimistic side.
-8. Land cover is fixed at 2021; forest dieback and crop changes are not in the history.
+8. Vegetation history rests on literature crop coefficients, one national crop trend for
+   all regions (regional sowing statistics could not be reached), and a satellite record
+   that ends in 2020; later years, including the bark-beetle clearings of 2018-2022 in full,
+   use the mean of the last ten years. Future runs keep that vegetation. The model has
+   7-9 % too little water west of Brno and 12 % too much in the east (mean flow 1981-2010).
 9. Low flows of the Svitava (deep Cretaceous aquifer) and the Bečva are 30-55 % too low.
    Before 1990 the upper Dyje is 20-25 % too dry; Austrian precipitation records of that
    time look low against neighbouring Czech stations (ratio 0.89-0.93 against 0.98).
 10. Near-zero flows on rivers over 150 km² are too frequent before 1990 (1.0 % of days
-    against 0.3 % observed) and right in 2015-2019 (2.3 % against 2.4 %).
+    against 0.3 % observed) and right in 2015-2019 (2.5 % against 2.4 %).
