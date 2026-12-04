@@ -91,6 +91,8 @@ def rule_arrays(x, qref, fixed=None):
             zb = np.asarray(fixed["zb"], float)
             k = len(zq)
             zw = np.concatenate([zw, np.full(max(k - 3, 0), zw[-1])])[:k]
+        if "zq_min" in fixed:                        # no release below the lowest one in the record (see fit_one)
+            zq = np.maximum(zq, float(fixed["zq_min"]))
     return target, zb, zq, zw, tau
 
 
@@ -342,7 +344,13 @@ def fit_one(name, c, common, seed=1, verbose=True):
     case = Case(name, c["par"], c["draw"], c["qin"] * f_in, common["month"], common["evap"], us, c["obs"], c["v0"], c["t0"],
                 c.get("fill_obs"))
     qref = float(np.median(c["obs"][ok]))
-    fixed = documented(name)
+    fixed = dict(documented(name))
+    # A fitted release is only tested where the record went. Where the reservoir was full all winter,
+    # the winter release of the lower zones is free in the fit and can end far below anything the
+    # operator ever released (Nové Mlýny: 3 m³/s against a published minimum of 8), which matters once
+    # a drier climate takes the reservoir there. So no zone releases less than the 1st percentile of
+    # the observed release; below that only an empty reservoir cuts the flow.
+    fixed["zq_min"] = float(np.percentile(c["obs"][ok], 1))
     cal = np.asarray(time < np.datetime64(SPLIT))
     val = ~cal
     have_val = (case.ok & val).sum() > 3 * 365 and (case.ok & cal).sum() > 5 * 365
@@ -350,7 +358,8 @@ def fit_one(name, c, common, seed=1, verbose=True):
     def obj(x, mask):
         return -case.score(case.sim(x, qref, fixed), mask)[0]
 
-    out = dict(inflow_factor=f_in, qref=qref, n_days=int(ok.sum()), gauges=c["gauges"], inflow_source=c["inflow_source"])
+    out = dict(inflow_factor=f_in, qref=qref, n_days=int(ok.sum()), gauges=c["gauges"], inflow_source=c["inflow_source"],
+               release_floor=fixed["zq_min"])
     if have_val:
         r = differential_evolution(obj, BOUNDS, args=(cal,), seed=seed, popsize=12, maxiter=60, tol=1e-4, polish=False)
         out["split_cal"] = case.score(case.sim(r.x, qref, fixed), cal)[1]

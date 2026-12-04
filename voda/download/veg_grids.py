@@ -228,6 +228,7 @@ GIMMS["lai4g_avhrr"] = dict(
     zips=[f"GIMMS_LAI4g_AVHRR_solely_{a}_{b}.zip" for a, b in [(1982, 1990), (1991, 2000), (2001, 2010),
                                                                (2011, 2015)]],
     out="lai_gimms4g_avhrronly.nc",
+    rx=r"GIMMS_LAI4g\(AVHRR\)_V1\.2_(\d{4})(\d{2})(\d{2})\.tif$",
     qc_desc="QC inherited from GIMMS NDVI3g: 0 good quality, 1 spline interpolation, 2 possible snow/cloud cover.",
     gattrs=dict(GIMMS["lai4g"]["gattrs"],
                 title="GIMMS LAI4g V1.2, AVHRR-only version (no MODIS consolidation), Morava/Dyje box",

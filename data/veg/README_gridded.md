@@ -68,7 +68,7 @@ SUMMARY_PLACEHOLDER
 * Citation: Claverie, M., Matthews, J.L., Vermote, E.F., Justice, C.O. (2016) A 30+ year AVHRR LAI and FAPAR
   climate data record: algorithm description and validation. Remote Sens. 8, 263; Vermote, E. & NOAA CDR Program
   (2019) NOAA CDR of AVHRR LAI and FAPAR, v5, doi:10.7289/V5TT4P69. NOAA CDR open data, no use restrictions.
-* Grid 0.05 degree (54 x 86 cells), daily. FAPAR is in the source but was **not** extracted (halves the
+* Grid 0.05 degree (54 x 86 cells), daily (VIIRS files are LTDR v002 / product v2r0). FAPAR is in the source but was **not** extracted (halves the
   decompression work; can be added in `_cdr_read`).
 * Variables daily: `LAI` (all retrievals, only fill/out-of-range removed), `QA` (bit field: bits 0-1 quality
   0 OK / 1 cloudy / 2 invalid input / 3 out of range; bits 2-5 biome; bit 6 BRDF; bits 7-8 domain).
@@ -88,8 +88,17 @@ SUMMARY_PLACEHOLDER
 * Citation: Liu, Y., Liu, R., Chen, J.M. (2012) Retrospective retrieval of long-term consistent global leaf area
   index (1981-2011) from combined AVHRR and MODIS data. JGR 117, G04003.
 * Time: 1981-07 to 2023-12; half-monthly 1981-2000 (AVHRR), 8-day 2001- (MODIS). 0.0727 degree (8 km).
-* Processing: box cut from each global GeoTIFF; values outside 0-1000 -> NaN; x0.01. No QC layer in the TIFF
-  distribution; MODIS-era cloud-contaminated values were already replaced by the producers (spline capping).
+* Processing: box cut from each global GeoTIFF; values outside 0-1000 -> NaN (the files also carry the flag
+  values -100 and -20, which are dropped); x0.01. No QC layer in the TIFF distribution; MODIS-era
+  cloud-contaminated values were already replaced by the producers (spline capping).
+* Unpacking: unar 1.10 (the only RAR tool on the machine) stops a few hundred kB before the end of ~25 % of the
+  members of these RAR5 archives. The GeoTIFFs are uncompressed, row-major int16 from byte 8 with the
+  directory at the end, so the box rows (about 26 % into the file) are inside the decoded part. They were used
+  only if (1) the raw layout reproduces the GDAL read on every intact member, (2) the decoded part reproduces
+  the permanent zero/non-zero pixel masks of the intact members of the same archive (>= 99.9 % / 99.5 %),
+  (3) the box correlates (r >= 0.8) with the nearest intact time steps. 412 of 416 such members passed and
+  are marked in the variable `recovered` (= 1); 4 failed the mask test and are missing
+  (half-months starting 1981-07-01, 1984-02-16, 1989-04-01, 1999-10-01).
 * Issues: the AVHRR part is derived from GIMMS NDVI through pixel-wise relations fitted to MODIS LAI in
   2000-2006, so it shares the AVHRR input with LAI4g (not fully independent) and inherits NOAA drift; the
   AVHRR->MODIS switch is at 2000/2001 and the time step changes there.
@@ -101,10 +110,16 @@ SUMMARY_PLACEHOLDER
   (2000: 10.5281/zenodo.7892130 ... 2019: 10.5281/zenodo.7880371). Producer: Z. Xiao group, Beijing Normal
   University, https://muses.bnu.edu.cn/. CC BY 4.0.
 * Citation: Xiao, Z. et al. (2014) IEEE TGRS 52, 209-223; Xiao, Z. et al. (2016) IEEE TGRS 54, 5301-5318.
-* Time 2000-03 to 2019-12, monthly; native MODIS sinusoidal 926.6 m grid, the x/y rectangle enclosing the
-  box; 2-D `lat`/`lon` of pixel centres and a `sinusoidal` grid_mapping variable are included.
+* Time 2000-07 to 2019-12, monthly (the 2000 record holds July-December only), 234 steps; native MODIS
+  sinusoidal 926.6 m grid, the x/y rectangle enclosing the box (325 x 409 px); 2-D `lat`/`lon` of pixel
+  centres and a `sinusoidal` grid_mapping variable are included (use them to mask to the lon/lat box).
 * Processing: HDF4 SDS `LAI_1KM` decoded with a minimal built-in HDF4 reader (single deflate-compressed int16
-  SDS; the reader refuses any other layout); 2000 (water) and values outside 0-1000 -> NaN; x0.01; `water` flag.
+  SDS, zlib stream checked by its Adler-32; the reader refuses any other layout); 2000 (water) and values
+  outside 0-1000 -> NaN; x0.01; `water` flag.
+* Gaps from unpacking: the only RAR tool available (unar 1.10) fails on some RAR5 members; 12 of 960
+  tile-months could not be decoded and are left as fill for that tile and month (all in the western H18
+  tiles, i.e. roughly west of 15.2 E): H18V04 2001-03, 2002-04, 2007-04, 2012-02, 2014-01, 2015-07;
+  H18V03 2006-01, 2009-12, 2018-02, 2019-02, 2019-07 (listed in the global attribute `unpacking_note`).
 * Issues: GRNN retrieval from MODIS Terra(+Aqua) surface reflectance, temporally smoothed and gap-free by
   construction (so interannual anomalies are damped); MODIS Terra C5/C6 sensor degradation (blue/NIR drift,
   documented "browning" in C5 corrected in C6) may affect trends; ends 2019, i.e. misses most of the
