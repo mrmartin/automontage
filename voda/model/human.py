@@ -217,10 +217,24 @@ def generic_rule(qnorm, qmin, target=None, hedge=None) -> dict:
 RULE_KEYS = ("res_target", "res_zb", "res_zq", "res_zw", "res_tsw")
 
 
-def add_release(h, i, dq, zones=(0,)):
-    """Raise the prescribed release of reservoir i by dq (m3/s) in the given zones, all rule periods."""
-    for z in zones:
-        h["res_zq"][i, :, z, :] += dq
+def add_release(h, i, dq, lowest=True):
+    """Raise the prescribed release of reservoir i by dq (m3/s) in all rule periods: in every storage
+    zone, or (lowest=False) in all but the lowest zone the rule uses, so that the saving rule of an
+    almost empty reservoir stays as it is."""
+    k = 1 + int((h["res_zb"][i, 0, :, 0] >= 0).sum())          # zones the rule uses
+    h["res_zq"][i, :, :(route.NZONE if lowest else max(k - 1, 1)), :] += dq
+
+
+def follow_withdrawals(h, draw_before):
+    """After a measure changed the direct withdrawals: in a cascade the upper reservoir passes on
+    what is taken from the lower one (see apply_rules), so its releases follow the change."""
+    names = list(h["res_table"].name)
+    for low, up in SYSTEM_LOWER.items():
+        if low in names and up in h.get("rule_names", ()):
+            il, iu = names.index(low), names.index(up)
+            d = h["res_draw"][il] - draw_before[il]
+            if np.any(d != 0):
+                h["res_zq"][iu] += d[None, None, :] * h["res_zw"][iu][:, :, None]
 
 
 COMPENSATION = {"Znojmo": "Vranov"}     # small reservoir below a large one, no own guaranteed flow published
@@ -262,6 +276,7 @@ SYSTEM_UPPER = {v: k for k, v in SYSTEM_LOWER.items()}
 def apply_rules(h, res, rules: dict, verbose=False):
     """Replace the generic rule by the documented / fitted one (voda/prep/res_rules.py) where there is one."""
     names = list(res.name)
+    h["rule_names"] = [n for n in rules if n in names]
     for name, o in rules.items():
         if name not in names:
             continue

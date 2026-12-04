@@ -179,6 +179,7 @@ def make(basin, theta, measures=(), human=None, qmean=None, start_index=0, qdesi
     s = Setup(h, attrs, np.ones_like(frac, dtype=np.float32), np.asarray(theta, float))
     rt = h["res_table"]
     ridx = {n: i for i, n in enumerate(rt.name)}
+    draw0 = h["res_draw"].copy()
     for m in measures:
         if m not in MEASURES:
             raise KeyError(m)
@@ -188,7 +189,7 @@ def make(basin, theta, measures=(), human=None, qmean=None, start_index=0, qdesi
                 for c in (route.R_VSUP, route.R_VFLOOD, route.R_VMAX):
                     h["res_par"][i, c] += add
             # the regained volume is used to guarantee a higher release over a 150-day dry season (ASSUMED)
-            hum.add_release(h, ridx["Nové Mlýny – dolní"], 8.742e6 / (150 * 86400.0))
+            hum.add_release(h, ridx["Nové Mlýny – dolní"], 8.742e6 / (150 * 86400.0), lowest=False)
         elif m in ("new_reservoirs", "lapv_all"):
             assert qmean is not None
             taken = set(h["res_unit"].tolist())
@@ -252,5 +253,6 @@ def make(basin, theta, measures=(), human=None, qmean=None, start_index=0, qdesi
             h["res_draw"][ridx["Nové Mlýny – dolní"]] += 40e6 * pat / (hum.MONTH_DAYS * 86400.0)
         elif m == "dukovany_new":
             h["res_draw"][ridx["Mohelno"]] *= 1.6
+    hum.follow_withdrawals(h, draw0)
     frac /= frac.sum(1, keepdims=True)
     return s
