@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morava and Dyje Water Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400..600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a hydrological yearbook. A staff gauge runs down the left edge as the index;
+   one reading column, figures wider than the text; condensed numerals carry the headline values. */
+:root{
+  --paper:#eef2f3; --surface:#ffffff; --ink:#0f1d28; --ink-2:#4a5a66; --ink-3:#7b8994; --rule:#d3dade;
+  --water:#1657b0; --water-soft:#dbe8f8; --staff:#c62f2f;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --neg:#ec4647;
+  --o1:#84b9f3; --o2:#519ced; --o3:#2370cd; --o4:#0e3d7e;
+  --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d;
+  --display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --body:"Newsreader",Georgia,"Times New Roman",serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0c151c; --surface:#15202a; --ink:#e6edf2; --ink-2:#a3b1bc; --ink-3:#74828d; --rule:#27353f;
+    --water:#6aabf1; --water-soft:#17304d; --staff:#eb6263;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --neg:#eb6263;
+    --o1:#1757ac; --o2:#3b86de; --o3:#7db4f2; --o4:#d3e6fb;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0c151c; --surface:#15202a; --ink:#e6edf2; --ink-2:#a3b1bc; --ink-3:#74828d; --rule:#27353f;
+  --water:#6aabf1; --water-soft:#17304d; --staff:#eb6263;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --neg:#eb6263;
+  --o1:#1757ac; --o2:#3b86de; --o3:#7db4f2; --o4:#d3e6fb;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:var(--water)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+
+/* staff gauge index */
+.rail{position:fixed;left:0;top:0;bottom:0;width:150px;padding:28px 0 28px 22px;display:none;z-index:5}
+.rail .staff{position:absolute;left:22px;top:28px;bottom:28px;width:14px;border-left:2px solid var(--ink);
+  background:repeating-linear-gradient(to bottom,var(--ink) 0 2px,transparent 2px 10px);opacity:.85}
+.rail .staff::after{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;
+  background:repeating-linear-gradient(to bottom,var(--staff) 0 10px,transparent 10px 20px)}
+.rail .level{position:absolute;left:14px;width:30px;height:2px;background:var(--water);top:28px;transition:top .15s linear}
+.rail .level::after{content:"";position:absolute;right:-6px;top:-4px;border:5px solid transparent;border-right-color:var(--water)}
+.rail ol{list-style:none;margin:0;padding:0 0 0 34px;height:100%;display:flex;flex-direction:column;justify-content:space-between}
+.rail a{font:500 11px/1.2 var(--mono);letter-spacing:.02em;text-transform:uppercase;color:var(--ink-3);text-decoration:none;display:block;padding:2px 0}
+.rail a:hover{color:var(--ink)}
+.rail a.on{color:var(--water)}
+@media (min-width:1180px){.rail{display:block}.wrap{margin-left:150px}}
+
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px 80px}
+.text{max-width:680px}
+header.hero{padding:56px 0 28px;border-bottom:2px solid var(--ink)}
+.eyebrow{font:500 12px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin:0 0 18px}
+h1{font-family:var(--display);font-stretch:68%;font-weight:800;font-size:clamp(40px,7.2vw,84px);line-height:.96;letter-spacing:-.01em;margin:0 0 22px;text-wrap:balance;max-width:14ch}
+h1 em{font-style:normal;color:var(--water)}
+.lede{font-size:21px;line-height:1.45;max-width:640px;margin:0 0 30px;color:var(--ink)}
+h2{font-family:var(--display);font-stretch:72%;font-weight:800;font-size:clamp(28px,4vw,44px);line-height:1.02;margin:0 0 14px;text-wrap:balance;max-width:20ch}
+h3{font-family:var(--display);font-stretch:85%;font-weight:700;font-size:20px;line-height:1.2;margin:34px 0 8px;text-wrap:balance}
+section{padding:54px 0 8px;border-top:1px solid var(--rule)}
+section:first-of-type{border-top:0}
+.kicker{font:500 12px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--water);margin:0 0 10px}
+p{margin:0 0 14px}
+ul{margin:0 0 14px;padding-left:20px}
+li{margin:0 0 7px}
+strong{font-weight:600}
+code{font:400 .82em var(--mono);background:var(--water-soft);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+
+/* headline numbers */
+.gauges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--rule);margin:8px 0 26px}
+.gauges>div{padding:16px 18px 14px 0;border-right:1px solid var(--rule);margin-right:18px}
+.gauges>div:last-child{border-right:0;margin-right:0}
+.big{font-family:var(--display);font-stretch:64%;font-weight:800;font-size:clamp(44px,7vw,76px);line-height:.95;font-variant-numeric:tabular-nums}
+.big.dry{color:var(--staff)}
+.cap{font:400 13px/1.35 var(--mono);color:var(--ink-2);margin-top:6px}
+@media (max-width:560px){.gauges{grid-template-columns:1fr}.gauges>div{border-right:0;border-bottom:1px solid var(--rule);margin-right:0}}
+
+/* figures */
+figure{margin:22px 0 26px;background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:18px 18px 12px}
+figure h4{font-family:var(--display);font-stretch:85%;font-weight:700;font-size:16px;line-height:1.25;margin:0 0 2px}
+figure .sub{font:400 12.5px/1.4 var(--mono);color:var(--ink-2);margin:0 0 10px}
+figcaption{font:400 12.5px/1.45 var(--mono);color:var(--ink-2);margin-top:10px;border-top:1px solid var(--rule);padding-top:8px}
+.chart{width:100%;position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 8px;font:400 12.5px/1.3 var(--mono);color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.legend i.dot{width:10px;height:10px;border-radius:50%}
+.legend i.box{width:12px;height:12px;border-radius:2px}
+.legend i.dash{background:repeating-linear-gradient(to right,currentColor 0 4px,transparent 4px 7px)!important;color:var(--ink-3)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.two>figure{margin:0}
+@media (max-width:820px){.two{grid-template-columns:1fr}}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:5px;overflow:hidden;margin:0 10px 10px 0}
+.seg button{font:500 12.5px/1 var(--mono);padding:8px 11px;border:0;border-right:1px solid var(--rule);background:var(--surface);color:var(--ink-2);cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.seg button:hover:not([aria-pressed="true"]){color:var(--ink)}
+
+/* html bar charts */
+.rows{display:grid;gap:5px 10px;align-items:center;font:400 12.5px/1.25 var(--mono)}
+.rows .lab{color:var(--ink);overflow-wrap:anywhere}
+.rows .grp{grid-column:1/-1;font-weight:500;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;font-size:11px;margin-top:8px}
+.rows .val{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{position:relative;height:18px}
+.track .zero{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--ink-3)}
+.track .grid{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--rule)}
+.track .bar{position:absolute;top:3px;height:12px}
+.track .bar.pos{background:var(--s1);border-radius:0 4px 4px 0}
+.track .bar.neg{background:var(--neg);border-radius:4px 0 0 4px}
+.track .wh{position:absolute;top:8px;height:2px;background:var(--ink);opacity:.75}
+.track .wh::before,.track .wh::after{content:"";position:absolute;top:-4px;width:2px;height:10px;background:var(--ink)}
+.track .wh::before{left:0}.track .wh::after{right:0}
+.track .span{position:absolute;top:6px;height:6px;border-radius:3px;opacity:.38}
+.track .link{position:absolute;top:8px;height:2px;background:var(--ink-3)}
+.track .pt{position:absolute;top:3px;width:12px;height:12px;border-radius:50%;margin-left:-6px;box-shadow:0 0 0 2px var(--surface)}
+.axis{position:relative;height:18px;color:var(--ink-3);font-size:11px}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--paper);font:400 12px/1.4 var(--mono);padding:7px 9px;border-radius:4px;max-width:280px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#tip b{font-weight:500}
+#tip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+
+/* tables */
+.tw{overflow-x:auto;margin:14px 0 22px}
+table{border-collapse:collapse;width:100%;font:400 13px/1.4 var(--mono);font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:500;color:var(--ink-2);border-bottom:1px solid var(--ink)}
+td.n,th.n{text-align:right;padding-right:14px}
+@media (max-width:600px){table{font-size:11.5px}th,td{padding-right:8px}td.n,th.n{padding-right:8px}}
+.chip{display:inline-block;font:500 11px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;border-radius:3px;border:1px solid currentColor;white-space:nowrap}
+.chip.kept{color:var(--good)}.chip.drop{color:var(--crit)}.chip.none{color:var(--ink-3)}.chip.fix{color:var(--water)}.chip.open{color:var(--s2)}
+
+/* inventory */
+.inv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin:18px 0 22px}
+.inv>div{background:var(--surface);padding:14px 14px 12px}
+.inv b{display:block;font-family:var(--display);font-stretch:66%;font-weight:800;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.inv span{font:400 12px/1.35 var(--mono);color:var(--ink-2);display:block;margin-top:5px}
+@media (max-width:820px){.inv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:16px 0 20px;font:400 12.5px/1.3 var(--mono)}
+.flow>div{flex:1 1 130px;background:var(--surface);border:1px solid var(--rule);border-top:3px solid var(--water);padding:10px 10px 9px;min-width:0}
+.flow b{display:block;font-weight:500;color:var(--ink);margin-bottom:3px}
+.flow span{color:var(--ink-2)}
+.note{border-left:3px solid var(--staff);background:var(--surface);padding:12px 16px;margin:18px 0;max-width:680px}
+.note p:last-child{margin:0}
+.log{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;margin:16px 0}
+.log>div{padding:12px 0;border-bottom:1px solid var(--rule)}
+.log .what{font-family:var(--display);font-stretch:88%;font-weight:700;font-size:16.5px;line-height:1.25;margin:0 0 3px}
+.log p{margin:0;font-size:16.5px;line-height:1.45;color:var(--ink-2)}
+.trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:16px 0 20px}
+.trust>div{background:var(--surface);border:1px solid var(--rule);border-top:3px solid var(--good);padding:14px 16px 6px}
+.trust>div:nth-child(2){border-top-color:var(--warn)}.trust>div:nth-child(3){border-top-color:var(--crit)}
+.trust h3{margin:0 0 8px;font-size:17px}
+.trust ul{font-size:16px;line-height:1.4}
+@media (max-width:820px){.trust{grid-template-columns:1fr}}
+details{margin:10px 0 0}
+summary{font:500 12px/1.3 var(--mono);color:var(--water);cursor:pointer;text-transform:uppercase;letter-spacing:.04em}
+footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400 12.5px/1.5 var(--mono);color:var(--ink-2)}
+</style>
+</head>
+<body>
+<nav class="rail" aria-label="Sections">
+  <div class="staff"></div><div class="level" id="level"></div>
+  <ol>
+    <li><a href="#top">Start</a></li>
+    <li><a href="#minute">In one minute</a></li>
+    <li><a href="#data">Data and model</a></li>
+    <li><a href="#match">Does it match</a></li>
+    <li><a href="#past">The past</a></li>
+    <li><a href="#crops">Crops, rapeseed</a></li>
+    <li><a href="#dams">Reservoir rules</a></li>
+    <li><a href="#streams">Small streams</a></li>
+    <li><a href="#future">The future</a></li>
+    <li><a href="#measures">Measures</a></li>
+    <li><a href="#tests">What was tried</a></li>
+    <li><a href="#trust">Trust and gaps</a></li>
+    <li><a href="#next">Decisions</a></li>
+  </ol>
+</nav>
+<div id="tip" hidden></div>
+<div class="wrap">
+
+<header class="hero" id="top">
+  <p class="eyebrow">Povodí Moravy · Morava and Dyje basin · 25,379 km² · 1961–2100</p>
+  <h1>The rivers lost a quarter of their flow. <em>The rain barely changed.</em></h1>
+  <p class="lede">A daily water model of every catchment and stream in the Morava and Dyje basin, checked against 65 years of measurements and run forward to 2100. This page shows what went in, what came out, what was tested, and where it should not be trusted.</p>
+  <div class="gauges">
+    <div><div class="big">−2 %</div><div class="cap">precipitation, 2011–2025 against 1961–1990</div></div>
+    <div><div class="big">+10 %</div><div class="cap">evaporative demand, with +1.7 °C</div></div>
+    <div><div class="big dry">−28 %</div><div class="cap">mean river flow measured at 96 gauges (model: −20 %)</div></div>
+  </div>
+  <figure>
+    <h4>Rain held, demand rose, runoff fell</h4>
+    <p class="sub">Basin averages, 5-year running mean, 1961–1990 = 100. Simulated runoff; measured flow fell further.</p>
+    <div class="legend" id="lg-hero"></div>
+    <div class="chart" id="c-hero"></div>
+    <figcaption>Runoff is the small remainder of two large numbers. Of every 100 mm of rain, 80 evaporated in 1961–1990 and 83 in 2011–2025. A 3-point shift in evaporation takes a fifth of the runoff.</figcaption>
+  </figure>
+</header>
+
+<section id="minute">
+  <p class="kicker">In one minute</p>
+  <h2>Six things the work shows</h2>
+  <div class="text">
+  <ul>
+    <li><strong>The drying is climatic.</strong> Runs with and without reservoirs and water use fall alike (−21 % at the outlet). Water use takes 2.4 % of the outflow.</li>
+    <li><strong>The model reproduces about 70 % of it.</strong> Mean flow −20 % against −28 % measured, low flow −24 % against −31 %. Read every change over time on this page as understated by a quarter to a third.</li>
+    <li><strong>Rapeseed is not the cause.</strong> Crops moved their water use from August to April. Over the year, rapeseed changes basin runoff by −0.1 mm out of about 120.</li>
+    <li><strong>Reservoirs raise low flow up to threefold below the big dams,</strong> and they now follow their own rules in the model. The Morava above the Dyje has little storage and shows the decline most.</li>
+    <li><strong>The future median looks mild, and is probably too optimistic.</strong> Climate models expect a little more rain; the last 15 years were drier than 97 % of their runs.</li>
+    <li><strong>Only added water or added storage lifts low flow on the large rivers.</strong> Landscape and crop measures help the field and do not raise river flow.</li>
+  </ul>
+  </div>
+</section>
+
+<section id="data">
+  <p class="kicker">Data and model</p>
+  <h2>What went in</h2>
+  <p class="text">Everything public that could be reached was downloaded: about 22 GB of raw data. The basin is everything draining to the Morava–Dyje confluence plus the Czech tributaries of the Váh, including the Austrian and Slovak headwaters.</p>
+  <div class="inv">
+    <div><b>2,918</b><span>catchments, median 6 km², each with its own water balance</span></div>
+    <div><b>55,611</b><span>stream reaches, 32,534 km: every stream on the 1:10 000 map</span></div>
+    <div><b>225</b><span>river gauges with daily flow, plus 11 in Austria</span></div>
+    <div><b>1,018</b><span>precipitation stations; 486 temperature, 510 snow</span></div>
+    <div><b>1,124</b><span>boreholes and springs with levels and yields</span></div>
+    <div><b>39</b><span>reservoirs; 139 named water users; transfers</span></div>
+    <div><b>19</b><span>crop groups by year 1961–2025; satellite leaf area 1982–2020</span></div>
+    <div><b>68</b><span>climate-model runs to 2100, on two emission paths</span></div>
+  </div>
+  <h3>How the model works</h3>
+  <p class="text">Each day, each catchment passes water through the same chain. Every historical run exists twice: <em>natural</em> (no reservoirs, no water use) and <em>actual</em>. The difference is the human footprint.</p>
+  <div class="flow">
+    <div><b>Rain and snow</b><span>station data interpolated to each catchment</span></div>
+    <div><b>Plants and soil</b><span>six land classes; crops and leaf area as they changed year by year</span></div>
+    <div><b>Groundwater</b><span>two stores; valley-floor vegetation draws on the shallow one</span></div>
+    <div><b>Streams</b><span>routing down 55,611 reaches; dry days counted</span></div>
+    <div><b>Dams and users</b><span>reservoir rules, abstractions, returns, transfers</span></div>
+    <div><b>Gauges</b><span>simulated flow compared with measured flow</span></div>
+  </div>
+  <p class="text">The 42 parameters were fitted once to 118 gauges that reservoirs hardly affect. Vegetation history and reservoir rules were added afterwards from their own data, without fitting them to river flow.</p>
+</section>
+
+<section id="match">
+  <p class="kicker">Validation</p>
+  <h2>Does it match measurements?</h2>
+  <p class="text">For mean flow, yes, from about 100 km² up. For low flow, on the larger rivers. On small catchments a single stream can be off by a factor of two either way.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Test</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Daily flow at 118 calibration gauges, 1981–2010</td><td>median KGE 0.68</td></tr>
+      <tr><td>Same gauges in years the fit never saw (test fit on 1981–2010 only)</td><td>0.65 and 0.61</td></tr>
+      <tr><td>Gauges never used in calibration, mostly below reservoirs</td><td>0.64, 0.63, 0.53 by period</td></tr>
+      <tr><td>Main rivers (Morava, Svratka, Dyje profiles)</td><td>0.76–0.86 in every period</td></tr>
+      <tr><td>Published mean flow 1991–2020, 134 gauges</td><td>median ratio 1.05; 90 % within 30 %</td></tr>
+      <tr><td>Published low flow Q355</td><td>median ratio 0.95; 45 % within 30 %, 74 % within a factor of 2</td></tr>
+      <tr><td>Naturalised monthly flow, 165 stations</td><td>median KGE 0.78</td></tr>
+      <tr><td>Groundwater storage against 544 boreholes and 51 springs</td><td>rank correlation 0.57 and 0.58</td></tr>
+      <tr><td>Snow water at 113 stations</td><td>r = 0.89</td></tr>
+      <tr><td>Days with almost no flow, 77 small gauges, 2015–2019</td><td>simulated 8.3 %, measured 7.3 %</td></tr>
+    </tbody></table></div>
+  <p class="text" style="font-size:15px;color:var(--ink-2)">KGE: 1 is perfect, above 0.5 is usually called good for daily flow. Q355: the flow exceeded on 355 days a year, the legal low-flow reference.</p>
+
+  <h3>The main weakness: the drying is too small</h3>
+  <p class="text">Each dot is a gauge with a long record. If the model were right, the dots would sit on the diagonal. Most sit above it: the model dries less than the rivers did.</p>
+  <div class="two">
+    <figure>
+      <h4>Change 1961–1990 to 2011–2025, gauge by gauge</h4>
+      <p class="sub">Measured change (across) against simulated change (up), %</p>
+      <div class="seg" role="group" aria-label="Statistic" id="seg-change">
+        <button type="button" data-k="m" aria-pressed="true">Mean flow</button><button type="button" data-k="l" aria-pressed="false">Low flow Q355</button>
+      </div>
+      <div class="chart" id="c-change"></div>
+      <figcaption id="cap-change"></figcaption>
+    </figure>
+    <figure>
+      <h4>The model starts too dry and ends too wet</h4>
+      <p class="sub">Simulated ÷ measured, median of about 66 gauges, 5-year blocks</p>
+      <div class="legend" id="lg-drift"></div>
+      <div class="chart" id="c-drift"></div>
+      <figcaption>Mean flow is 1–11 % low before 1990 and 5–7 % high in 2015–2024. Minimum flows are 15–31 % low before 1990 and right since 2015.</figcaption>
+    </figure>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>Median change at 96 gauges</th><th class="n">Measured</th><th class="n">Model now</th><th class="n">Before this round</th><th class="n">First version</th><th class="n">Test fit (never saw 2011–25)</th></tr></thead>
+    <tbody>
+      <tr><td>Mean flow</td><td class="n">−28 %</td><td class="n">−20 %</td><td class="n">−19 %</td><td class="n">−21 %</td><td class="n">−22 %</td></tr>
+      <tr><td>Low flow Q355</td><td class="n">−31 %</td><td class="n">−24 %</td><td class="n">−20 %</td><td class="n">−4 %</td><td class="n">−16 %</td></tr>
+    </tbody></table></div>
+  <p class="text">The measured decline is nearly the same everywhere (−28 ± 8 %). That points to a basin-wide cause and away from local errors. With vegetation now tested, the first remaining candidate is evaporative demand: measured pan evaporation rose 11.6 %, the computed demand 8.1 %.</p>
+</section>
+
+<section id="past">
+  <p class="kicker">1961–2025</p>
+  <h2>The past, in numbers</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Period</th><th class="n">Rain, mm</th><th class="n">Demand, mm</th><th class="n">Evaporated, mm</th><th class="n">Runoff, mm</th><th class="n">Recharge, mm</th><th class="n">°C</th></tr></thead>
+    <tbody>
+      <tr><td>1961–1990</td><td class="n">648</td><td class="n">648</td><td class="n">519</td><td class="n">155</td><td class="n">116</td><td class="n">7.7</td></tr>
+      <tr><td>1991–2020</td><td class="n">661</td><td class="n">694</td><td class="n">531</td><td class="n">149</td><td class="n">110</td><td class="n">8.7</td></tr>
+      <tr><td>2011–2025</td><td class="n">637</td><td class="n">710</td><td class="n">531</td><td class="n">125</td><td class="n">96</td><td class="n">9.4</td></tr>
+      <tr><td>2015–2019</td><td class="n">582</td><td class="n">727</td><td class="n">504</td><td class="n">100</td><td class="n">78</td><td class="n">9.6</td></tr>
+    </tbody></table></div>
+  <div class="text">
+  <ul>
+    <li>Driest years by runoff: 2018 (75 mm), then 1973, 1990 and 2022 (80 mm). The 2015–2019 sequence stands out by its length.</li>
+    <li>Reservoirs raise low flow below the big dams: Dyje at Znojmo 1.0 → 2.9 m³/s, Svratka at Židlochovice 2.0 → 3.2, Dyje at Ladná 4.8 → 8.5.</li>
+    <li>Locally water use matters more than in the basin total: the Svitava at Bílovice loses 14 % of its mean flow to Brno's wells at Březová.</li>
+  </ul>
+  </div>
+  <figure>
+    <h4>Flow at the main profiles, simulated against measured</h4>
+    <p class="sub">m³/s, with reservoirs and water use. Measured values in brackets.</p>
+    <div class="tw" style="margin:0"><table id="t-prof"></table></div>
+  </figure>
+</section>
+
+<section id="crops">
+  <p class="kicker">Experiment 1 · vegetation and crops</p>
+  <h2>Did rapeseed and denser crops dry the rivers?</h2>
+  <p class="text">This was the leading suspect for the missing drying. The first model version grew the same vegetation in every year. The model now follows what actually grew, from three sources, none of them fitted to river flow.</p>
+  <div class="two">
+    <figure>
+      <h4>What grows on Czech arable land</h4>
+      <p class="sub">Share of arable land by crop group, %, 1961–2025</p>
+      <div class="legend" id="lg-crops"></div>
+      <div class="chart" id="c-crops"></div>
+      <figcaption>Winter wheat 11 → 30 %, rapeseed 1 → 13 % (15 % in 2020), perennial fodder about 20 → 12 %, potatoes 9 → 1 %.</figcaption>
+    </figure>
+    <figure>
+      <h4>Cropland water use moved from August to April</h4>
+      <p class="sub">Crop coefficient by month, relative to the 1981–2010 mean of that month</p>
+      <div class="legend" id="lg-kc"></div>
+      <div class="chart" id="c-kc"></div>
+      <figcaption>Winter crops and rapeseed are green in April and harvested in July. The potatoes, fodder and spring crops they replaced were at full canopy in August.</figcaption>
+    </figure>
+  </div>
+  <figure>
+    <h4>Effect on basin runoff in 2011–2025</h4>
+    <p class="sub">mm per year, of about 120. What each change since the 1960s–80s did, and what is still unexplained.</p>
+    <div id="c-veg"></div>
+    <figcaption>Satellite leaf area is taken relative to what the model's own temperature-driven season already gives, so earlier spring is not counted twice.</figcaption>
+  </figure>
+  <div class="text">
+  <ul>
+    <li><strong>Rapeseed changes the season.</strong> It takes about 2 mm more water in March–May and 3 mm less in June–August. Stubble after the July harvest evaporates little and gives back what the crop took in spring.</li>
+    <li><strong>Why the yearly total hardly moves.</strong> Evaporation here is limited by water. A crop that takes more in April leaves drier soil that gives less in July. Only water that would have drained to groundwater in a wet spring is lost to the rivers.</li>
+    <li><strong>Greener forest and grassland matter more</strong> (−2.2 mm). Three satellite records agree on about 4 % more leaf area per decade since 1982, mostly in spring.</li>
+    <li><strong>Land cover:</strong> cropland fell from 60 % of the area to 44 %, grassland rose from 8 % to 18 %. The effect on runoff since 2011 is about zero.</li>
+  </ul>
+  </div>
+  <div class="note"><p><strong>How sure is this?</strong> Crop coefficients come from the literature (FAO), not from measurements here. Regional crop statistics could not be reached, so every region follows the national trend. Satellites confirm the spring rise and do not confirm the August fall. Soil-moisture measurements under rapeseed and wheat in dry springs would be the direct test.</p></div>
+</section>
+
+<section id="dams">
+  <p class="kicker">Experiment 2 · reservoir rules</p>
+  <h2>Each dam run by its own rule</h2>
+  <p class="text">The first version ran all 39 reservoirs by one generic rule. Now Vranov follows its published dispatch graph, 21 dams follow rules fitted to their measured outflow and storage, and 17 small ones keep the generic rule. Only Vranov's graph is public.</p>
+  <div class="two">
+    <figure>
+      <h4>Vranov follows the top line of its graph</h4>
+      <p class="sub">Filling of active storage by month, %. Medians on days with measurements, 2020–2025.</p>
+      <div class="legend" id="lg-vranov"></div>
+      <div class="chart" id="c-vranov"></div>
+      <figcaption>The releases tabulated for each stage of the graph are upper limits in practice: real outflow was 70–90 % of them.</figcaption>
+    </figure>
+    <figure>
+      <h4>Flow below dams, generic rule against new rules</h4>
+      <p class="sub">KGE of √flow at the gauge below each dam, full model</p>
+      <div class="legend" id="lg-dams"></div>
+      <div id="c-dams"></div>
+      <figcaption>Better at 14 of 23 gauges, worse at 1. Low flow off by more than 30 %: 14 gauges before, 8 now.</figcaption>
+    </figure>
+  </div>
+  <h3>Two faults that only the full rerun exposed</h3>
+  <div class="text">
+  <ul>
+    <li><strong>A fitted rule is blind where the record never went.</strong> Nové Mlýny was full every winter on record, so its winter release at low storage was free in the fit and came out at 3–4.5 m³/s. In a drier future the reservoir went there and low flow of the Dyje at Ladná fell by 39 %. Fix: no release below the lowest 1 % of measured releases. For Nové Mlýny that floor came out at 8.0 m³/s, exactly the published minimum, and the future change at Ladná is now −1 to −2 %.</li>
+    <li><strong>Measures did not reach the new rules.</strong> The Danube transfer showed +0.2 m³/s of low flow where 2 m³/s is brought in. The scenarios changed releases in a way only the generic rule used. Fixed and rerun.</li>
+  </ul>
+  </div>
+  <div class="note"><p><strong>Still wrong:</strong> low flow of the Jihlava below Dalešice is 30 % too low (1.5 against 2.2 m³/s at Ivančice), and the Svratka at Židlochovice gives 2.9 against 4.1 m³/s. The model has about 10 % too little water on the Jihlava, and the Svitava's deep chalk aquifer is not represented.</p></div>
+</section>
+
+<section id="streams">
+  <p class="kicker">55,611 reaches</p>
+  <h2>Small streams dry longer and further down</h2>
+  <p class="text">Most headwater lines on the 1:10 000 map are seasonal even in wet periods. The change is in second-order streams, the ones people know as permanent brooks.</p>
+  <figure>
+    <h4>Share of stream length without flow for more than 30 days a year</h4>
+    <p class="sub">By stream order and period, %</p>
+    <div class="legend" id="lg-reach"></div>
+    <div id="c-reach"></div>
+    <figcaption>Stream length dry for more than half the year nearly doubled, from 4,400 km to 8,200 km. No field observations of drying were available, so the count for a particular brook is indicative only. At 77 small gauges, near-zero days rose from 1.4 % to 7.3 %; the model gives 2.4 % and 8.3 %, so the real increase is larger than shown.</figcaption>
+  </figure>
+</section>
+
+<section id="future">
+  <p class="kicker">1971–2100 · 68 climate-model runs</p>
+  <h2>The future baseline</h2>
+  <p class="text">Today's reservoirs and water use, climate from 33 runs of the middle emission path (SSP2-4.5) and 35 of the high path (SSP5-8.5). Changes are against each model's own 1981–2010.</p>
+  <div class="two">
+    <figure>
+      <h4>Basin runoff: the median hides a wide range</h4>
+      <p class="sub">Change in %, median (dot) and 10–90 % range of the models</p>
+      <div class="legend" id="lg-fut"></div>
+      <div id="c-fut"></div>
+      <figcaption>Temperature by 2041–2070: +2.1 °C (middle), +3.1 °C (high). The models expect 1–4 % more precipitation.</figcaption>
+    </figure>
+    <figure>
+      <h4>Precipitation decides</h4>
+      <p class="sub">Each dot is one model run, 2041–2070: change in precipitation (across) and runoff (up), %</p>
+      <div class="legend" id="lg-models"></div>
+      <div class="chart" id="c-models"></div>
+      <figcaption>Across the runs, 1 % less precipitation means 2 % less runoff, and 1 °C of warming means 3 % less.</figcaption>
+    </figure>
+  </div>
+  <figure>
+    <h4>Low flow Q355 at the main profiles, 2041–2070</h4>
+    <p class="sub">Change in %, median and 10–90 % range</p>
+    <div class="legend" id="lg-fprof"></div>
+    <div id="c-fprof"></div>
+    <figcaption>Below the big dams low flow holds as long as storage lasts. In the driest tenth of the high-emission runs the reservoirs run empty by the end of the century and Q355 drops by 70 % and more. Unregulated rivers lose most: the Bečva −25 to −40 %.</figcaption>
+  </figure>
+  <div class="note">
+    <p><strong>Read the lower half of the range.</strong> In 2011–2025 the basin had 4.6 % less precipitation than in 1981–2010. The models' median for the same years is +4 %, and only 3 % of runs are as dry. If precipitation stays where it is now, runoff in 2041–2070 is about 15–18 % below 1981–2010. The water model itself also understates decline, and humidity, wind and sunshine are held at today's values.</p>
+  </div>
+</section>
+
+<section id="measures">
+  <p class="kicker">Tested interventions</p>
+  <h2>What would improve the water situation?</h2>
+  <p class="text">Seventeen measures and stress cases, each run under the observed climate 1991–2020 and under six climate-model runs chosen to span the ensemble. Several sizes and operating rules are assumptions, because design values are not public.</p>
+  <figure>
+    <h4 id="m-title">Change in low flow Q355</h4>
+    <p class="sub" id="m-sub"></p>
+    <div class="seg" role="group" aria-label="Profile" id="seg-prof">
+      <button type="button" data-k="S" aria-pressed="false">Morava, Strážnice</button><button type="button" data-k="L" aria-pressed="false">Dyje, Ladná</button><button type="button" data-k="O" aria-pressed="true">Outlet</button>
+    </div>
+    <div class="seg" role="group" aria-label="Statistic" id="seg-stat">
+      <button type="button" data-k="q355" aria-pressed="true">Low flow Q355</button><button type="button" data-k="q_summer" aria-pressed="false">Summer flow</button><button type="button" data-k="q_mean" aria-pressed="false">Mean flow</button>
+    </div>
+    <div id="c-measures"></div>
+    <figcaption>Bars: observed climate 1991–2020. Black whiskers (low flow only): lowest to highest result under six future climates. Differences between measures are more reliable than the baseline itself, because the model's bias affects both sides of each comparison.</figcaption>
+  </figure>
+  <div class="text">
+  <ul>
+    <li><strong>Transfers deliver what they bring.</strong> Danube water passes through Vranov and Nové Mlýny to the lower Dyje. Nothing reaches the Morava above the confluence.</li>
+    <li><strong>Storage works where it is, in proportion to its size.</strong> Six new reservoirs lift low flow on their own streams several-fold (Vlára below Vlachovice 0.01 → 0.31 m³/s) and the outlet by 1 %. All 28 protected sites would raise the Morava's low flow by half; that is the ceiling of the option.</li>
+    <li><strong>Landscape measures help the field.</strong> Better soil keeps 3.9 mm more water a year for crops. That water evaporates, so runoff falls by 4.1 mm (−3 % at the outlet). Their other benefits are not counted here: yields, erosion, floods, water quality, local springs.</li>
+    <li><strong>Less rapeseed does not give more water.</strong> Clover and alfalfa on half the rapeseed area raise evaporation by 1.8 mm a year. Perennial fodder transpires all summer; rapeseed is stubble from July. The case for a varied rotation is soil and biodiversity.</li>
+    <li><strong>Irrigation growth is the main demand-side risk:</strong> 40 mil. m³ a year more costs 2.5 m³/s of summer flow on the lower Dyje.</li>
+  </ul>
+  </div>
+</section>
+
+<section id="tests">
+  <p class="kicker">Lab notebook</p>
+  <h2>What was tried, and what happened</h2>
+  <p class="text">Negative results are kept here because they narrow down where the missing drying is.</p>
+  <div class="log">
+    <div><span class="chip kept">Kept</span></div><div><p class="what">Valley-floor vegetation drawing on shallow groundwater</p><p>The first version had dry years that were not dry enough: minimum flows 60–80 % too high in 1992, 2003, 2018, 2022. With this process and yearly minima in the fitting target, the low-flow decline went from −4 % to −20 %.</p></div>
+    <div><span class="chip none">No effect</span></div><div><p class="what">A non-linear groundwater store</p><p>A different shape of groundwater recession changed nothing in the drift.</p></div>
+    <div><span class="chip none">Ruled out</span></div><div><p class="what">Precipitation input</p><p>The model field follows 48 long-record stations (−2.2 % against −1.6 %). Stations disagree among themselves, which leaves ±3–4 points of runoff uncertain.</p></div>
+    <div><span class="chip kept">Kept</span></div><div><p class="what">Independent test fit on 1981–2010 only</p><p>Skill holds in unseen years (0.65 and 0.61). The low-flow decline drops to −16 %, so part of the improvement comes from the final fit having seen the drought.</p></div>
+    <div><span class="chip kept">Kept · small</span></div><div><p class="what">Crop mix, yields, satellite leaf area, land cover</p><p>All together −2 mm of runoff a year. A first attempt counted spring greening twice (satellite on top of the model's own earlier season) and seemed to close the gap; corrected.</p></div>
+    <div><span class="chip none">Ruled out</span></div><div><p class="what">Rapeseed held at its 1961–1980 share</p><p>Runoff changes by 0.1 mm a year. Seasonal shift only.</p></div>
+    <div><span class="chip drop">Rejected</span></div><div><p class="what">Vranov's dispatch graph taken literally</p><p>Releasing the tabulated amounts drained the simulated reservoir every summer. Measured outflow shows the table is a ceiling.</p></div>
+    <div><span class="chip kept">Kept</span></div><div><p class="what">Releases scaled to the model's own inflow</p><p>Fitted rules applied unscaled made the big dams worse, because simulated inflow differs from measured by up to 24 %. Scaling lets the reservoir fill and empty as observed.</p></div>
+    <div><span class="chip drop">Rejected</span></div><div><p class="what">Keeping the lowest-zone release unscaled</p><p>Tried to fix the low flow below Dalešice. It left Dalešice unchanged and made Vranov worse (low-flow ratio 1.06 → 1.28).</p></div>
+    <div><span class="chip fix">Fix</span></div><div><p class="what">Release floor from the measured record</p><p>Removed the artefact that made future low flow at Ladná fall by 39 %. Fit quality unchanged.</p></div>
+    <div><span class="chip fix">Fix</span></div><div><p class="what">Measures made to act on fitted rules</p><p>Transfers are passed on in every storage zone; in the three cascades the upper dam follows changed withdrawals from the lower one.</p></div>
+    <div><span class="chip open">Open</span></div><div><p class="what">Groundwater model for the deep aquifers</p><p>The input for MODFLOW 6 is written, but the solver could not be installed in this environment, so it has not been run.</p></div>
+  </div>
+</section>
+
+<section id="trust">
+  <p class="kicker">Honest limits</p>
+  <h2>What to trust, and what is missing</h2>
+  <div class="trust">
+    <div><h3>Reliable</h3><ul>
+      <li>Mean flow and its year-to-year course above 100 km²</li>
+      <li>Low flow on the large rivers since 1990</li>
+      <li>Ranking of measures</li>
+      <li>Direction of future change in summer and low flow</li></ul></div>
+    <div><h3>Use with care</h3><ul>
+      <li>Low flow on small catchments (factor of 2)</li>
+      <li>Size of change over decades (understated by a quarter to a third)</li>
+      <li>Flow day by day below large dams</li>
+      <li>Future mean flow: it depends on precipitation, where models disagree</li></ul></div>
+    <div><h3>Indicative only</h3><ul>
+      <li>Dry days of a particular brook</li>
+      <li>Local groundwater levels</li>
+      <li>Effect of closing drains: many old drains no longer work</li>
+      <li>Effect of a well field on one spring</li></ul></div>
+  </div>
+  <h3>Known errors</h3>
+  <div class="text"><ul>
+    <li>The model has 7–9 % too little water west of Brno and 12 % too much in the east. One parameter set for the whole basin cannot fix that.</li>
+    <li>Low flows of the Svitava and the Bečva are 30–55 % too low.</li>
+    <li>The upper Dyje is too dry before 1990; Austrian precipitation records of that time look low against Czech stations nearby.</li>
+    <li>The land-cover reconstruction probably overstates the fall of cropland after 2000 (CORINE maps show 42 → 41 % arable in 2000–2018).</li>
+  </ul></div>
+  <h3>Data that could not be obtained</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Wanted</th><th>Why not</th><th>What stands in</th></tr></thead>
+    <tbody>
+      <tr><td>Operating manuals of the dams</td><td>Not public, except Vranov's graph</td><td>Rules fitted to measured outflow and storage</td></tr>
+      <tr><td>Crop areas by district before 2000</td><td>Statistical offices blocked by the network policy of this environment</td><td>National trend, regional pattern of 2017–2024 held fixed</td></tr>
+      <tr><td>Slovak gauges and stations</td><td>Host not reachable</td><td>Gridded E-OBS climate; no Slovak flow data</td></tr>
+      <tr><td>Streams abroad from OpenStreetMap</td><td>Connections reset</td><td>Streams derived from terrain</td></tr>
+      <tr><td>Full abstraction register</td><td>Not downloadable</td><td>139 named users above 0.5 mil. m³ a year; rest spread over built-up land</td></tr>
+      <tr><td>Observations of drying streams</td><td>None available</td><td>A general scaling rule</td></tr>
+    </tbody></table></div>
+  <p class="text" style="font-size:16px;color:var(--ink-2)">Austrian eHYD data may not be redistributed, so the repository holds the downloader and not the data. Povodí Moravy's site asks AI crawlers to stay away; its public documents were fetched once, slowly, on the owner's instruction.</p>
+</section>
+
+<section id="next">
+  <p class="kicker">Open decisions</p>
+  <h2>What would improve it most</h2>
+  <div class="log">
+    <div><span class="chip open">1</span></div><div><p class="what">Regional recalibration</p><p>The west–east error in mean flow is also behind the low flow below Dalešice. A second calibration round with regional parameters is the next modelling step.</p></div>
+    <div><span class="chip open">2</span></div><div><p class="what">Evaporative demand from full station records</p><p>Wind, humidity and sunshine from the stations would allow a Penman–Monteith calculation. It is the first remaining candidate for the missing drying.</p></div>
+    <div><span class="chip open">3</span></div><div><p class="what">Request the operating manuals</p><p>Dalešice, Vír, Nové Mlýny, Brno and the water-supply reservoirs, from Povodí Moravy under act 106/1999 Sb. The titles are listed in <code>data/human/README_operation.md</code>. Written rules would replace fitted ones and make the storage measures concrete.</p></div>
+    <div><span class="chip open">4</span></div><div><p class="what">Open the statistical offices to the environment</p><p>ČSÚ, Eurostat, Statistik Austria and the Slovak office would give crop areas by district and replace the national-trend assumption.</p></div>
+    <div><span class="chip open">5</span></div><div><p class="what">Observations of drying streams, and regional climate projections</p><p>Drought-monitoring surveys to fit the small-stream rule; EURO-CORDEX or the Czech PERUN scenarios to see whether regional models reproduce the recent dry years.</p></div>
+  </div>
+  <h3>Where everything is</h3>
+  <div class="text"><ul>
+    <li>Branch <code>claude/voda-morava-water-basin-449k87</code> of the repository; no pull request has been opened.</li>
+    <li><code>docs/REPORT.md</code> results, <code>docs/METHODS.md</code> how it works, <code>docs/DATA.md</code> sources and licences.</li>
+    <li><code>data/results/tables/</code> holds every number on this page; <code>data/results/reach_stats_hist.parquet</code> has all 55,611 reaches.</li>
+  </ul></div>
+  <footer>Morava and Dyje basin water model. All figures are from the model run of 4 December 2026 with vegetation history and reservoir rules. Hover or tap the charts for values.</footer>
+</section>
+</div>
+
+<script id="payload" type="application/json">__DATA__</script>
+<script>
+(function(){
+"use strict";
+const D = JSON.parse(document.getElementById("payload").textContent);
+const $ = (s, r) => (r || document).querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const sv = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const el = (tag, a, p) => { const e = document.createElement(tag); for (const k in (a || {})) { if (k === 'text') e.textContent = a[k]; else if (k === 'html') e.innerHTML = a[k]; else e.setAttribute(k, a[k]); } if (p) p.appendChild(e); return e; };
+const sgn = (v, d) => { const a = Math.abs(v).toFixed(d === undefined ? 1 : d); return (+a === 0 ? '' : v > 0 ? '+' : '−') + a; };
+const num = (v, d) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d === undefined ? 1 : d);
+const renders = [];
+
+/* tooltip */
+const tip = $('#tip');
+let tipOwner = null;
+function showTip(html, x, y, owner) {
+  tip.innerHTML = html; tip.hidden = false; tipOwner = owner || 'el';
+  const r = tip.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+  let tx = x + 14, ty = y + 14;
+  if (tx + r.width > W - 8) tx = Math.max(8, x - r.width - 14);
+  if (ty + r.height > H - 8) ty = Math.max(8, y - r.height - 14);
+  tip.style.left = tx + 'px'; tip.style.top = ty + 'px';
+}
+function hideTip(owner) { if (!owner || tipOwner === owner) { tip.hidden = true; tipOwner = null; } }
+document.addEventListener('pointermove', e => {
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  if (t) showTip(t.getAttribute('data-tip'), e.clientX, e.clientY, 'el'); else hideTip('el');
+});
+document.addEventListener('pointerleave', () => hideTip());
+const dotc = c => '<i style="background:' + c + '"></i>';
+
+function legend(id, items) {
+  const h = $('#' + id); h.innerHTML = '';
+  items.forEach(it => { const s = el('span', {}, h); const i = el('i', {class: it.kind || ''}, s); i.style.background = it.color; s.appendChild(document.createTextNode(it.name)); });
+}
+
+/* line chart with crosshair */
+function lineChart(id, c) {
+  const host = $('#' + id);
+  const draw = () => {
+    host.innerHTML = '';
+    const W = Math.max(280, host.clientWidth), H = c.h || 300, wide = W > 520 && c.endLabels;
+    const m = {t: 12, r: wide ? (c.endPad || 128) : 14, b: 26, l: 40};
+    const s = sv('svg', {viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': c.label}, host);
+    const n = c.x.length, X = i => m.l + i / (n - 1) * (W - m.l - m.r);
+    const y0 = c.y[0], y1 = c.y[1], Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+    c.yTicks.forEach(t => {
+      sv('line', {x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: t === c.ref ? 'var(--ink-3)' : 'var(--rule)', 'stroke-width': 1}, s);
+      sv('text', {x: m.l - 7, y: Y(t) + 4, 'text-anchor': 'end', fill: 'var(--ink-3)', 'font-size': 11, 'font-family': 'var(--mono)'}, s).textContent = c.yFmt ? c.yFmt(t) : t;
+    });
+    c.xTicks.forEach(i => {
+      sv('text', {x: X(i), y: H - 7, 'text-anchor': 'middle', fill: 'var(--ink-3)', 'font-size': 11, 'font-family': 'var(--mono)'}, s).textContent = c.xFmt ? c.xFmt(c.x[i]) : c.x[i];
+    });
+    const ends = [];
+    c.series.forEach(se => {
+      let d = '', pen = false, last = null;
+      se.v.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; last = i; });
+      sv('path', {d: d, fill: 'none', stroke: se.color, 'stroke-width': se.w || 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': se.dash || ''}, s);
+      if (se.dots) se.v.forEach((v, i) => { if (v != null) sv('circle', {cx: X(i), cy: Y(v), r: 4, fill: se.color, stroke: 'var(--surface)', 'stroke-width': 2}, s); });
+      if (last != null) { sv('circle', {cx: X(last), cy: Y(se.v[last]), r: 4, fill: se.color, stroke: 'var(--surface)', 'stroke-width': 2}, s); ends.push({y: Y(se.v[last]), se: se, v: se.v[last]}); }
+    });
+    if (wide) {
+      ends.sort((a, b) => a.y - b.y);
+      for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+      ends.forEach(e => { sv('text', {x: W - m.r + 10, y: e.y + 4, fill: 'var(--ink)', 'font-size': 12, 'font-family': 'var(--mono)'}, s).textContent = e.se.short || e.se.name; });
+    }
+    const cross = sv('line', {y1: m.t, y2: H - m.b, stroke: 'var(--ink-3)', 'stroke-width': 1, visibility: 'hidden'}, s);
+    const marks = c.series.map(se => sv('circle', {r: 5, fill: se.color, stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden'}, s));
+    const hit = sv('rect', {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent'}, s);
+    const move = e => {
+      const r = s.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+      const i = Math.max(0, Math.min(n - 1, Math.round((px - m.l) / (W - m.l - m.r) * (n - 1))));
+      cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
+      let html = '<b>' + (c.tipHead ? c.tipHead(c.x[i]) : c.x[i]) + '</b>';
+      c.series.forEach((se, k) => {
+        const v = se.v[i];
+        if (v == null) { marks[k].setAttribute('visibility', 'hidden'); return; }
+        marks[k].setAttribute('cx', X(i)); marks[k].setAttribute('cy', Y(v)); marks[k].setAttribute('visibility', 'visible');
+        html += '<br>' + dotc(se.color) + se.name + ': ' + (c.vFmt ? c.vFmt(v) : v);
+      });
+      showTip(html, e.clientX, e.clientY, id);
+    };
+    hit.addEventListener('pointermove', move);
+    hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); marks.forEach(k => k.setAttribute('visibility', 'hidden')); hideTip(id); });
+  };
+  draw(); renders.push(draw);
+}
+
+/* stacked area to 100 % */
+function stacked(id, c) {
+  const host = $('#' + id);
+  const draw = () => {
+    host.innerHTML = '';
+    const W = Math.max(280, host.clientWidth), H = c.h || 300, m = {t: 8, r: 14, b: 26, l: 40};
+    const s = sv('svg', {viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': c.label}, host);
+    const n = c.x.length, X = i => m.l + i / (n - 1) * (W - m.l - m.r), Y = v => H - m.b - v / 100 * (H - m.t - m.b);
+    const base = new Array(n).fill(0);
+    c.series.forEach(se => {
+      let up = '', dn = '';
+      for (let i = 0; i < n; i++) { up += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(base[i] + se.v[i]).toFixed(1); }
+      for (let i = n - 1; i >= 0; i--) { dn += 'L' + X(i).toFixed(1) + ' ' + Y(base[i]).toFixed(1); }
+      sv('path', {d: up + dn + 'Z', fill: se.color, stroke: 'var(--surface)', 'stroke-width': 1.5, 'stroke-linejoin': 'round'}, s);
+      for (let i = 0; i < n; i++) base[i] += se.v[i];
+    });
+    [0, 25, 50, 75, 100].forEach(t => sv('text', {x: m.l - 7, y: Y(t) + 4, 'text-anchor': 'end', fill: 'var(--ink-3)', 'font-size': 11, 'font-family': 'var(--mono)'}, s).textContent = t);
+    c.xTicks.forEach(i => sv('text', {x: X(i), y: H - 7, 'text-anchor': 'middle', fill: 'var(--ink-3)', 'font-size': 11, 'font-family': 'var(--mono)'}, s).textContent = c.x[i]);
+    const cross = sv('line', {y1: m.t, y2: H - m.b, stroke: 'var(--ink)', 'stroke-width': 1, visibility: 'hidden'}, s);
+    const hit = sv('rect', {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent'}, s);
+    hit.addEventListener('pointermove', e => {
+      const r = s.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+      const i = Math.max(0, Math.min(n - 1, Math.round((px - m.l) / (W - m.l - m.r) * (n - 1))));
+      cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
+      let html = '<b>' + c.x[i] + '</b>';
+      c.series.slice().reverse().forEach(se => { html += '<br>' + dotc(se.color) + se.name + ': ' + se.v[i].toFixed(1) + ' %'; });
+      showTip(html, e.clientX, e.clientY, id);
+    });
+    hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); hideTip(id); });
+  };
+  draw(); renders.push(draw);
+}
+
+/* scatter */
+function scatter(id, cfg) {
+  const host = $('#' + id);
+  const draw = () => {
+    const c = typeof cfg === 'function' ? cfg() : cfg;
+    host.innerHTML = '';
+    const W = Math.max(280, host.clientWidth), H = c.h || 320, m = {t: 10, r: 14, b: 40, l: 48};
+    const s = sv('svg', {viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': c.label}, host);
+    const X = v => m.l + (v - c.x[0]) / (c.x[1] - c.x[0]) * (W - m.l - m.r), Y = v => H - m.b - (v - c.y[0]) / (c.y[1] - c.y[0]) * (H - m.t - m.b);
+    c.xTicks.forEach(t => { sv('line', {x1: X(t), x2: X(t), y1: m.t, y2: H - m.b, stroke: t === 0 ? 'var(--ink-3)' : 'var(--rule)'}, s); sv('text', {x: X(t), y: H - m.b + 15, 'text-anchor': 'middle', fill: 'var(--ink-3)', 'font-size': 11, 'font-family': 'var(--mono)'}, s).textContent = sgn(t, 0); });
+    c.yTicks.forEach(t => { sv('line', {x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: t === 0 ? 'var(--ink-3)' : 'var(--rule)'}, s); sv('text', {x: m.l - 7, y: Y(t) + 4, 'text-anchor': 'end', fill: 'var(--ink-3)', 'font-size': 11, 'font-family': 'var(--mono)'}, s).textContent = sgn(t, 0); });
+    sv('text', {x: (m.l + W - m.r) / 2, y: H - 5, 'text-anchor': 'middle', fill: 'var(--ink-2)', 'font-size': 11, 'font-family': 'var(--mono)'}, s).textContent = c.xl;
+    const yl = sv('text', {x: 12, y: (m.t + H - m.b) / 2, 'text-anchor': 'middle', fill: 'var(--ink-2)', 'font-size': 11, 'font-family': 'var(--mono)', transform: 'rotate(-90 12 ' + (m.t + H - m.b) / 2 + ')'}, s); yl.textContent = c.yl;
+    if (c.diag) { const a = Math.max(c.x[0], c.y[0]), b = Math.min(c.x[1], c.y[1]); sv('line', {x1: X(a), y1: Y(a), x2: X(b), y2: Y(b), stroke: 'var(--ink)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4'}, s); }
+    if (c.extra) c.extra(s, X, Y);
+    const nodes = c.pts.map(p => sv('circle', {cx: X(p.x), cy: Y(p.y), r: 4.5, fill: p.color, 'fill-opacity': .82, stroke: 'var(--surface)', 'stroke-width': 1.2}, s));
+    const ring = sv('circle', {r: 8, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1.5, visibility: 'hidden'}, s);
+    const hit = sv('rect', {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent'}, s);
+    hit.addEventListener('pointermove', e => {
+      const r = s.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W, py = (e.clientY - r.top) / r.height * H;
+      let best = -1, bd = 900;
+      c.pts.forEach((p, i) => { const d = (X(p.x) - px) ** 2 + (Y(p.y) - py) ** 2; if (d < bd) { bd = d; best = i; } });
+      if (best < 0) { ring.setAttribute('visibility', 'hidden'); hideTip(id); return; }
+      const p = c.pts[best]; ring.setAttribute('cx', X(p.x)); ring.setAttribute('cy', Y(p.y)); ring.setAttribute('visibility', 'visible');
+      showTip(p.tip, e.clientX, e.clientY, id);
+    });
+    hit.addEventListener('pointerleave', () => { ring.setAttribute('visibility', 'hidden'); hideTip(id); });
+  };
+  draw(); renders.push(draw);
+  return draw;
+}
+
+/* html rows: bars, ranges, dumbbells */
+function rows(id, c) {
+  const host = $('#' + id); host.innerHTML = '';
+  const g = el('div', {class: 'rows'}, host);
+  g.style.gridTemplateColumns = 'minmax(96px,' + (c.labW || '36%') + ') minmax(0,1fr) ' + (c.valW || '72px');
+  const P = v => (Math.max(c.d[0], Math.min(c.d[1], v)) - c.d[0]) / (c.d[1] - c.d[0]) * 100;
+  c.rows.forEach(r => {
+    if (r.group) { el('div', {class: 'grp', text: r.group}, g); return; }
+    el('div', {class: 'lab', text: r.label}, g);
+    const t = el('div', {class: 'track'}, g);
+    if (r.tip) t.setAttribute('data-tip', r.tip);
+    c.ticks.forEach(k => { const d = el('div', {class: k === (c.zero === undefined ? 0 : c.zero) ? 'zero' : 'grid'}, t); d.style.left = P(k) + '%'; });
+    if (r.bar != null) { const b = el('div', {class: 'bar ' + (r.bar >= 0 ? 'pos' : 'neg')}, t); const a = P(Math.min(0, r.bar)), w = Math.abs(P(r.bar) - P(0)); b.style.left = a + '%'; b.style.width = Math.max(w, r.bar === 0 ? 0 : .6) + '%'; if (r.color) b.style.background = r.color; }
+    if (r.wh) { const w = el('div', {class: 'wh'}, t); w.style.left = P(r.wh[0]) + '%'; w.style.width = Math.max(.2, P(r.wh[1]) - P(r.wh[0])) + '%'; }
+    if (r.span) { const sp = el('div', {class: 'span'}, t); sp.style.left = P(r.span[0]) + '%'; sp.style.width = (P(r.span[1]) - P(r.span[0])) + '%'; sp.style.background = r.color; }
+    if (r.link) { const l = el('div', {class: 'link'}, t); l.style.left = P(Math.min(r.link[0], r.link[1])) + '%'; l.style.width = Math.abs(P(r.link[1]) - P(r.link[0])) + '%'; }
+    (r.pts || []).forEach(p => { const d = el('div', {class: 'pt'}, t); d.style.left = P(p.v) + '%'; d.style.background = p.color; });
+    el('div', {class: 'val', text: r.val || ''}, g);
+  });
+  el('div', {}, g); const ax = el('div', {class: 'axis'}, g); el('div', {}, g);
+  c.ticks.forEach(k => { const sp = el('span', {text: c.tFmt ? c.tFmt(k) : k}, ax); sp.style.left = P(k) + '%'; });
+}
+
+/* ---------- charts ---------- */
+const Yr = D.yearly, yrs = Yr.year;
+const base = a => { let s = 0, k = 0; yrs.forEach((y, i) => { if (y >= 1961 && y <= 1990) { s += a[i]; k++; } }); return s / k; };
+const smooth = a => a.map((_, i) => { if (i < 2 || i > a.length - 3) return null; let s = 0; for (let j = i - 2; j <= i + 2; j++) s += a[j]; return s / 5; });
+const idx = a => { const b = base(a); return smooth(a.map(v => v / b * 100)).map(v => v == null ? null : Math.round(v * 10) / 10); };
+const heroS = [
+  {name: 'Evaporative demand', short: 'demand', color: 'var(--s2)', v: idx(Yr.pet_mm)},
+  {name: 'Precipitation', short: 'precipitation', color: 'var(--s1)', v: idx(Yr.p_mm)},
+  {name: 'Runoff (simulated)', short: 'runoff', color: 'var(--s3)', v: idx(Yr.runoff_mm)}
+];
+legend('lg-hero', heroS.map(s => ({name: s.name, color: s.color})));
+lineChart('c-hero', {x: yrs, y: [60, 125], yTicks: [60, 80, 100, 120], ref: 100, xTicks: [4, 14, 24, 34, 44, 54, 62], series: heroS, endLabels: true, h: 320,
+  label: 'Indexed precipitation, evaporative demand and runoff, 1961 to 2025', tipHead: y => (y - 2) + '–' + (y + 2), vFmt: v => v.toFixed(0)});
+
+/* change scatter */
+let chK = 'm';
+scatter('c-change', () => {
+  const pts = D.change.filter(g => chK === 'm' ? true : (g.lo != null && g.ls != null)).map(g => {
+    const x = chK === 'm' ? g.mo : g.lo, y = chK === 'm' ? g.ms : g.ls;
+    return {x: Math.max(-78, Math.min(28, x)), y: Math.max(-78, Math.min(28, y)), color: 'var(--s1)', tip: '<b>' + g.r + ', ' + g.n + '</b> (' + g.a + ' km²)<br>measured ' + sgn(x, 0) + ' %<br>model ' + sgn(y, 0) + ' %'};
+  });
+  const above = pts.filter(p => p.y > p.x).length;
+  $('#cap-change').textContent = (chK === 'm' ? 'Mean flow: ' : 'Low flow Q355: ') + above + ' of ' + pts.length + ' gauges lie above the dashed line, where the model dries less than the river did. Median measured ' + (chK === 'm' ? '−28 %' : '−31 %') + ', model ' + (chK === 'm' ? '−20 %' : '−24 %') + '.';
+  return {x: [-80, 30], y: [-80, 30], xTicks: [-75, -50, -25, 0, 25], yTicks: [-75, -50, -25, 0, 25], xl: 'measured change, %', yl: 'simulated change, %', diag: true, pts: pts, label: 'Measured against simulated change at gauges'};
+});
+const redrawChange = renders[renders.length - 1];
+$('#seg-change').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; chK = b.dataset.k; [...b.parentNode.children].forEach(x => x.setAttribute('aria-pressed', x === b)); redrawChange(); });
+
+/* drift */
+const drS = [{name: 'Mean flow', short: 'mean flow', color: 'var(--s1)', v: D.drift.mean, dots: true}, {name: 'Yearly minimum (7-day)', short: 'yearly minimum', color: 'var(--s2)', v: D.drift.min7, dots: true}];
+legend('lg-drift', drS.map(s => ({name: s.name, color: s.color})));
+lineChart('c-drift', {x: D.drift.block, y: [0.6, 1.2], yTicks: [0.6, 0.8, 1.0, 1.2], ref: 1.0, yFmt: v => v.toFixed(1), xTicks: [0, 2, 4, 6, 8, 10, 12], series: drS, h: 320,
+  label: 'Ratio of simulated to measured flow by five-year block', tipHead: y => y + '–' + (y + 4), vFmt: v => v.toFixed(2)});
+
+/* profile table */
+(function () {
+  const want = [['Olomouc-Nové Sady', 'Morava, Olomouc'], ['Kroměříž', 'Morava, Kroměříž'], ['Strážnice', 'Morava, Strážnice'], ['Dluhonice', 'Bečva, Dluhonice'], ['Židlochovice', 'Svratka, Židlochovice'], ['Ivančice', 'Jihlava, Ivančice'], ['VD Znojmo', 'Dyje, Znojmo'], ['Ladná', 'Dyje, Ladná'], ['Morava + Dyje (domain outlet)', 'Morava + Dyje, outlet']];
+  const t = $('#t-prof');
+  t.innerHTML = '<thead><tr><th>Profile</th><th class="n">Mean 1961–1990</th><th class="n">Mean 2011–2025</th><th class="n">Q355 1961–1990</th><th class="n">Q355 2011–2025</th></tr></thead>';
+  const tb = el('tbody', {}, t);
+  const f = (a, o) => a.toFixed(1) + (o == null ? '' : ' (' + o.toFixed(1) + ')');
+  want.forEach(w => {
+    const a = D.prof.find(p => p.n === w[0] && p.p === '1961-1990' && (w[0] !== 'Strážnice' || p.r === 'Morava')), b = D.prof.find(p => p.n === w[0] && p.p === '2011-2025' && (w[0] !== 'Strážnice' || p.r === 'Morava'));
+    if (!a || !b) return;
+    const tr = el('tr', {}, tb);
+    el('td', {text: w[1]}, tr); el('td', {class: 'n', text: f(a.qa, a.qo)}, tr); el('td', {class: 'n', text: f(b.qa, b.qo)}, tr); el('td', {class: 'n', text: f(a.la, a.lo)}, tr); el('td', {class: 'n', text: f(b.la, b.lo)}, tr);
+  });
+})();
+
+/* crops */
+const cropCols = {'winter wheat': 'var(--s1)', 'rapeseed': 'var(--s4)', 'other cereals': 'var(--s3)', 'maize': 'var(--s2)', 'perennial fodder': 'var(--s6)', 'potatoes and beet': 'var(--s5)', 'other and fallow': 'var(--s7)'};
+const cropOrder = ['winter wheat', 'other cereals', 'rapeseed', 'potatoes and beet', 'perennial fodder', 'maize', 'other and fallow'];
+const cropS = cropOrder.map(k => ({name: k, color: cropCols[k], v: D.crops.groups[k]}));
+legend('lg-crops', cropS.map(s => ({name: s.name, color: s.color, kind: 'box'})));
+stacked('c-crops', {x: D.crops.year, xTicks: [0, 19, 39, 64], series: cropS, h: 320, label: 'Share of arable land by crop group, 1961 to 2025'});
+
+const MON = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const kcS = [
+  {name: '1960s', color: 'var(--o1)', v: D.kc.factor['1960s']},
+  {name: '1980s', color: 'var(--o2)', v: D.kc.factor['1980s']},
+  {name: '2010s', color: 'var(--o4)', v: D.kc.factor['2010s'], w: 2.5},
+  {name: '2010s, rapeseed held at its early share', color: 'var(--ink-3)', v: D.kc.no_rapeseed_growth['2010s'], dash: '5 4', w: 1.5}
+];
+legend('lg-kc', kcS.map((s, i) => ({name: s.name, color: s.color, kind: i === 3 ? 'dash' : ''})));
+lineChart('c-kc', {x: MONL, y: [0.8, 1.15], yTicks: [0.8, 0.9, 1.0, 1.1], ref: 1.0, yFmt: v => v.toFixed(1), xTicks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], xFmt: (m) => m.slice(0, 1), series: kcS, h: 320,
+  label: 'Cropland coefficient by month and decade', vFmt: v => v.toFixed(2)});
+
+rows('c-veg', {d: [-12, 2], ticks: [-12, -8, -4, 0], tFmt: k => sgn(k, 0), labW: '44%', valW: '74px', rows: [
+  {label: 'Crop mix and yields', bar: 0.2, val: '+0.2 mm', tip: 'Crop mix and yields: +0.2 mm a year'},
+  {label: 'of which the rise of rapeseed', bar: -0.1, val: '−0.1 mm', tip: 'Rapeseed from 1 % to 13 % of arable land: −0.1 mm a year'},
+  {label: 'Greener forest and grassland', bar: -2.2, val: '−2.2 mm', tip: 'Satellite leaf area of forest and grassland: −2.2 mm a year'},
+  {label: 'Land cover', bar: 0, val: '0 mm', tip: 'Land-cover change: about zero in 2011–2025 (it lowers runoff of 1961–1990 by 1.4 mm)'},
+  {label: 'All vegetation changes together', bar: -2.0, val: '−2.0 mm', tip: 'All vegetation changes: −2.0 mm a year'},
+  {label: 'Still missing against the gauges', bar: -11, val: 'about −11 mm', color: 'var(--ink-3)', tip: 'Drying measured at the gauges that the model does not reproduce: about 11 mm a year'}
+]});
+
+/* Vranov */
+const vrS = [
+  {name: 'Dispatch graph, top line (target)', short: 'graph', color: 'var(--ink-3)', v: D.vranov.target, dash: '5 4', w: 1.5},
+  {name: 'Measured', short: 'measured', color: 'var(--s2)', v: D.vranov.obs, dots: true},
+  {name: 'Simulated with the new rule', short: 'simulated', color: 'var(--s1)', v: D.vranov.sim, dots: true}
+];
+legend('lg-vranov', vrS.map((s, i) => ({name: s.name, color: s.color, kind: i === 0 ? 'dash' : ''})));
+lineChart('c-vranov', {x: MONL, y: [50, 105], yTicks: [50, 60, 70, 80, 90, 100], xTicks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], xFmt: m => m.slice(0, 1), series: vrS, h: 320,
+  label: 'Vranov reservoir filling by month: graph target, measured and simulated', vFmt: v => v.toFixed(0) + ' %'});
+
+/* dams dumbbell */
+legend('lg-dams', [{name: 'Generic rule', color: 'var(--ink-3)', kind: 'dot'}, {name: 'New rules', color: 'var(--s1)', kind: 'dot'}]);
+rows('c-dams', {d: [0.1, 0.9], ticks: [0.2, 0.4, 0.6, 0.8], zero: -1, tFmt: k => k.toFixed(1), labW: '38%', valW: '50px',
+  rows: D.dams.slice().sort((a, b) => b.kr - a.kr).map(r => ({label: r.n, link: [r.kg, r.kr], pts: [{v: r.kg, color: 'var(--ink-3)'}, {v: r.kr, color: 'var(--s1)'}], val: r.kr.toFixed(2),
+    tip: '<b>' + r.n + '</b><br>KGE √Q: ' + r.kg.toFixed(2) + ' → ' + r.kr.toFixed(2) + '<br>Q355 simulated ÷ measured: ' + r.qg.toFixed(2) + ' → ' + r.qr.toFixed(2)}))});
+
+/* reaches */
+const PER = ['1961-1990', '1991-2020', '2011-2025', '2015-2019'], PC = ['var(--o1)', 'var(--o2)', 'var(--o3)', 'var(--o4)'];
+legend('lg-reach', PER.map((p, i) => ({name: p.replace('-', '–'), color: PC[i], kind: 'box'})));
+(function () {
+  const names = {1: 'Order 1: headwater lines', 2: 'Order 2: brooks', 3: 'Order 3: small rivers'};
+  const rr = [];
+  [1, 2, 3].forEach(o => {
+    const km = D.reach.find(r => r.o === o).km;
+    rr.push({group: names[o] + ' · ' + km.toLocaleString('en-US') + ' km'});
+    PER.forEach((p, i) => { const r = D.reach.find(q => q.o === o && q.p === p); rr.push({label: p.replace('-', '–'), bar: r.d30, color: PC[i], val: r.d30.toFixed(0) + ' %', tip: '<b>' + names[o] + ', ' + p.replace('-', '–') + '</b><br>dry over 30 days: ' + r.d30.toFixed(1) + ' % of length<br>dry over 90 days: ' + r.d90.toFixed(1) + ' %'}); });
+  });
+  rows('c-reach', {d: [0, 100], ticks: [0, 25, 50, 75, 100], tFmt: k => k + ' %', labW: '22%', valW: '50px', rows: rr});
+})();
+
+/* future */
+const SC = {ssp245: ['Middle path (SSP2-4.5)', 'var(--s1)'], ssp585: ['High emissions (SSP5-8.5)', 'var(--s2)']};
+legend('lg-fut', Object.values(SC).map(s => ({name: s[0], color: s[1], kind: 'dot'})));
+(function () {
+  const rr = [];
+  ['2021-2050', '2041-2070', '2071-2100'].forEach(p => {
+    rr.push({group: p.replace('-', '–')});
+    ['ssp245', 'ssp585'].forEach(sc => { const f = D.future.find(q => q.s === sc && q.p === p); rr.push({label: sc === 'ssp245' ? 'middle' : 'high', span: [f.r10, f.r90], color: SC[sc][1], pts: [{v: f.r50, color: SC[sc][1]}], val: sgn(f.r50, 0) + ' %',
+      tip: '<b>' + SC[sc][0] + ', ' + p.replace('-', '–') + '</b><br>runoff ' + sgn(f.r50, 0) + ' % (' + sgn(f.r10, 0) + ' to ' + sgn(f.r90, 0) + ')<br>temperature ' + sgn(f.T, 1) + ' °C, precipitation ' + sgn(f.P, 0) + ' %<br>' + f.n + ' model runs'}); });
+  });
+  rows('c-fut', {d: [-50, 25], ticks: [-50, -25, 0, 25], tFmt: k => sgn(k, 0), labW: '20%', valW: '56px', rows: rr});
+})();
+legend('lg-models', Object.values(SC).map(s => ({name: s[0], color: s[1], kind: 'dot'})));
+scatter('c-models', {x: [-20, 35], y: [-55, 70], xTicks: [-20, -10, 0, 10, 20, 30], yTicks: [-50, -25, 0, 25, 50], xl: 'precipitation change, %', yl: 'runoff change, %', h: 320, label: 'Precipitation change against runoff change for 68 model runs',
+  pts: D.models.map(m => ({x: m.P, y: m.R, color: SC[m.s][1], tip: '<b>' + m.m + '</b><br>' + SC[m.s][0] + '<br>precipitation ' + sgn(m.P, 1) + ' %, ' + sgn(m.T, 1) + ' °C<br>runoff ' + sgn(m.R, 0) + ' %'}))});
+legend('lg-fprof', Object.values(SC).map(s => ({name: s[0], color: s[1], kind: 'dot'})));
+(function () {
+  const rr = [];
+  D.fprof_order.forEach(n => {
+    rr.push({group: n});
+    ['ssp245', 'ssp585'].forEach(sc => { const f = D.fprof.find(q => q.n === n && q.s === sc && q.p === '2041-2070' && q.st === 'q355'); if (!f) return; rr.push({label: sc === 'ssp245' ? 'middle' : 'high', span: [f.p10, f.p90], color: SC[sc][1], pts: [{v: f.p50, color: SC[sc][1]}], val: sgn(f.p50, 0) + ' %',
+      tip: '<b>' + n + '</b><br>' + SC[sc][0] + '<br>Q355 ' + sgn(f.p50, 0) + ' % (' + sgn(f.p10, 0) + ' to ' + sgn(f.p90, 0) + ')'}); });
+  });
+  rows('c-fprof', {d: [-60, 20], ticks: [-60, -40, -20, 0, 20], tFmt: k => sgn(k, 0), labW: '20%', valW: '56px', rows: rr});
+})();
+
+/* measures explorer */
+const ML = [
+  ['Added water', [['danube_2', 'Danube → Dyje transfer, 2 m³/s'], ['danube_4', 'Danube → Dyje transfer, 4 m³/s'], ['skim_mar', 'Winter high flows into alluvial aquifers']]],
+  ['Storage and rules', [['lapv_all', 'All 28 protected reservoir sites (612 mil. m³)'], ['new_reservoirs', 'Six new reservoirs (71 mil. m³)'], ['nm_storage', 'Nové Mlýny +35 cm'], ['rules_conserve', 'Water-saving operating rules']]],
+  ['Landscape', [['drain_block', 'Drains closed on half the drained cropland'], ['landcover', '10 % of cropland to grass and forest'], ['ponds_wetlands', 'Ponds and wetlands on 1 % of farmland'], ['soil_health', 'Soil care (+15 % water held for plants)']]],
+  ['Crops', [['crop_less_rapeseed', 'Half the rapeseed to clover and alfalfa'], ['crop_mix_1989', 'Crop mix of 1989, today’s yields']]],
+  ['Demand', [['demand_minus20', 'Water use −20 %'], ['irrigation_growth', 'Stress: irrigation +40 mil. m³ a year'], ['dukovany_new', 'Stress: Dukovany +60 %']]],
+  ['Combined', [['all_improvements', 'Everything except the 28 sites and crop changes']]]
+];
+const PN = {S: 'Morava at Strážnice', L: 'Dyje at Ladná', O: 'Morava + Dyje outlet'}, SN = {q355: 'low flow Q355', q_summer: 'summer flow (June–September)', q_mean: 'mean flow'};
+let mP = 'O', mS = 'q355';
+function drawMeasures() {
+  const rr = []; let base = null;
+  ML.forEach(g => {
+    rr.push({group: g[0]});
+    g[1].forEach(it => {
+      const o = D.measures[it[0]] && D.measures[it[0]][mP]; if (!o || !o[mS]) return;
+      const v = o[mS][0]; base = o[mS][1];
+      let t = '<b>' + it[1] + '</b><br>' + PN[mP] + ', ' + SN[mS] + '<br>' + sgn(v, 2) + ' m³/s (' + sgn(100 * v / base, 0) + ' %)';
+      const r = {label: it[1], bar: v, val: sgn(v, Math.abs(v) < 1 ? 2 : 1)};
+      if (mS === 'q355' && o.fut) { r.wh = [o.fut[0], o.fut[2]]; t += '<br>six future climates: ' + sgn(o.fut[0], 2) + ' to ' + sgn(o.fut[2], 2); }
+      const bal = D.mbal[it[0]]; if (bal && (bal[0] || bal[1])) t += '<br>basin: evaporation ' + sgn(bal[0], 1) + ' mm, runoff ' + sgn(bal[1], 1) + ' mm';
+      r.tip = t; rr.push(r);
+    });
+  });
+  const dom = mS === 'q_mean' ? [-4.5, 5] : [-3, 8];
+  rows('c-measures', {d: dom, ticks: mS === 'q_mean' ? [-4, -2, 0, 2, 4] : [-2, 0, 2, 4, 6, 8], tFmt: k => sgn(k, 0), labW: '42%', valW: '56px', rows: rr});
+  $('#m-title').textContent = 'Change in ' + SN[mS] + ', ' + PN[mP];
+  $('#m-sub').textContent = 'm³/s against a baseline of ' + base.toFixed(1) + ' m³/s';
+}
+drawMeasures();
+[['seg-prof', k => { mP = k; }], ['seg-stat', k => { mS = k; }]].forEach(p => {
+  $('#' + p[0]).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; p[1](b.dataset.k); [...b.parentNode.children].forEach(x => x.setAttribute('aria-pressed', x === b)); drawMeasures(); });
+});
+
+/* resize and staff-gauge index */
+let rt = null, lastW = window.innerWidth;
+window.addEventListener('resize', () => { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(() => renders.forEach(f => f()), 150); });
+const links = [...document.querySelectorAll('.rail a')], secs = links.map(a => document.getElementById(a.getAttribute('href').slice(1))), level = $('#level');
+links.forEach((a, i) => a.addEventListener('click', e => { e.preventDefault(); secs[i].scrollIntoView({behavior: 'smooth', block: 'start'}); }));
+let tick = false;
+function onScroll() {
+  tick = false;
+  const doc = document.documentElement, max = doc.scrollHeight - window.innerHeight, p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+  level.style.top = 'calc(28px + ' + p + ' * (100% - 58px))';
+  let cur = 0; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < window.innerHeight * 0.35) cur = i; });
+  links.forEach((a, i) => a.classList.toggle('on', i === cur));
+}
+window.addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(onScroll); } }, {passive: true});
+onScroll();
+})();
+</script>
+</body>
+</html>
