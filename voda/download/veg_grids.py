@@ -597,10 +597,24 @@ def globmap():
                 continue
             a0 = (r[always0[:n]] == 0).mean()
             a1 = (r[never0[:n]] != 0).mean()
-            if a0 < 0.9999 or a1 < 0.999 or r.max() > 1000 or r.min() < 0:
+            if a0 < 0.999 or a1 < 0.995 or r.max() > 1000 or r.min() < 0:
                 log(f"globmap: recovered member fails mask check ({a0:.5f}, {a1:.5f}), skipped:", f.name)
                 continue
             got[f.name] = (r[rs, cs].copy(), True)
+        names = sorted(got)  # chronological (A<year><doy>)
+        # pass 3: a recovered member must also agree with its nearest intact neighbours in time inside the box
+        for i, n in enumerate(names):
+            if not got[n][1]:
+                continue
+            prv = next((got[m][0] for m in names[i - 1::-1] if not got[m][1]), None) if i else None
+            nxt = next((got[m][0] for m in names[i + 1:] if not got[m][1]), None)
+            nb = [q for q in (prv, nxt) if q is not None]
+            ref_box = np.mean(nb, 0)
+            land = ref_box > 0
+            c = np.corrcoef(got[n][0][land].astype(float), ref_box[land])[0, 1] if land.sum() > 10 else 1.0
+            if not c >= 0.8:
+                log(f"globmap: recovered member disagrees with neighbours (r={c:.3f}), skipped:", n)
+                del got[n]
         names = sorted(got)
         vals = [got[n][0] for n in names]
         recovered = [got[n][1] for n in names]
@@ -609,7 +623,6 @@ def globmap():
         log("globmap", rn, len(names), "files", names[0], names[-1], "recovered from truncated:",
             sum(recovered), "of", len(failed), "failed")
         shutil.rmtree(x)
-        rp.unlink()
     V, N, R = [], [], []
     for rn in GLOBMAP_RARS:
         z = np.load(cache / (rn + ".npz"))
@@ -658,10 +671,17 @@ def globmap():
         time_coverage="1981-07 to 2023-12; half-monthly (AVHRR, 1981-2000) then 8-day (MODIS, 2001-)",
         spatial_resolution="8 km (0.0727 deg) WGS84 lat/lon",
         sensor_note="AVHRR GIMMS NDVI-based LAI 1981-2000 calibrated to MODIS-era LAI via pixel-wise "
-                    "SR-LAI relationships derived in the 2000-2006 overlap; MODIS (MOD09 land surface "
+                    "SR-LAI relationships derived in the 2000-2006 overlap; MODIS (MOD09A1 C6 land surface "
                     "reflectance, GLOBCARBON algorithm) 2001-",
+        unpacking_note="unar 1.10 could not fully decode some RAR5 members (truncated output). Box rows of such "
+                       "members were used only when (1) the uncompressed row-major layout was verified on intact "
+                       "members, (2) the decoded part reproduces the permanent zero/non-zero pixel masks of the "
+                       "intact members of the archive (>= 99.9 % / 99.5 %), (3) the box correlates (r >= 0.8) "
+                       "with the nearest intact time steps; see variable 'recovered'",
     )
     write_nc(out, data, coords, g)
+    for rn in GLOBMAP_RARS:  # global archives are kept until the product is written, then removed
+        (d / rn).unlink(missing_ok=True)
 
 
 # --------------------------------------------------------------------------------------------
@@ -835,7 +855,7 @@ def muses():
                    "land surface satellite leaf area index product derived from MODIS and AVHRR surface "
                    "reflectance. IEEE TGRS 54, 5301-5318.",
         license="CC-BY-4.0",
-        time_coverage="2000-03 to 2019-12, monthly",
+        time_coverage=f"{T0[0]:%Y-%m} to {T0[-1]:%Y-%m}, monthly (the 2000 Zenodo record holds July-December)",
         unpacking_note="unar 1.10 could not fully decode some RAR5 members; members whose complete zlib "
                        "stream (Adler-32 verified) was in the decoded part were used: " + (", ".join(REC) or "none")
                        + "; members skipped (tile area left as fill for that month): " + (", ".join(SKP) or "none"),

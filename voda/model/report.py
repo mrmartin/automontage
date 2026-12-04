@@ -450,9 +450,10 @@ MLAB = {"nm_storage": "Nové Mlýny +35 cm", "new_reservoirs": "6 new reservoirs
         "skim_mar": "high-flow skimming + recharge", "demand_minus20": "demand -20 %",
         "irrigation_growth": "irrigation +40 mil. m³", "dukovany_new": "Dukovany +60 %",
         "storage_all": "all storage measures", "landscape_all": "all landscape measures",
-        "transfers_all": "all transfers", "all_improvements": "everything combined"}
+        "transfers_all": "all transfers", "all_improvements": "everything combined",
+        "crop_less_rapeseed": "half the rapeseed to clover and alfalfa", "crop_mix_1989": "crop mix of 1989"}
 MORDER = ["nm_storage", "rules_conserve", "new_reservoirs", "lapv_all", "storage_all", "drain_block", "soil_health", "landcover",
-          "ponds_wetlands", "landscape_all", "danube_2", "danube_4", "skim_mar", "transfers_all", "demand_minus20",
+          "ponds_wetlands", "landscape_all", "crop_less_rapeseed", "crop_mix_1989", "danube_2", "danube_4", "skim_mar", "transfers_all", "demand_minus20",
           "all_improvements", "irrigation_growth", "dukovany_new"]
 
 
@@ -570,6 +571,132 @@ def fig_measures():
             _map(ax, ch.values, _div_cmap(), -30, 30, "change of Q355, %")
             ax.set_title(f"{t}: change of low flow Q355, 1991-2020")
         _save(fig, "measures_landscape_map")
+
+
+# ---------------------------------------------------------------- vegetation history, reservoir rules
+def fig_vegetation():
+    plt = _plt()
+    veg = ROOT / "data/veg"
+    mix = pd.read_csv(veg / "crop_mix_cz.csv", index_col=0)
+    sh = 100 * mix.div(mix.sum(axis=1), axis=0)
+    groups = [("winter wheat, barley, rye", ["winter wheat", "winter barley", "rye", "triticale"], C1),
+              ("spring cereals", ["spring barley", "spring wheat", "oats"], SEQ[1]),
+              ("rapeseed", ["winter rapeseed"], C4),
+              ("maize (grain and silage)", ["grain maize", "silage maize"], C2),
+              ("clover, alfalfa, grass", ["perennial fodder"], C3),
+              ("beet, potatoes, other", ["sugar beet", "potatoes", "pulses", "sunflower", "poppy", "vegetables", "fallow", "annual fodder"], GREY)]
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4.2), gridspec_kw=dict(width_ratios=[1.25, 1, 0.8]))
+    ax = axes[0]
+    ys = [sh[c].sum(axis=1).rolling(3, center=True, min_periods=1).mean().values for _, c, _ in groups]
+    ax.stackplot(sh.index, ys, colors=[g[2] for g in groups], edgecolor="white", linewidth=1.0)
+    base = np.zeros(len(sh))
+    for (lab, _, _), y in zip(groups, ys):
+        i = 12 if lab != "rapeseed" else 52
+        ax.text(sh.index[i], base[i] + y[i] / 2, lab, fontsize=7.5, va="center", ha="left" if lab != "rapeseed" else "center", color=INK)
+        base = base + y
+    ax.set_xlim(1961, 2025); ax.set_ylim(0, 100)
+    ax.set_ylabel("% of arable land")
+    ax.set_title("Crops on arable land, Czech lands")
+    ax.grid(visible=False)
+    # change of the cropland coefficient by month, 1980s -> 2010s: statistics against satellite
+    ax = axes[1]
+    mm = [f"m{k}" for k in range(3, 11)]
+    cf = pd.read_csv(veg / "crop_factor.csv")
+    cf = cf[(cf.region == "CZ") & (cf.variant == "factor")].set_index("year")
+    lf = pd.read_csv(veg / "lai_factor.csv")
+    lf = lf[(lf.cover == "crop") & (lf.region == "all, calendar months")].set_index("year")
+    ph = pd.read_csv(veg / "lai_factor.csv")
+    ph = ph[(ph.cover == "crop") & (ph.region == "all")].set_index("year")
+    d1 = 100 * (cf.loc[2010:2019, mm].mean() / cf.loc[1982:1989, mm].mean() - 1)
+    d2 = 100 * (lf.loc[2010:2019, mm].mean() / lf.loc[1982:1989, mm].mean() - 1)
+    x = np.arange(3, 11)
+    ax.axhline(0, color=AXIS, lw=1)
+    ax.plot(x, d1.values, color=C1, marker="o", ms=4)
+    ax.plot(x, d2.values, color=C2, marker="o", ms=4)
+    ax.set_xticks(x); ax.set_xticklabels(["Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct"])
+    ax.set_ylabel("change of water demand of cropland, %")
+    ax.set_title("1980s to 2010s, by month")
+    ax.legend(handles=[plt.Line2D([], [], color=C1, marker="o", ms=4, label="crop statistics"),
+                       plt.Line2D([], [], color=C2, marker="o", ms=4, label="satellite leaf area")], fontsize=8, loc="lower left")
+    # effect on runoff
+    ax = axes[2]
+    e = pd.read_csv(TAB / "vegetation_effect.csv")
+    e = e[(e.flux == "runoff") & (e.period == "2011-2025")].set_index("run").year
+    base = e["constant vegetation and land cover"]
+    hist = pd.read_csv(TAB / "vegetation_effect.csv")
+    r0 = hist[(hist.flux == "runoff") & (hist.period == "1961-1990") & (hist.run == "all (model as used)")].year.iloc[0]
+    cg = pd.read_parquet(RES / "validation/change_gauges.parquet")
+    ch = dict(obs_mean=float(cg.dq_obs.median()), sim_mean=float(cg.dq_actual.median()))
+    bars = [("crop mix and yields", e["crop mix and yields only"] - base),
+            ("of which the rise of rapeseed", e["all (model as used)"] - e["all, rapeseed held at its 1961-1980 share"]),
+            ("leaf area of forest and grassland", e["all vegetation factors, land cover fixed"] - e["crop mix and yields only"]),
+            ("land-cover change", e["all (model as used)"] - e["all vegetation factors, land cover fixed"]),
+            ("all together", e["all (model as used)"] - base)]
+    if ch:
+        bars.append(("still missing against the gauges", r0 * (ch["obs_mean"] - ch["sim_mean"]) / 100.0))
+    yy = np.arange(len(bars))
+    cols = [C1, C4, C3, GREY, INK2] + ([C2] if ch else [])
+    ax.barh(yy, [b[1] for b in bars], color=cols, height=0.6)
+    for i, (lab, v) in enumerate(bars):
+        ax.text(v - 0.3 if v < -0.05 else v + 0.3, i, f"{v:+.1f}", va="center", ha="right" if v < -0.05 else "left", fontsize=8, color=INK)
+    ax.set_yticks(yy); ax.set_yticklabels([b[0] for b in bars])
+    ax.invert_yaxis()
+    ax.axvline(0, color=AXIS, lw=1)
+    lo = min(b[1] for b in bars)
+    ax.set_xlim(lo * 1.25 - 1, 3)
+    ax.set_xlabel("effect on basin runoff 2011-2025, mm per year")
+    ax.set_title("What it does to runoff")
+    ax.grid(axis="y", visible=False)
+    fig.tight_layout()
+    _save(fig, "veg_history")
+
+
+def fig_rules():
+    plt = _plt()
+    from voda.model import human, route
+    from voda.model.basin import Basin
+    from voda.prep import res_rules as rr
+    t = pd.read_csv(TAB / "reservoir_rules_model_check.csv")
+    b = Basin("1961-01-01", "2025-12-31", load_forcing=False)
+    h = human.build(b)
+    names = list(h["res_table"].name)
+    v = pd.read_parquet(RES / "hist_reservoir_volume_daily.parquet")
+    fo = rr.obs_storage()
+    doc = json.loads(rr.DOC.read_text())
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.6), gridspec_kw=dict(width_ratios=[1.35, 1]))
+    ax = axes[0]
+    i = names.index("Vranov")
+    par = h["res_par"][i]
+    fill = 100 * (v["Vranov"]["2020":"2025"] - par[route.R_VDEAD]) / (par[route.R_VSUP] - par[route.R_VDEAD])
+    tgt = pd.Series(np.asarray(doc["Vranov"]["target"])[fill.index.month - 1] * 100, index=fill.index)
+    low = pd.Series(np.asarray(doc["Vranov"]["zb"])[-1][fill.index.month - 1] * 100, index=fill.index)
+    ax.plot(tgt.index, tgt.values, color=GREY, lw=1.2)
+    ax.plot(low.index, low.values, color=GREY, lw=1.2, ls=(0, (4, 3)))
+    ax.plot(fill.index, fill.values, color=C1)
+    o = fo["Vranov"].dropna() * 100
+    ax.plot(o.index, o.values, ls="none", marker="o", ms=4.5, color=C2, markeredgecolor="white", markeredgewidth=0.8)
+    ax.set_ylim(0, 105)
+    ax.set_ylabel("filling of the active storage, %")
+    ax.set_title("Vranov: storage, simulated with the new rule and measured")
+    ax.legend(handles=[plt.Line2D([], [], color=C1, label="simulated"),
+                       plt.Line2D([], [], color=C2, ls="none", marker="o", ms=4.5, label="measured, first of the month"),
+                       plt.Line2D([], [], color=GREY, lw=1.2, label="dispatch graph: top line (target)"),
+                       plt.Line2D([], [], color=GREY, lw=1.2, ls=(0, (4, 3)), label="dispatch graph: line of the last stage")],
+              fontsize=8, loc="lower left", ncol=2)
+    ax = axes[1]
+    t = t.drop_duplicates("gauge").sort_values("kge_sqrt_rules")
+    y = np.arange(len(t))
+    for yi, a, c in zip(y, t.kge_sqrt_generic, t.kge_sqrt_rules):
+        ax.plot([a, c], [yi, yi], color=AXIS, lw=1.5, zorder=1)
+    ax.scatter(t.kge_sqrt_generic, y, s=26, color=GREY, zorder=2, label="generic rule")
+    ax.scatter(t.kge_sqrt_rules, y, s=26, color=C1, zorder=3, label="rule from documents and measurements")
+    ax.set_yticks(y); ax.set_yticklabels(t.reservoir, fontsize=7.5)
+    ax.set_xlabel("daily flow below the dam, KGE of the square root of flow")
+    ax.set_title("Flow below dams in the full model")
+    ax.legend(fontsize=8, loc="lower right")
+    ax.grid(axis="y", visible=False)
+    fig.tight_layout()
+    _save(fig, "reservoir_rules")
 
 
 if __name__ == "__main__":
