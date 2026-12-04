@@ -5,6 +5,13 @@ Box: lon 14.4-18.7 E, lat 47.8-50.5 N (WGS84). Produced by
 box caches live in `data/raw/veg/` (git-ignored), global archives are deleted as soon as the box is cut
 (the script re-fetches them if a product file is deleted). Retrieved 2026-12-04.
 
+Reproduce: `python -m voda.download.veg_grids` (all steps) or e.g. `python -m voda.download.veg_grids lai4g
+summary`; finished products are skipped (delete one to rebuild it), box caches in `data/raw/veg/*/box_cache`
+make re-assembly offline. Needs the external tools `unar` (RAR) and `pdftotext` (poppler). Network volume of a
+full run: ~3.4 GB LAI4g + 2.6 GB LAI4g-AVHRR + 2.5 GB PKU NDVI + 3.4 GB GLOBMAP + 1.2 GB MUSES from Zenodo
+(at ~3-4 MB/s), ~33 GB of HTTP range reads from the NOAA bucket (~1.5-2 h), small window reads for HILDA+/CLC;
+peak local raw storage ~3.5 GB (the seven GLOBMAP archives are kept until its product is written, then deleted).
+
 General rules applied to every gridded product
 
 * Cropping = all native pixels that overlap the box (so the outer row/column can stick out up to one pixel);
@@ -15,7 +22,119 @@ General rules applied to every gridded product
   them; masking is stated per variable in the attribute `quality_handling`.
 * Licence/citation are in the global attributes of every file.
 
-SUMMARY_PLACEHOLDER
+## Files
+
+| file | content | span, step | grid | size |
+|---|---|---|---|---|
+| `lai_gimms4g.nc` | GIMMS LAI4g V1.2 consolidated (AVHRR + MODIS) LAI + QC | 1982-2020, half-month | 1/12 deg, 33 x 53 | 2.5 MB |
+| `lai_gimms4g_avhrronly.nc` | GIMMS LAI4g V1.2 AVHRR-only LAI + QC | 1982-2015, half-month | 1/12 deg | 2.1 MB |
+| `ndvi_pkugimms.nc` | PKU GIMMS NDVI V1.2 consolidated (AVHRR + MODIS) NDVI + QC | 1982-2022, half-month | 1/12 deg | 2.4 MB |
+| `lai_noaacdr.nc` | NOAA CDR AVHRR v5 / VIIRS v1 LAI + QA + satellite, daily | 1981-06-24 to 2026-11, daily | 0.05 deg, 54 x 86 | 25.6 MB |
+| `lai_noaacdr_monthly.nc` | same, monthly means of QA-OK days + n_obs | 1981-06 to 2026-11, monthly | 0.05 deg | 3.7 MB |
+| `lai_globmap.nc` | GLOBMAP LAI V3 (AVHRR 1981-2000, MODIS 2001-) | 1981-07 to 2023-12, half-month / 8-day | 0.0727 deg, 38 x 61 | 3.5 MB |
+| `lai_muses_1km.nc` | MUSES (GLASS algorithm) MODIS LAI | 2000-07 to 2019-12, monthly | 926.6 m sinusoidal, 325 x 409 | 31.2 MB |
+| `forest_gfc_1km.nc` | Hansen GFC v1.13: tree cover 2000, annual loss fractions | 2001-2025, annual | 0.01 deg, 270 x 430 | 6.5 MB |
+| `forest_stats.csv` | Czech forest statistics (kraj forest land; national species, age classes, felling, bark-beetle timber) | 1920-2024 (varies) | - | 0.6 MB |
+| `clc_{2000,2006,2012,2018}.tif` + `clc_legend.csv` | CORINE Land Cover accounting layers, grid codes | 4 epochs | 100 m EPSG:3035, 3386 x 3271 | 4 x 1.6 MB |
+| `hildaplus_v2b_1960_2020_lulc.nc` | HILDA+ v2b land use/cover classes | 1960-2020, annual | 0.01 deg, 270 x 430 | 2.0 MB |
+| `summary_veg_decadal.csv`, `summary_veg_trends.csv`, `summary_gfc_loss.csv` | sanity summaries below (written by the `summary` step) | | | |
+
+(Other files in this directory - `crop_*`, `lai_cells.csv`, `lai_factor*`, `units_nuts3.csv`, `README.md` ... - belong to
+other scripts, not to `veg_grids.py`.)
+
+## Sanity summary
+
+Box mean = cos(latitude)-weighted mean over the native pixels; for each product a fixed pixel set is used
+(pixels valid in >= 90 % of the April-September steps, to avoid composition drift), except for the NOAA CDR
+monthly clear-sky composites, where every available pixel is used. MUSES is restricted to pixel centres inside
+the lon/lat box. Seasons: mean over all steps whose centre falls in the months, per year; decades average
+complete years only.
+
+**April-September box mean by decade** (complete seasons only; partial decades show their years)
+
+| product | 1980s | 1990s | 2000s | 2010s | 2020s |
+|---|---|---|---|---|---|
+| lai_gimms4g | 2.49 (1982-1989) | 2.57 | 2.66 | 2.77 | 2.94 (2020-2020) |
+| lai_gimms4g_avhrronly | 1.67 (1982-1989) | 1.75 | 1.86 | 1.95 (2010-2015) | - |
+| lai_globmap | 2.27 (1982-1989) | 2.35 | 2.41 | 2.53 | 2.51 (2020-2023) |
+| lai_muses_1km | - | - | 2.45 | 2.57 | - |
+| lai_noaacdr_monthly | 1.51 (1982-1989) | 1.62 | 1.94 | 1.85 | 1.72 (2020-2026) |
+| ndvi_pkugimms | 0.61 (1982-1989) | 0.63 | 0.64 | 0.66 | 0.66 (2020-2022) |
+
+**April-June box mean by decade** (complete seasons only; partial decades show their years)
+
+| product | 1980s | 1990s | 2000s | 2010s | 2020s |
+|---|---|---|---|---|---|
+| lai_gimms4g | 2.58 (1982-1989) | 2.68 | 2.82 | 2.96 | 2.97 (2020-2020) |
+| lai_gimms4g_avhrronly | 1.58 (1982-1989) | 1.70 | 1.89 | 1.97 (2010-2015) | - |
+| lai_globmap | 2.15 (1982-1989) | 2.30 | 2.45 | 2.59 | 2.45 (2020-2023) |
+| lai_muses_1km | - | - | 2.46 | 2.60 | - |
+| lai_noaacdr_monthly | 1.55 (1982-1989) | 1.66 | 2.03 | 1.95 | 1.81 (2020-2026) |
+| ndvi_pkugimms | 0.60 (1982-1989) | 0.62 | 0.64 | 0.67 | 0.65 (2020-2022) |
+
+**July-September box mean by decade** (complete seasons only; partial decades show their years)
+
+| product | 1980s | 1990s | 2000s | 2010s | 2020s |
+|---|---|---|---|---|---|
+| lai_gimms4g | 2.41 (1982-1989) | 2.46 | 2.50 | 2.58 | 2.90 (2020-2020) |
+| lai_gimms4g_avhrronly | 1.76 (1982-1989) | 1.80 | 1.83 | 1.94 (2010-2015) | - |
+| lai_globmap | 2.38 | 2.39 | 2.37 | 2.46 | 2.57 (2020-2023) |
+| lai_muses_1km | - | - | 2.44 | 2.54 | - |
+| lai_noaacdr_monthly | 1.47 | 1.58 | 1.85 | 1.74 | 1.63 (2020-2026) |
+| ndvi_pkugimms | 0.62 (1982-1989) | 0.63 | 0.64 | 0.65 | 0.67 (2020-2022) |
+
+**Linear trend of the April-September mean** (OLS on annual values)
+
+| product | period | mean | slope per decade | % of mean per decade |
+|---|---|---|---|---|
+| lai_gimms4g | 1982-2000 | 2.540 | +0.089 | +3.5 |
+| lai_gimms4g | 2001-2019 | 2.721 | +0.110 | +4.0 |
+| lai_gimms4g | 1982-2015 | 2.611 | +0.097 | +3.7 |
+| lai_gimms4g | 1982-2020 | 2.638 | +0.101 | +3.8 |
+| lai_gimms4g_avhrronly | 1982-2000 | 1.720 | +0.098 | +5.7 |
+| lai_gimms4g_avhrronly | 1982-2015 | 1.799 | +0.107 | +5.9 |
+| ndvi_pkugimms | 1982-2000 | 0.619 | +0.021 | +3.4 |
+| ndvi_pkugimms | 2001-2019 | 0.650 | +0.015 | +2.4 |
+| ndvi_pkugimms | 1982-2015 | 0.631 | +0.018 | +2.9 |
+| ndvi_pkugimms | 1982-2022 | 0.636 | +0.016 | +2.5 |
+| lai_noaacdr_monthly | 1982-2000 | 1.577 | +0.150 | +9.5 |
+| lai_noaacdr_monthly | 2001-2019 | 1.903 | -0.148 | -7.8 |
+| lai_noaacdr_monthly | 1982-2015 | 1.741 | +0.184 | +10.6 |
+| lai_noaacdr_monthly | 1982-2026 | 1.737 | +0.074 | +4.3 |
+| lai_globmap | 1982-2000 | 2.312 | +0.094 | +4.0 |
+| lai_globmap | 2001-2019 | 2.477 | +0.107 | +4.3 |
+| lai_globmap | 1982-2015 | 2.379 | +0.096 | +4.0 |
+| lai_globmap | 1982-2023 | 2.405 | +0.080 | +3.3 |
+| lai_muses_1km | 2001-2019 | 2.516 | +0.105 | +4.2 |
+
+**Hansen GFC v1.13 over the box: share of the 2000 tree canopy lost per year (%)**
+
+| 2001 | 2002 | 2003 | 2004 | 2005 | 2006 | 2007 | 2008 | 2009 | 2010 | 2011 | 2012 | 2013 | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0.15 | 0.21 | 0.17 | 0.25 | 0.88 | 0.26 | 0.59 | 0.50 | 0.40 | 0.54 | 0.58 | 0.45 | 0.23 | 0.45 | 0.27 | 0.72 | 0.87 | 1.31 | 2.18 | 2.66 | 1.20 | 0.90 | 0.62 | 0.48 | 0.48 |
+
+Cumulative 2001-2025: 17.4 % of the 2000 canopy (box-mean tree cover 2000 = 29.3 %; loss is gross, regrowth not subtracted).
+
+
+**Reading the numbers**
+
+* The three gap-filled LAI records agree on the greening rate: GIMMS LAI4g +0.10, GLOBMAP +0.08-0.11, MUSES
+  (MODIS era) +0.105 m2 m-2 per decade in April-September, i.e. about +3.5 to +4.3 % per decade, in both
+  1982-2000 and 2001-2019; PKU NDVI +2.5-3.4 % per decade. The spring (April-June) increase is larger than the
+  summer (July-September) one in all of them (LAI4g AMJ +0.38 from the 1980s to the 2010s, JAS +0.17; GLOBMAP
+  AMJ +0.44, JAS +0.08), consistent with earlier green-up / denser spring canopies.
+* After 2017 the products diverge: GLOBMAP falls back (AMJ 2020-23 mean 2.45 vs 2.59 in the 2010s; 2018-2023
+  annual April-September 2.44-2.64), while LAI4g (consolidated to MODIS, ends 2020) keeps rising and PKU NDVI is flat.
+  That is the period of drought and of the bark-beetle salvage peak (2019-2020: 2.2-2.7 % of the 2000 canopy
+  lost per year in GFC, 20.7-21.9 million m3 of registered beetle spruce per year nationally; 2021: 1.2 % and 14.2).
+* Absolute levels differ by product (LAI4g 2.5-2.9, GLOBMAP/MUSES 2.3-2.6, LAI4g AVHRR-only 1.7-2.0, NOAA CDR
+  1.5-2.0): use relative changes, not levels, when comparing. The consolidated LAI4g is rescaled pixel-wise to
+  the MODIS level over the whole record, which is why it sits 0.8 above the AVHRR-only version also in the 1980s.
+* NOAA CDR is **not** usable for a single trend: annual April-September means jump from ~1.7-1.8 (NOAA-14, 1998-2000)
+  to ~1.8-2.0 (NOAA-16, 2001-2005) and drop from 2.02-2.05 (NOAA-19, 2010-2013) to 1.65-1.84 (S-NPP/NOAA-20 VIIRS, 2014-), and
+  1992 (NOAA-11 + Pinatubo) is a low outlier; the -7.8 %/decade "trend" in 2001-2019 is the 2014 AVHRR->VIIRS
+  break. Within-sensor segments (e.g. 2001-2013, 2014-2026) can be used.
+
 
 ---------------------------------------------------------------------------------------------------------
 
@@ -28,14 +147,17 @@ SUMMARY_PLACEHOLDER
 * Citation: Cao, S., Li, M., Zhu, Z., et al. (2023) Spatiotemporally consistent global dataset of the GIMMS
   leaf area index (GIMMS LAI4g) from 1982 to 2020. ESSD 15, 4877-4899, doi:10.5194/essd-15-4877-2023. Licence CC BY 4.0.
 * Time: 1982-01 to 2020-12, half-monthly (days 1-15 and 16-end of month), 936 steps. Grid 1/12 degree, 33 x 53 cells.
-* Variables: `LAI` (m2 m-2), `QC` (two-digit code; see variable comment; 2004-2020 has no QC = -1).
+* Variables: `LAI` (m2 m-2), `QC` (two-digit code, see variable comment; the readme says QC covers 1982-2003,
+  but codes are also present in 2004-2020, where values are MODIS-based; -1 = no QC).
 * Processing: box cut from each global GeoTIFF, fill 65535 -> NaN, x0.001. No QC masking (product is
   gap-filled; QC kept).
 * Construction / known consistency issues: 1982-2003 is AVHRR (BPNN trained on Landsat-derived LAI, driven by
   GIMMS NDVI3g / PKU-NDVI inputs); **2004-2020 is reprocessed MODIS C6 LAI**, consolidated pixel-wise to the
-  AVHRR series (random forest / linear matching over the overlap). The authors report the consolidation removes
-  the level offset, but the trend after 2004 is a MODIS trend; a test with the AVHRR-only version
-  (`lai_gimms4g_avhrronly.nc`, see 1.2) is the check. AVHRR issues inherited from NDVI3g: NOAA satellite
+  AVHRR series (random forest / linear matching over the overlap). The consolidation rescales the whole
+  AVHRR period pixel-wise to the MODIS level (QC first digit = matching method), so absolute values are ~0.8
+  higher than the AVHRR-only version even in the 1980s; the trend after 2004 is a MODIS trend. The AVHRR-only
+  version (`lai_gimms4g_avhrronly.nc`, see 1.2) is the check: it gives a similar relative greening
+  (+5.9 %/decade 1982-2015 vs +3.7 % for the consolidated version, about +0.10 m2 m-2/decade in both). AVHRR issues inherited from NDVI3g: NOAA satellite
   changes (NOAA-7/9/11/14/16/17), orbital drift of NOAA-11 and NOAA-14 (later overpass -> larger solar zenith
   angle, spurious browning in the late 1980s/1990s), Pinatubo aerosol 1991-1993, snow/cloud contamination in
   winter (QC 2), saturation of NDVI-based LAI above ~LAI 5 in dense forest.

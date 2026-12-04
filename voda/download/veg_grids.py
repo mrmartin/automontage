@@ -5,7 +5,7 @@ Steps (default: all, in this order):
     lai4g      GIMMS LAI4g V1.2 (AVHRR 1982-2003 + MODIS-consolidated 2004-2020), 1/12 deg, half-monthly
     lai4g_avhrr  GIMMS LAI4g V1.2 AVHRR-only version 1982-2015 (no MODIS consolidation), for splice checks
     pkundvi    PKU GIMMS NDVI V1.2 (AVHRR 1982-2003 + MODIS-consolidated 2004-2022), 1/12 deg, half-monthly
-    noaacdr    NOAA CDR AVHRR (1981-2013) / VIIRS (2014-) LAI+FAPAR, 0.05 deg daily (AWS open data, range reads)
+    noaacdr    NOAA CDR AVHRR (1981-2013) / VIIRS (2014-) LAI + QA, 0.05 deg daily (AWS open data, HTTP range reads)
     globmap    GLOBMAP LAI V3 (AVHRR 1981-2000, MODIS 2001-2023), 8 km, half-monthly / 8-day
     muses      MUSES (GLASS-algorithm) MODIS LAI, 1 km sinusoidal, monthly 2000-2019
     gfc        Hansen/UMD Global Forest Change -> 0.01 deg (~1 km) tree cover 2000 + annual loss fractions
@@ -18,6 +18,7 @@ Layout
     data/raw/veg/<source>/      raw downloads (git-ignored); global archives are deleted once the box is cut
     data/veg/*.nc|*.tif|*.csv   cropped products (BOX below), NetCDF4 zlib, CF-style coordinates
 
+External tools: `unar` (RAR archives of GLOBMAP and MUSES) and `pdftotext` (poppler; forest reports).
 All downloads use the generic User-Agent of voda.download._http.  Downloaded files are parsed as data
 only (GeoTIFF/NetCDF/HDF4 bytes, never executed).  Only public, anonymous sources are used.
 """
@@ -181,7 +182,9 @@ GIMMS = {
         qc_desc=("QC 1982-2003 (two digits): first digit = consolidation method "
                  "(1 random forest, 2-4 linear functions, 5 difference matching), second digit = QC of "
                  "GIMMS LAI before consolidation (0 good, 1 spline interpolation, 2 possible snow/cloud). "
-                 "2004-2020 values come from reprocessed MODIS LAI and carry no QC (fill)."),
+                 "The product readme states QC coverage 1982-2003; the files nevertheless carry codes in "
+                 "2004-2020 (MODIS-based values), which should not be interpreted as AVHRR quality. "
+                 "-1 = no QC (fill 65535)."),
         gattrs=dict(
             title="GIMMS LAI4g V1.2 (AVHRR-MODIS consolidated), Morava/Dyje box",
             source="https://doi.org/10.5281/zenodo.8281930 (files GIMMS_LAI4g_AVHRR_MODIS_consolidated_*.zip)",
