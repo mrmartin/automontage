@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+import json
 from pathlib import Path
 
 import numpy as np
@@ -247,9 +248,41 @@ def _capture(basin, uid, hgr):
     return np.array([uid]), np.array([1.0])
 
 
-def build(basin, tslice=None, with_reservoirs=True, with_use=True, with_links=True, verbose=False) -> dict:
+RULES_FILE = MODEL / "reservoir_rules.json"
+QNORM_CAP = 0.5      # generic rule: the normal release is at most this share of the mean inflow
+#                      (the published "augmented flow" QN refers to a profile downstream for some dams)
+# lower reservoir of a system (evens out the power plant's daily peaks): passes on what the upper one releases
+SYSTEM_LOWER = {"Vír II": "Vír I", "Mohelno": "Dalešice", "Znojmo": "Vranov"}
+
+
+def apply_rules(h, res, rules: dict, verbose=False):
+    """Replace the generic rule by the documented / fitted one (voda/prep/res_rules.py) where there is one."""
+    names = list(res.name)
+    for name, o in rules.items():
+        if name not in names:
+            continue
+        i = names.index(name)
+        h["res_target"][i, :] = np.asarray(o["target"])
+        h["res_zb"][i, :] = np.asarray(o["zb"])
+        h["res_zq"][i, :] = np.asarray(o["zq"])
+        h["res_zw"][i, :] = np.asarray(o["zw"])
+        h["res_par"][i, route.R_TAU] = o["tau"]
+        if verbose:
+            print(f"rule of {name}: fitted to {o['gauges'][0]}")
+    for low, up in SYSTEM_LOWER.items():
+        if low in names and up in rules and up in names:
+            i = names.index(low)
+            h["res_target"][i, :] = 0.9
+            h["res_zb"][i, :] = 0.0
+            h["res_zq"][i, :] = res.qmin.values[i]
+            h["res_par"][i, route.R_TAU] = 0.5
+
+
+def build(basin, tslice=None, with_reservoirs=True, with_use=True, with_links=True, verbose=False, rules="file") -> dict:
     """Arrays for route.run_route for the present-day (2025) system on the basin's time axis.
 
+    rules: "file" = operating rules from data/model/reservoir_rules.json where available,
+           "generic" = the generic rule for every reservoir, or a dict in the file's format.
     Extra keys (ignored by the router, used by scenarios): 'res_table', 'user_table'.
     """
     time = basin.time if tslice is None else basin.time[tslice]
@@ -331,7 +364,7 @@ def build(basin, tslice=None, with_reservoirs=True, with_use=True, with_links=Tr
         if not with_use:
             res_draw[:] = 0.0
         qn = np.where(np.isfinite(res.qn), res.qn - draw_mean, res.qmin)
-        qnorm = np.maximum(res.qmin, qn).values.astype(float)
+        qnorm = np.maximum(res.qmin, np.minimum(qn, QNORM_CAP * res.qa)).values.astype(float)
         # compensation reservoirs pass on the guaranteed release of the main reservoir above them
         names = list(res.name)
         for low, up in COMPENSATION.items():
@@ -346,6 +379,10 @@ def build(basin, tslice=None, with_reservoirs=True, with_use=True, with_links=Tr
         h.update(res_unit=res.uid.values.astype(np.int32), res_par=par, res_draw=res_draw,
                  res_v0=(res.vdead + 0.8 * (res.vsup - res.vdead)).values.astype(float), res_t0=t0.astype(np.int64),
                  **generic_rule(qnorm, res.qmin.values))
+        if rules == "file":
+            rules = json.loads(RULES_FILE.read_text()) if RULES_FILE.exists() else {}
+        if isinstance(rules, dict) and rules:
+            apply_rules(h, res, rules, verbose)
 
     if with_links and with_use:
         chp = np.asarray(u.chp.astype(str).tolist())
