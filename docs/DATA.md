@@ -32,7 +32,8 @@ and results (`data/results/`).
 | planned reservoirs | Generel LAPV 2020 (MZe) | 33 protected sites in the basin with volume, flooded area, catchment (`data/human/lapv_sites.csv`) | public document |
 | crop areas and yields | ČSÚ figures in the MZe crop outlook reports and the yearly report on agriculture; FAOSTAT (Zenodo mirrors) | Czech lands by crop 1982-2025 (cereals) and 1989-2025 (other crops); Czechoslovakia 1961-1992; Austria, Slovakia; regions only 2017-2024 (`data/veg/README.md`) | public documents; FAOSTAT CC BY 4.0 |
 | leaf area from satellites | GIMMS LAI4g V1.2 (Zenodo), PKU GIMMS NDVI | half-monthly, 1/12 degree, 1982-2020 (`data/veg/README_gridded.md`) | CC BY 4.0 |
-| land-use history | HILDA+ v2b (Zenodo) | yearly land use at 1 km, 1960-2020; CORINE 2000-2018 and Hansen forest loss for checks | CC BY 4.0 |
+| land-use history | HILDA+ v2b (Zenodo) | yearly land use at 1 km, 1960-2020; CORINE 2000-2018 and Hansen forest loss 2001-2025 for checks | CC BY 4.0 |
+| other leaf-area records | GLOBMAP V3, MUSES (MODIS), NOAA CDR | 1981-2023, 2000-2019, 1981-2026; for cross-checks, not used in the model. NOAA CDR has sensor breaks in 2001 and 2014 | see `data/veg/README_gridded.md` |
 | reservoir operation | Povodí Moravy water-balance reports and press releases; MŽP Dunaj-Dyje study; ČHMÚ gauges at dams | Vranov dispatch graph; level and volume on the first of each month 2020-2025 for 26 reservoirs; daily inflow and outflow at dams; extraordinary operations by year (`data/human/README_operation.md`) | public documents |
 | cross-check sets | CAMELS-CZ, LamaH-CE, Caravan/GRDC, EStreams | catchment forcing and flow for comparison | CAMELS-CZ licence unclear (treated as non-commercial), EStreams CC BY-NC |
 

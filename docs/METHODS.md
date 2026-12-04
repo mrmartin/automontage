@@ -299,14 +299,14 @@ available in this environment, so the groundwater model has not been run.
 
 1. **The model reproduces about 70 % of the observed drying.** At 96 gauges with
    long records, mean flow fell by 28 % between 1961-1990 and 2011-2025; the model gives
-   20 %. Low flow (Q355) fell by 31 %; the model gives 23 % (16 % in the split-sample fit,
+   20 %. Low flow (Q355) fell by 31 %; the model gives 24 % (16 % in the split-sample fit,
    4 % before valley-floor uptake was added). Against observations, simulated mean flow is
    1-11 % low before 1990 and 5-7 % high in 2015-2024; minimum flows are 15-31 % low before
    1990 and right since 2015. Checked: interpolated precipitation follows the stations
    (change at 48 long-record stations -1.6 %, model -2.2 %), though single stations range
    from -17 % to +14 %, so the basin change is uncertain by about 1.5 points; the longer
-   vegetation season (about 1 point); crop mix, yields, satellite leaf area and land cover
-   (1 point of mean flow, 3 of low flow); a non-linear groundwater store (no effect). Still
+   vegetation season (about 1 point); crop mix, yields, satellite leaf area and land cover,
+   together with the reservoir rules (1 point of mean flow, 4 of low flow); a non-linear groundwater store (no effect). Still
    open: wind and humidity effects on evaporation that station data only partly capture
    (measured pan evaporation rose 11.6 %, model PET 8.1 %), the precipitation records, and
    changes in how low flows are measured. Consequence: projected declines are probably
@@ -314,7 +314,8 @@ available in this environment, so the groundwater model has not been run.
 2. Reservoir rules are documented for Vranov only (and one line for Brno). Twenty more are
    fitted to measured outflow and storage, which describes how the dams were run in
    the years of record and may not hold in a drier climate or after a change of manual; seventeen
-   keep a generic rule. Low flow of the Jihlava below Dalešice is 30 % too low. The
+   keep a generic rule. Low flow of the Jihlava below Dalešice and of the Svratka at
+   Židlochovice is 30 % too low. The
    simulated inflow to the big dams is peakier than the measured one.
 3. Water use before 2002 and outside Czechia is assumed or missing.
 4. The drainage map shows built systems; many are 40-60 years old and partly out of order,

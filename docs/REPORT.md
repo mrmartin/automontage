@@ -77,7 +77,7 @@ exceeded 355 days a year, the legal low-flow reference.)
 Reading: mean flows and their year-to-year course are reliable from about 100 km² up. Low
 flows are reliable on the larger rivers and uncertain on small catchments (individual
 streams can be off by a factor of two either way). Two rivers have low flows that are
-clearly too low in the model: the Svitava (Q355 at Bílovice 0.60 against 1.23 m³/s; its
+clearly too low in the model: the Svitava (Q355 at Bílovice 0.54 against 1.23 m³/s; its
 deep chalk aquifer is not represented) and the Bečva (1.1 against 1.8 m³/s at Dluhonice).
 
 ### The main weakness: the model reproduces about 70 % of the observed drying
@@ -89,7 +89,7 @@ At 96 gauges with long records, between 1961-1990 and 2011-2025 (median change):
 | | observed | model | before vegetation history and reservoir rules | first version of the model |
 |---|---|---|---|---|
 | mean flow | -28 % | -20 % | -19 % | -21 % |
-| low flow Q355 | -31 % | -23 % | -20 % | -4 % |
+| low flow Q355 | -31 % | -24 % | -20 % | -4 % |
 
 The first version had dry years that were not dry enough: yearly minimum flows were
 60-80 % too high in 1992, 2003, 2018 and 2022. The cause was a missing process. Trees and
@@ -98,7 +98,7 @@ would otherwise feed the stream. With this process switched on (it takes up to 7
 base flow on 3 % of the land, more on river gravels) and with the yearly minima added to the
 calibration target, the low-flow decline went from -4 % to -20 %, and simulated minimum
 flows in 2015-2024 came within 1-8 % of the observed ones (before: 26-33 % too high). The
-vegetation history and the reservoir rules described below moved it further to -23 %.
+vegetation history and the reservoir rules described below moved it further to -24 %.
 
 What is still wrong:
 
@@ -134,7 +134,9 @@ grew, without fitting anything to flow:
 * **Forest and grassland.** Leaf area from satellites, 1982-2020, relative to what the
   model's own temperature-driven season already gives.
 * **Land cover.** Cropland fell from 60 % of the area (1961) to 44 % (2020); grassland rose
-  from 8 % to 18 %, forest from 29 % to 32 %, built-up land from 3.5 % to 5.3 %.
+  from 8 % to 18 %, forest from 29 % to 32 %, built-up land from 3.5 % to 5.3 % (HILDA+
+  reconstruction). The fall of cropland after 2000 is probably overstated: CORINE maps
+  show arable land going from 42 % to 41 % in 2000-2018.
 
 What it did to cropland: water use moved from late summer to spring. Against the 1981-2010
 mean, April was at 0.87 in the 1960s and 1.07 in the 2010s; August at 1.08 and 0.89. Winter
@@ -142,7 +144,8 @@ crops and rapeseed are green and transpiring in April and are harvested in July;
 potatoes, fodder and spring crops they replaced were at full canopy in August. Over the
 year the cropland coefficient rose by 6 %. The satellites confirm the spring rise (April
 +10 % between the 1980s and the 2010s) but not the August fall, so the second half is less
-certain.
+certain. Three satellite records agree that the whole area got greener by about 4 % per
+decade since 1982, two to five times more in April-June than in July-September.
 
 Effect on basin runoff in 2011-2025 (about 120 mm a year):
 
@@ -163,9 +166,9 @@ Effect on basin runoff in 2011-2025 (about 120 mm a year):
   83 of every 100 mm of rain already evaporate. A crop that takes more in April leaves a
   drier soil that gives less in July. Only what would otherwise have drained to groundwater
   in a wet spring is lost to the rivers.
-* **The decline at the gauges** moved from -19 % to -20 % for mean flow and from -20 % to
-  -23 % for low flow, against -28 % and -31 % observed. Vegetation is not the missing
-  part.
+* **The decline at the gauges**, with vegetation and the new reservoir rules together,
+  moved from -19 % to -20 % for mean flow and from -20 % to -24 % for low flow, against
+  -28 % and -31 % observed. Vegetation is not the missing part.
 * **Limits.** Crop coefficients are from the literature, not measured here. Crop areas by
   region were only available for recent years, so every region follows the national trend.
   Field measurements of soil moisture under rapeseed and wheat in dry springs would be the
@@ -203,11 +206,17 @@ published minimum, cut it when storage is low). Now:
 | full model: mean error of filling | 0.13 | 0.07 |
 
 What changed downstream: low flow of the Dyje at Znojmo is now right (Q355 2.9 m³/s against
-2.8 observed in 2011-2025; before 3.2). Two things got worse. Low flow of the Jihlava below
-Dalešice is now 30 % too low (Ivančice 1.5 against 2.2 m³/s; before 2.9, which was 30 % too
-high): the model has 10 % too little water on the Jihlava and the fitted rule passes the
-shortage on. And the fitted rules are less sure outside the conditions they were fitted
-in than a written rule would be.
+2.8 observed in 2011-2025; before 3.2), and so is the Dyje at Ladná (8.4 against 8.4). Two
+rivers got worse:
+
+* **Jihlava below Dalešice:** Q355 at Ivančice 1.5 against 2.2 m³/s (before 2.9, which was
+  30 % too high). The model has about 10 % too little water on the Jihlava and the fitted
+  rule passes the shortage on.
+* **Svratka at Židlochovice:** 2.9 against 4.1 m³/s (before 3.3). Most of the gap is the
+  Svitava, which joins above the gauge and is 0.7 m³/s short.
+
+A fitted rule describes how a dam was run in the years of record. It is less sure than a
+written rule once the climate leaves that range.
 
 **Consequence for everything below:** changes over time, past and future, are probably
 understated by a quarter to a third. Differences between measures at the same time are much less
@@ -240,14 +249,14 @@ Flow at the main profiles (m³/s; simulated actual, observed in brackets):
 | profile | mean 1961-1990 | mean 2011-2025 | Q355 1961-1990 | Q355 2011-2025 |
 |---|---|---|---|---|
 | Morava, Olomouc | 27.6 (28.4) | 20.7 (21.2) | 5.8 (6.5) | 4.2 (4.3) |
-| Morava, Kroměříž | 52.8 (52.9) | 40.1 (39.7) | 9.1 (11.0) | 6.6 (8.1) |
+| Morava, Kroměříž | 52.8 (52.9) | 40.1 (39.7) | 9.0 (11.0) | 6.5 (8.1) |
 | Morava, Strážnice | 62.7 (61.2) | 48.4 (44.7) | 9.8 (12.8) | 7.4 (7.8) |
 | Bečva, Dluhonice | 18.3 (16.9) | 14.6 (14.2) | 1.4 (2.2) | 1.1 (1.8) |
-| Svratka, Židlochovice | 16.3 (15.4) | 12.6 (12.3) | 4.0 (4.6) | 3.2 (4.1) |
+| Svratka, Židlochovice | 16.3 (15.4) | 12.6 (12.3) | 3.9 (4.6) | 2.9 (4.1) |
 | Jihlava, Ivančice | 9.5 (11.1) | 7.3 (7.5) | 1.7 (2.4) | 1.5 (2.2) |
 | Dyje, Znojmo | 8.3 (10.2) | 6.9 (7.4) | 2.8 (3.5) | 2.9 (2.8) |
-| Dyje, Ladná | 37.5 | 29.6 (28.5) | 9.0 | 8.8 (8.4) |
-| Morava + Dyje, outlet | 106.0 | 83.2 | 20.8 | 17.0 |
+| Dyje, Ladná | 37.5 | 29.6 (28.5) | 8.9 | 8.4 (8.4) |
+| Morava + Dyje, outlet | 106.0 | 83.2 | 20.7 | 17.4 |
 
 (The upper Dyje is too dry in the model before 1990. The Austrian precipitation records
 of that time look too low against Czech stations nearby.)
@@ -258,8 +267,8 @@ of that time look too low against Czech stations nearby.)
 **The human footprint** (actual minus natural, 1991-2020):
 
 * Reservoirs raise low flow below the big dams, up to threefold: Q355 of the Dyje at Znojmo
-  1.0 -> 2.9 m³/s, Svratka at Židlochovice 2.0 -> 3.5, Dyje at Ladná 4.8 -> 8.8. At the
-  outlet 13.8 -> 18.0 m³/s. On the Jihlava at Ivančice the model gives 1.2 -> 1.5, which is
+  1.0 -> 2.9 m³/s, Svratka at Židlochovice 2.0 -> 3.2, Dyje at Ladná 4.8 -> 8.5. At the
+  outlet 13.8 -> 18.6 m³/s. On the Jihlava at Ivančice the model gives 1.2 -> 1.5, which is
   too little (observed 2.4; see the reservoir rules above).
 * Water use takes 2.5 m³/s of mean flow at the outlet (2.4 %). Locally it matters more: the
   Svitava at Bílovice loses 14 % of its mean flow to Brno's wells at Březová.
