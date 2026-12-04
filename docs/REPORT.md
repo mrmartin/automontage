@@ -21,13 +21,13 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
   length in 1961-1990, 49 % in 2015-2019. Stream length dry for more than half the year
   doubled to 8,000 km.
 * **The future, 68 climate-model runs.** Mean flow hardly changes at the ensemble median
-  (+2 % by 2041-2070 on the middle path, -6 % on the high-emission path), because the
+  (0 % by 2041-2070 on the middle path, -7 % on the high-emission path), because the
   models expect a little more rain. Low flow falls in most runs: Q355 of the Morava at
-  Strážnice -12 % (middle) and -24 % (high), range -46 % to +10 %.
+  Strážnice -15 % (middle) and -27 % (high), range -47 % to +7 %.
 * **The climate models did not see the last 15 years coming.** 2011-2025 had 5 % less
   precipitation than 1981-2010; only 3 % of model runs are that dry in those years. If
   precipitation stays where it is now, runoff in 2041-2070 is 15-18 % below 1981-2010, not
-  +2 to -6 %. The ensemble median should be read as the optimistic half.
+  0 to -7 %. The ensemble median should be read as the optimistic half.
 * **Measures.** Only added water or added storage changes low flow on the large rivers: a
   Danube transfer (+2 or +4 m³/s on the lower Dyje, as much as is brought in) or reservoirs
   on all 28 protected sites (+4 m³/s on the Morava, an upper bound). Six new reservoirs
@@ -318,13 +318,15 @@ Today's reservoirs and water use, climate from 33 runs of the middle path (SSP2-
 | **middle path** temperature | +1.6 °C | +2.1 °C | +2.7 °C |
 | precipitation | +4 % | +3 % | +3 % |
 | evaporative demand | +6 % | +8 % | +10 % |
-| runoff | +4 % (-8 to +17) | +2 % (-14 to +14) | 0 % (-13 to +15) |
+| runoff | +3 % (-9 to +15) | 0 % (-16 to +12) | -2 % (-15 to +14) |
 | **high emissions** temperature | +1.8 °C | +3.1 °C | +5.4 °C |
 | precipitation | +3 % | +1 % | 0 % |
 | evaporative demand | +6 % | +10 % | +19 % |
-| runoff | +1 % (-15 to +20) | -6 % (-21 to +9) | -11 % (-42 to +1) |
+| runoff | 0 % (-17 to +18) | -7 % (-22 to +7) | -12 % (-43 to 0) |
 
-Groundwater recharge changes like runoff.
+Groundwater recharge changes like runoff. The reference years 1981-2010 have the vegetation
+of their time and the future keeps today's greener one, so 1-2 points of the change are
+vegetation that has already changed.
 
 ![profiles](fig/future_profiles.png)
 ![map of low-flow change](fig/future_q355_map.png)
@@ -333,24 +335,25 @@ Flow at main profiles in 2041-2070 (median, 10-90 % range in brackets):
 
 | profile | mean flow, middle | mean flow, high | summer flow, middle | summer flow, high | Q355, middle | Q355, high |
 |---|---|---|---|---|---|---|
-| Morava, Olomouc | +2 % | -4 % | -8 % | -18 % | -12 % (-34 to +13) | -22 % (-43 to +9) |
-| Morava, Strážnice | +2 % | -6 % | -12 % | -19 % | -12 % (-35 to +10) | -24 % (-46 to +5) |
-| Bečva, Dluhonice | +2 % | -6 % | -15 % | -24 % | -22 % (-41 to +5) | -38 % (-50 to -10) |
-| Svratka, Židlochovice | +1 % | -7 % | -10 % | -18 % | -10 % (-25 to +13) | -19 % (-33 to -1) |
-| Dyje, Ladná | 0 % | -8 % | -10 % | -19 % | 0 % (-4 to 0) | -1 % (-8 to 0) |
-| Morava + Dyje, outlet | +2 % | -6 % | -10 % | -18 % | -9 % (-25 to +7) | -20 % (-32 to +1) |
+| Morava, Olomouc | 0 % | -6 % | -10 % | -20 % | -14 % (-35 to +11) | -25 % (-45 to +5) |
+| Morava, Strážnice | 0 % | -7 % | -15 % | -20 % | -15 % (-36 to +7) | -27 % (-47 to +2) |
+| Bečva, Dluhonice | +1 % | -7 % | -17 % | -25 % | -25 % (-45 to +2) | -40 % (-54 to -14) |
+| Svratka, Židlochovice | 0 % | -8 % | -11 % | -19 % | -8 % (-19 to +7) | -13 % (-23 to 0) |
+| Dyje, Ladná | -1 % | -9 % | -11 % | -18 % | -1 % (-8 to +3) | -2 % (-11 to 0) |
+| Morava + Dyje, outlet | +1 % | -7 % | -11 % | -19 % | -10 % (-24 to +6) | -18 % (-31 to 0) |
 
 * **Mean flow changes little at the median; summer and low flows fall in most runs.**
-  Winters get wetter, summers evaporate more. On the high-emission path 71 % of runs have
-  less runoff in 2041-2070 and 43 % have over 10 % less.
+  Winters get wetter, summers evaporate more. On the high-emission path 74 % of runs have
+  less runoff in 2041-2070 and 46 % have over 10 % less.
 * **The spread between climate models is larger than the difference between the paths**
   until about 2060. Precipitation decides: across the runs, 1 % less precipitation means
   2 % less runoff, and 1 °C of warming means 3 % less.
 * **Below the big dams low flow holds** as long as the reservoirs can keep their minimum
-  release (Dyje at Znojmo and Ladná: no change at the median). In the driest tenth of the
-  high-emission runs they run empty by the end of the century and Q355 drops by about 70 %.
-* **Unregulated rivers lose most**: the Bečva -22 % to -38 % of Q355 by mid-century; by
-  2071-2100 on the high-emission path the Morava at Strážnice -40 % (-60 to -18).
+  release (Dyje at Znojmo and Ladná: -1 to -2 % at the median). In the driest tenth of the
+  high-emission runs they run empty by the end of the century and Q355 drops by 70 % and
+  more.
+* **Unregulated rivers lose most**: the Bečva -25 % to -40 % of Q355 by mid-century; by
+  2071-2100 on the high-emission path the Morava at Strážnice -41 % (-60 to -21).
 
 ### Why the median is probably too optimistic
 
