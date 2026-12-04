@@ -255,6 +255,10 @@ QNORM_CAP = 0.5      # generic rule: the normal release is at most this share of
 SYSTEM_LOWER = {"Vír II": "Vír I", "Mohelno": "Dalešice", "Znojmo": "Vranov"}
 
 
+RELATIVE_RELEASE = True
+SYSTEM_UPPER = {v: k for k, v in SYSTEM_LOWER.items()}
+
+
 def apply_rules(h, res, rules: dict, verbose=False):
     """Replace the generic rule by the documented / fitted one (voda/prep/res_rules.py) where there is one."""
     names = list(res.name)
@@ -264,6 +268,17 @@ def apply_rules(h, res, rules: dict, verbose=False):
         i = names.index(name)
         h["res_target"][i, :] = np.asarray(o["target"])
         zb, zq, zw = np.asarray(o["zb"]), np.asarray(o["zq"]), np.asarray(o["zw"])
+        # The rule was fitted with the inflow scaled to close the water balance with the observed
+        # outflow. The model's own inflow at the dam is 1 / inflow_factor of that, so the releases
+        # are taken in the same proportion: the reservoir then fills and empties as in the fit
+        # instead of running dry (or spilling) on the model's bias in the inflow.
+        if RELATIVE_RELEASE:
+            zq = zq / float(o.get("inflow_factor", 1.0))
+        # Systems: the rule gives the release below the lower reservoir, so the upper one also
+        # passes on what is withdrawn directly from the lower one.
+        low = SYSTEM_UPPER.get(name)
+        if low in names:
+            zq = zq + h["res_draw"][names.index(low)][None, :] * np.asarray(zw)[:, None]
         k = zq.shape[0]                              # zones in the stored rule; the last one extends downwards
         h["res_zb"][i, :, :, :] = -1.0
         h["res_zb"][i, :, :k - 1, :] = zb
@@ -280,7 +295,7 @@ def apply_rules(h, res, rules: dict, verbose=False):
             h["res_target"][i, :] = 0.9
             h["res_zb"][i, :] = -1.0
             h["res_zq"][i, :] = res.qmin.values[i]
-            h["res_par"][i, route.R_TAU] = 0.5
+            h["res_par"][i, route.R_TAU] = 1.0        # passes the surplus on within the day
 
 
 def build(basin, tslice=None, with_reservoirs=True, with_use=True, with_links=True, verbose=False, rules="file") -> dict:

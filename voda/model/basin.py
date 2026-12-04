@@ -161,7 +161,7 @@ class Basin:
             vidx = (yi * 12 + tt.month.values - 1).astype(np.int64)
             veg_a = np.ascontiguousarray(veg[idx].reshape(n, core.K_CLASSES, -1), np.float32)
             frac_a = np.repeat(fr[:, :, None], veg.shape[2], axis=2)
-            if self.dfrac is not None and self.landuse and veg is self.veg:
+            if self.dfrac is not None and self.landuse:
                 d = self.dfrac[idx].copy()
                 # arable land: shared between plain and tile-drained cropland in the unit's own proportion
                 cr = fr[:, core.CROP] + fr[:, core.CROP_DRAINED]

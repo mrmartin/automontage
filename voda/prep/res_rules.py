@@ -83,9 +83,11 @@ def rule_arrays(x, qref, fixed=None):
     if fixed:
         if "target" in fixed:
             target = np.asarray(fixed["target"], float)
-        if "zq_ratio" in fixed:                      # documented stages: boundaries, and releases relative
-            ratio = np.asarray(fixed["zq_ratio"], float)      # to the first stage; the level is fitted
-            zq = np.minimum(zq[0][None, :] * ratio, np.asarray(fixed["zq_max"], float))
+        if "zq_shape" in fixed:                      # documented stages: boundaries, and the step of each stage
+            shape = np.asarray(fixed["zq_shape"], float)      # between the first stage (level fitted) and the floor
+            floor = float(fixed["zq_floor"])
+            first = np.maximum(zq[0], floor)
+            zq = np.minimum(floor + (first[None, :] - floor) * shape, np.asarray(fixed["zq_max"], float))
             zb = np.asarray(fixed["zb"], float)
             k = len(zq)
             zw = np.concatenate([zw, np.full(max(k - 3, 0), zw[-1])])[:k]
@@ -204,8 +206,9 @@ def build_documented():
     not: the level follows line RS1 within a few per cent of the storage, while the outflow
     stays well below the tabulated values (median 3-6 m3/s where the table says 9), which are
     therefore read as ceilings. So line RS1 becomes the target filling, lines RS2-RS5 the zone
-    boundaries, the tabulated releases the upper limits, and the release of each stage keeps its
-    tabulated ratio to the first stage while the level of the first stage is fitted. Levels
+    boundaries, the tabulated releases the upper limits and the release of the last stage
+    (3.40 m3/s) the floor; the level of the first stage is fitted and the stages between keep
+    their tabulated position between the two. Levels
     become shares of the active storage with the level-volume relation of the water-management
     balance reports (2020-2024). The month takes the mean of the lines at its start and its end.
     Brno: the yearly drawdown to 225 m from 1 November, refill in March."""
@@ -235,11 +238,15 @@ def build_documented():
     fr = 0.5 * (fr + np.roll(fr, -1, axis=1))                        # line at the start of the month -> mean over the month
     fr = np.minimum.accumulate(fr, axis=0)                           # lines never cross
     qv = q.values
+    floor = float(qv[-1].min())                                      # release of the last stage, 3.40 m3/s all year
+    span = np.maximum(qv[1] - floor, 1e-9)
     doc["Vranov"] = dict(target=fr[0].round(4).tolist(), zb=fr[1:].round(4).tolist(),
-                         zq_ratio=(qv[1:] / qv[1]).round(4).tolist(), zq_max=qv[1:].round(3).tolist(),
+                         zq_shape=np.clip((qv[1:] - floor) / span, 0, 1).round(4).tolist(), zq_floor=floor,
+                         zq_max=qv[1:].round(3).tolist(),
                          source=str(v.source.iloc[0]), level_volume_max_err=round(err, 4),
                          note="dispatch graph: target = line RS1, zb = lines RS2-RS5 (share of active storage), "
-                              "zq_max = tabulated releases of stages RS1-RS5, zq_ratio = the same relative to RS1")
+                              "zq_max = tabulated releases of stages RS1-RS5, zq_floor = release of stage RS5, "
+                              "zq_shape = position of each stage between the floor (0) and stage RS1 (1)")
     fb, _ = frac_of_level("Brno", [225.0])
     t = np.ones(12)
     t[[10, 11, 0, 1]] = round(float(fb[0]), 3)
@@ -247,7 +254,7 @@ def build_documented():
                        note="yearly winter drawdown; share of active storage at 225 m from the level-volume relation")
     DOC.write_text(json.dumps(doc, indent=1, ensure_ascii=False))
     for k, d in doc.items():
-        print(k, {a: (np.round(np.asarray(b), 2).tolist() if isinstance(b, list) else b) for a, b in d.items() if a in ("zb", "zq_ratio", "target", "level_volume_max_err")})
+        print(k, {a: (np.round(np.asarray(b), 2).tolist() if isinstance(b, list) else b) for a, b in d.items() if a in ("zb", "zq_shape", "target", "level_volume_max_err")})
     return doc
 
 
@@ -353,7 +360,7 @@ def fit_one(name, c, common, seed=1, verbose=True):
     out["fit"] = case.score(rel)[1]
     target, zb, zq, zw, tau = rule_arrays(r.x, qref, fixed)
     out.update(x=[float(v) for v in r.x], target=target.tolist(), zb=zb.tolist(), zq=zq.tolist(), zw=zw.tolist(), tau=float(tau),
-               fixed=sorted(k for k in fixed if k in ("target", "zb", "zq_ratio")))
+               fixed=sorted(k for k in fixed if k in ("target", "zb", "zq_shape")))
     if case.fok.any():                               # simulated against observed filling by calendar month
         fs = pd.DataFrame({"sim": case.fill()[case.fok], "obs": case.fill_obs[case.fok], "m": case.month[case.fok]})
         out["fill_by_month"] = fs.groupby("m")[["sim", "obs"]].median().round(3).values.tolist()

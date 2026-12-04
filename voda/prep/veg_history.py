@@ -296,6 +296,29 @@ def crops(verbose=True):
                                  kc_year=round(float(kc[i].mean()), 4)))
     out = pd.DataFrame(rows)
     out.to_csv(VEG / "crop_factor.csv", index=False)
+    # crop-mix scenarios with the canopy of the last ten years: factor by region and month
+    srows = []
+    last = slice(int(yr[-10]), int(yr[-1]))
+    y_now = pd.DataFrame(np.repeat(yld.loc[last].mean().values[None, :], 1, 0), columns=yld.columns)
+    y_all = pd.concat([yld.loc[REF[0]:REF[1]], y_now])               # reference years first, scenario row last
+    for reg in regs:
+        m = mix if reg == "CZ" else mix * pat.loc[reg].reindex(mix.columns).values[None, :]
+        m = m.div(m.sum(axis=1), axis=0)
+        now = m.loc[last].mean()
+        variants = {"today": now.copy()}
+        v = now.copy()                                # half of the rapeseed back to clover, alfalfa and grass on arable land
+        v["perennial fodder"] += 0.5 * v["winter rapeseed"]
+        v["winter rapeseed"] *= 0.5
+        variants["crop_less_rapeseed"] = v
+        variants["crop_mix_1989"] = m.loc[1985:1989].mean()
+        base = kc_history(m.loc[REF[0]:REF[1]], yld.loc[REF[0]:REF[1]]).mean(0)
+        for name, sh in variants.items():
+            mm_ = pd.concat([m.loc[REF[0]:REF[1]], sh.to_frame().T])
+            kc = kc_history(mm_, y_all)[-1]
+            srows.append(dict(region=reg, scenario=name, **{f"m{k + 1}": round(float(kc[k] / base[k]), 4) for k in range(12)},
+                              kc_year=round(float(kc.mean()), 4)))
+    sc = pd.DataFrame(srows)
+    sc.to_csv(VEG / "crop_scenarios.csv", index=False)
     if verbose:
         sh = mix.div(mix.sum(axis=1), axis=0) * 100
         print("crop mix of the Czech lands, % of arable land")
@@ -308,6 +331,8 @@ def crops(verbose=True):
             dec = x.groupby((x.index // 10) * 10)[[f"m{k}" for k in range(1, 13)] + ["kc_year"]].mean()
             print(f"\n{v}: factor by decade and month (1 = 1981-2010), last column mean coefficient")
             print(dec.round(3).to_string())
+        print("\ncrop-mix scenarios, Czech lands: factor by month and mean coefficient")
+        print(sc[sc.region == "CZ"].drop(columns="region").to_string(index=False))
         print("\nregional pattern (share relative to the country)")
         print(pat.loc[[r for r in ("CZ063", "CZ064", "CZ071", "CZ072") if r in pat.index]].round(2).T.to_string())
     return out
@@ -366,9 +391,31 @@ def lai_cells():
     return out
 
 
+def season_position() -> pd.DataFrame:
+    """Where in its season the model's vegetation stands, by year and month: the mean effective
+    day of year after the temperature shift of voda/model/pheno.py (columns nat, crop)."""
+    f = VEG / "pheno_position.csv"
+    if f.exists():
+        return pd.read_csv(f, index_col=[0, 1])
+    from voda.model import pheno
+    from voda.model.basin import Basin
+    b = Basin(start="1961-01-01", end="2025-12-31")
+    tb = (b.area / b.area.sum()).astype(b.T.dtype) @ b.T
+    eff = pheno.shifts(b.time, tb)
+    d = pd.DataFrame({"nat": eff[0], "crop": eff[1]}, index=b.time)
+    out = d.groupby([d.index.year, d.index.month]).mean().round(2)
+    out.index.names = ["year", "month"]
+    out.to_csv(f)
+    return out
+
+
 def lai():
     """Leaf area by land cover, region, year and month from the cells dominated by one cover,
-    and the factors for forest and grass -> data/veg/lai_factor.npz, data/veg/lai_class_region.csv."""
+    and the factors for forest and grass -> data/veg/lai_factor.npz, data/veg/lai_class_region.csv.
+
+    The model already moves its vegetation season with temperature (pheno.py), so the factor is
+    the observed leaf area against the leaf area the model's shifted season expects: what is left
+    is the change of canopy density, and whatever the temperature rule misses of the timing."""
     import xarray as xr
     cells = lai_cells()
     d = xr.open_dataset(VEG / LAI_FILE)
@@ -393,12 +440,23 @@ def lai():
                 rows.append(dict(cover=cls, region=reg, cells=int(m.sum()), year=int(y), **{f"m{k + 1}": round(float(lai_rm[i, k]), 3) for k in range(12)}))
     pd.DataFrame(rows).to_csv(VEG / "lai_class_region.csv", index=False)
 
-    def factor(lai_rm):
+    from voda.model.pheno import MID
+    pos = season_position()
+
+    def factor(lai_rm, kind, shifted=True):
         """Leaf area (year, month) -> coefficient factor for 1961-2025."""
-        sm = pd.DataFrame(lai_rm, index=yrs).rolling(SMOOTH, center=True, min_periods=3).mean()
-        ref = sm.loc[max(REF[0], yrs[0]):REF[1]].mean()
-        f = SOIL_SHARE + (1 - SOIL_SHARE) * cover(sm.values) / cover(ref.values)[None, :]
-        f[:, [10, 11, 0, 1]] = 1.0                    # November-February: snow and low sun, no usable signal
+        obs = pd.DataFrame(lai_rm, index=yrs)
+        ref = obs.loc[max(REF[0], yrs[0]):REF[1]].mean().values
+        exp = np.repeat(ref[None, :], len(yrs), 0)
+        if shifted:                                   # the reference season read where the model stands in it
+            x = np.r_[MID[-1] - 365.0, MID, MID[0] + 365.0]
+            y = np.r_[ref[-1], ref, ref[0]]
+            e = pos[kind].unstack().reindex(yrs).values
+            exp = np.interp(e, x, y)
+        sm = obs.rolling(SMOOTH, center=True, min_periods=3).mean().values
+        ex = pd.DataFrame(exp, index=yrs).rolling(SMOOTH, center=True, min_periods=3).mean().values
+        f = SOIL_SHARE + (1 - SOIL_SHARE) * cover(sm) / cover(ex)
+        f[:, [10, 11, 0, 1, 2]] = 1.0                 # November-March: snow and low sun, no usable signal
         f = pd.DataFrame(f, index=yrs).reindex(YEARS)
         f.loc[:yrs[0] - 1] = f.loc[yrs[0]:yrs[0] + 4].mean().values       # before the satellite record
         f.loc[yrs[-1] + 1:] = f.loc[yrs[-1] - 2:yrs[-1]].mean().values     # after it
@@ -409,7 +467,11 @@ def lai():
     out = {"years": YEARS}
     tab = []
     for cls in ("forest", "grass", "crop"):
-        fr = {r: factor(series[(c, r)][0]) for (c, r) in series if c == cls}
+        kind = "crop" if cls == "crop" else "nat"
+        fr = {r: factor(series[(c, r)][0], kind) for (c, r) in series if c == cls}
+        raw = factor(series[(cls, "all")][0], kind, shifted=False)
+        for i, y in enumerate(YEARS):
+            tab.append(dict(cover=cls, region="all, calendar months", year=int(y), **{f"m{k + 1}": round(float(raw[i, k]), 4) for k in range(12)}))
         arr = np.ones((int(reg.uid.max()) + 1, len(YEARS), 12), np.float32)
         for uid, r in zip(reg.uid.values, ureg):
             arr[int(uid)] = fr.get(r, fr["all"])
@@ -426,7 +488,10 @@ def lai():
         x = tab[(tab.cover == cls) & (tab.region == "all")].set_index("year")
         print(f"\n{cls}: leaf area index of the reference years by month (Mar-Oct):",
               np.round(np.nanmean(series[(cls, 'all')][0][:29], axis=0)[2:10], 2))
-        print(f"{cls}: factor by decade, March-October")
+        print(f"{cls}: factor by decade, March-October, against the model's temperature-shifted season")
+        print(x.groupby((x.index // 10) * 10)[mm].mean().round(3).to_string())
+        x = tab[(tab.cover == cls) & (tab.region == "all, calendar months")].set_index("year")
+        print(f"{cls}: the same against fixed calendar months (includes the shift of the season)")
         print(x.groupby((x.index // 10) * 10)[mm].mean().round(3).to_string())
     # the cropland history from statistics against the satellite, same months
     cf = VEG / "crop_factor.csv"
@@ -489,6 +554,29 @@ def landuse():
     basin.round(2).to_csv(VEG / "landuse_basin.csv")
     print("land use of the model area, % (HILDA+, smoothed)")
     print(basin.loc[[1961, 1970, 1980, 1990, 2000, 2010, 2020]].round(1).T.to_string())
+
+
+def unit_keys() -> pd.DataFrame:
+    """uid -> region key of the crop tables (Czech region, the analogue abroad, or the country)."""
+    reg = units_regions()
+    have = set(pd.read_csv(VEG / "crop_region_pattern.csv", index_col=0).index)
+    key = [ANALOG.get(r, r) for r in reg.nuts3]
+    reg["key"] = [k if k in have else "CZ" for k in key]
+    return reg[["uid", "key"]]
+
+
+def scenario_veg(basin, name: str, from_year=2001) -> np.ndarray:
+    """Vegetation history with the cropland of a crop-mix scenario from from_year on."""
+    from voda.model import core
+    sc = pd.read_csv(VEG / "crop_scenarios.csv")
+    sc = sc[sc.scenario == name].set_index("region")[[f"m{k}" for k in range(1, 13)]]
+    uk = unit_keys()
+    veg = basin.veg.copy()
+    i0 = int(np.searchsorted(basin.veg_years, from_year))
+    f = np.clip(sc.loc[uk.key.values].values, 0.8, 1.2).astype(np.float32)
+    for c in (core.CROP, core.CROP_DRAINED):
+        veg[uk.uid.values, c, i0:, :] = f[:, None, :]
+    return veg
 
 
 def build():

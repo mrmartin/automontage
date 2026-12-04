@@ -35,6 +35,10 @@ MEASURES = {
                    "capacity. ASSUMED effect size",
     "landcover": "Land cover: 10 % of cropland converted to grassland (5 %) and forest/agroforestry (5 %)",
     "ponds_wetlands": "Small ponds and wetlands on 1 % of farmland (about 150 km2). ASSUMED area",
+    "crop_less_rapeseed": "Crops: half of the rapeseed area (about 7 % of arable land) back to clover, alfalfa and grass "
+                          "on arable land; crop coefficients after FAO-56, canopy of the last ten years",
+    "crop_mix_1989": "Crops: the crop mix of 1985-1989 (rapeseed 3 % instead of 14 % of arable land, twice the perennial "
+                     "fodder, more sugar beet and potatoes) with today's yields. A what-if, not a proposal",
     # transfers and managed recharge
     "danube_2": "Danube -> Dyje transfer, 2 m3/s all year into the head of Vranov (lower bound of the proposal); guaranteed "
                 "releases of Vranov and Nové Mlýny raised by the same amount (ASSUMED operation)",
@@ -91,9 +95,12 @@ class Setup:
     smax_scale: np.ndarray                      # (N,K) multiplier of soil storage
     theta: np.ndarray
     notes: list = field(default_factory=list)
+    veg: np.ndarray | None = None               # vegetation history replacing the basin's (crop scenarios)
 
     def run_kwargs(self) -> dict:
         kw = dict(human={k: v for k, v in self.human.items() if isinstance(v, np.ndarray)}, attrs=self.attrs)
+        if self.veg is not None:
+            kw["veg"] = self.veg
         if not np.all(self.smax_scale == 1.0):
             a = params.build(self.theta, self.attrs)
             kw["par_override"] = dict(smax=(a["smax"] * self.smax_scale).astype(np.float32))
@@ -205,6 +212,9 @@ def make(basin, theta, measures=(), human=None, qmean=None, start_index=0, qdesi
         elif m == "rules_conserve":
             h["res_target"][:] = 1.0
             h["res_zb"][:, :, 0, :] = np.maximum(h["res_zb"][:, :, 0, :], 0.4)
+        elif m in ("crop_less_rapeseed", "crop_mix_1989"):
+            from voda.prep import veg_history
+            s.veg = veg_history.scenario_veg(basin, m)
         elif m == "drain_block":
             _move(frac, CROP_DRAINED, CROP, 0.5)
         elif m == "soil_health":

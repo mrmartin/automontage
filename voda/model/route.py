@@ -77,7 +77,7 @@ def res_step(v, qin, m, evap_mm, us, par, target, zb, zq, zw, draw):
     rel = zq[z, m]
     tv = vd + target[m] * act
     if v > tv:
-        extra = (v - tv) / DT / par[R_TAU]
+        extra = (v - tv) / DT / max(par[R_TAU], 1.0)     # never more than the surplus itself in a day
         room = par[R_QSAFE] - rel
         if extra > room:
             extra = room if room > 0 else 0.0

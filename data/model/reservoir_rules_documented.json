@@ -72,8 +72,10 @@
     0.7599
    ]
   ],
-  "zq_ratio": [
+  "zq_shape": [
    [
+    0.0,
+    0.0,
     1.0,
     1.0,
     1.0,
@@ -83,67 +85,66 @@
     1.0,
     1.0,
     1.0,
-    1.0,
-    1.0,
-    1.0
+    0.0
    ],
    [
-    1.0,
-    1.0,
-    0.8764,
-    0.7895,
-    0.791,
-    0.7877,
-    0.7877,
-    0.7877,
-    0.7853,
-    0.8066,
-    0.9481,
-    1.0
+    0.0,
+    0.0,
+    0.4762,
+    0.6505,
+    0.6606,
+    0.6577,
+    0.6577,
+    0.6577,
+    0.6514,
+    0.6903,
+    0.5556,
+    0.0
    ],
    [
-    1.0,
-    1.0,
-    0.764,
-    0.538,
-    0.5311,
-    0.5307,
-    0.5307,
-    0.5307,
-    0.5311,
-    0.5635,
-    0.8961,
-    1.0
+    0.0,
+    0.0,
+    0.0,
+    0.233,
+    0.2385,
+    0.2432,
+    0.2432,
+    0.2432,
+    0.2385,
+    0.3009,
+    0.1111,
+    0.0
    ],
    [
-    1.0,
-    1.0,
-    0.764,
-    0.4444,
-    0.4407,
-    0.4358,
-    0.4358,
-    0.4358,
-    0.4407,
-    0.4807,
-    0.8831,
-    1.0
+    0.0,
+    0.0,
+    0.0,
+    0.0777,
+    0.0917,
+    0.0901,
+    0.0901,
+    0.0901,
+    0.0917,
+    0.1681,
+    0.0,
+    0.0
    ],
    [
-    1.0,
-    1.0,
-    0.764,
-    0.3977,
-    0.3842,
-    0.3799,
-    0.3799,
-    0.3799,
-    0.3842,
-    0.3757,
-    0.8831,
-    1.0
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
    ]
   ],
+  "zq_floor": 3.4,
   "zq_max": [
    [
     3.4,
@@ -218,7 +219,7 @@
   ],
   "source": "https://mzp.gov.cz/system/files/2025-11/OOV-P6_DD_2025_Bilance_vody_anonym-20251121.pdf p.65 (Graf 15: Dispečerský graf VD Vranov - starý)",
   "level_volume_max_err": 0.0087,
-  "note": "dispatch graph: target = line RS1, zb = lines RS2-RS5 (share of active storage), zq_max = tabulated releases of stages RS1-RS5, zq_ratio = the same relative to RS1"
+  "note": "dispatch graph: target = line RS1, zb = lines RS2-RS5 (share of active storage), zq_max = tabulated releases of stages RS1-RS5, zq_floor = release of stage RS5, zq_shape = position of each stage between the floor (0) and stage RS1 (1)"
  },
  "Brno": {
   "target": [
