@@ -1,46 +1,52 @@
 measure,name,median,min,max,count
-all_improvements,Ladná,4.718,2.045,5.522,6
-all_improvements,Morava below the Dyje (domain outlet),4.239,1.366,4.66,6
-all_improvements,Strážnice,0.039,-0.254,0.237,6
-danube_2,Ladná,1.984,0.09,1.998,6
-danube_2,Morava below the Dyje (domain outlet),1.734,0.667,1.971,6
+all_improvements,Ladná,4.069,3.906,4.757,6
+all_improvements,Morava below the Dyje (domain outlet),4.566,4.056,5.139,6
+all_improvements,Strážnice,0.088,-0.235,0.274,6
+crop_less_rapeseed,Ladná,-0.002,-0.037,-0.0,6
+crop_less_rapeseed,Morava below the Dyje (domain outlet),-0.047,-0.237,-0.011,6
+crop_less_rapeseed,Strážnice,-0.036,-0.097,-0.016,6
+crop_mix_1989,Ladná,-0.003,-0.015,-0.0,6
+crop_mix_1989,Morava below the Dyje (domain outlet),-0.031,-0.448,-0.011,6
+crop_mix_1989,Strážnice,-0.038,-0.137,-0.009,6
+danube_2,Ladná,2.0,1.543,2.0,6
+danube_2,Morava below the Dyje (domain outlet),2.0,1.47,2.014,6
 danube_2,Strážnice,0.0,0.0,0.0,6
-danube_4,Ladná,3.995,1.25,5.164,6
-danube_4,Morava below the Dyje (domain outlet),3.672,1.923,4.598,6
+danube_4,Ladná,4.0,3.531,4.0,6
+danube_4,Morava below the Dyje (domain outlet),4.0,3.379,4.014,6
 danube_4,Strážnice,0.0,0.0,0.0,6
-demand_minus20,Ladná,0.023,0.017,0.347,6
-demand_minus20,Morava below the Dyje (domain outlet),0.199,0.058,0.426,6
-demand_minus20,Strážnice,-0.021,-0.226,-0.012,6
-drain_block,Ladná,0.001,-0.0,0.119,6
-drain_block,Morava below the Dyje (domain outlet),0.072,0.004,0.224,6
-drain_block,Strážnice,0.046,0.007,0.061,6
-dukovany_new,Ladná,-0.016,-0.65,-0.002,6
-dukovany_new,Morava below the Dyje (domain outlet),-0.273,-0.561,-0.162,6
+demand_minus20,Ladná,0.015,0.01,0.168,6
+demand_minus20,Morava below the Dyje (domain outlet),0.063,-0.17,0.305,6
+demand_minus20,Strážnice,-0.006,-0.276,0.026,6
+drain_block,Ladná,0.001,0.0,0.023,6
+drain_block,Morava below the Dyje (domain outlet),0.027,0.008,0.252,6
+drain_block,Strážnice,0.047,0.008,0.085,6
+dukovany_new,Ladná,-0.003,-0.309,-0.0,6
+dukovany_new,Morava below the Dyje (domain outlet),-0.077,-0.598,0.0,6
 dukovany_new,Strážnice,0.0,0.0,0.0,6
-irrigation_growth,Ladná,-0.028,-2.766,-0.009,6
-irrigation_growth,Morava below the Dyje (domain outlet),-0.656,-1.384,-0.425,6
+irrigation_growth,Ladná,-0.03,-0.433,-0.009,6
+irrigation_growth,Morava below the Dyje (domain outlet),-0.348,-1.147,-0.072,6
 irrigation_growth,Strážnice,0.0,0.0,0.0,6
-landcover,Ladná,-0.0,-0.008,0.118,6
-landcover,Morava below the Dyje (domain outlet),0.011,-0.031,0.167,6
-landcover,Strážnice,0.007,-0.003,0.043,6
-lapv_all,Ladná,0.658,0.103,1.422,6
-lapv_all,Morava below the Dyje (domain outlet),6.077,2.604,7.352,6
-lapv_all,Strážnice,4.923,2.454,5.54,6
-new_reservoirs,Ladná,0.047,0.001,0.211,6
-new_reservoirs,Morava below the Dyje (domain outlet),0.342,0.085,0.398,6
+landcover,Ladná,-0.0,-0.015,0.007,6
+landcover,Morava below the Dyje (domain outlet),0.009,-0.001,0.114,6
+landcover,Strážnice,0.003,-0.002,0.025,6
+lapv_all,Ladná,0.594,0.048,1.829,6
+lapv_all,Morava below the Dyje (domain outlet),5.668,3.297,7.432,6
+lapv_all,Strážnice,5.32,2.187,5.551,6
+new_reservoirs,Ladná,0.031,0.0,0.228,6
+new_reservoirs,Morava below the Dyje (domain outlet),0.115,0.019,0.286,6
 new_reservoirs,Strážnice,0.0,0.0,0.0,6
-nm_storage,Ladná,0.652,-2.099,0.669,6
-nm_storage,Morava below the Dyje (domain outlet),0.109,-2.377,0.304,6
+nm_storage,Ladná,0.035,0.006,0.661,6
+nm_storage,Morava below the Dyje (domain outlet),0.341,0.039,0.614,6
 nm_storage,Strážnice,0.0,0.0,0.0,6
-ponds_wetlands,Ladná,-0.0,-0.03,0.062,6
-ponds_wetlands,Morava below the Dyje (domain outlet),-0.021,-0.061,0.098,6
-ponds_wetlands,Strážnice,-0.022,-0.03,-0.01,6
-rules_conserve,Ladná,-0.008,-0.161,-0.001,6
-rules_conserve,Morava below the Dyje (domain outlet),-0.31,-0.543,-0.103,6
-rules_conserve,Strážnice,-0.05,-0.09,-0.009,6
-skim_mar,Ladná,0.059,0.001,0.204,6
-skim_mar,Morava below the Dyje (domain outlet),0.284,0.022,0.506,6
-skim_mar,Strážnice,0.169,0.057,0.298,6
-soil_health,Ladná,-0.005,-0.264,-0.002,6
-soil_health,Morava below the Dyje (domain outlet),-0.136,-0.284,-0.066,6
-soil_health,Strážnice,-0.078,-0.092,-0.037,6
+ponds_wetlands,Ladná,-0.0,-0.012,-0.0,6
+ponds_wetlands,Morava below the Dyje (domain outlet),-0.021,-0.12,-0.007,6
+ponds_wetlands,Strážnice,-0.018,-0.036,-0.009,6
+rules_conserve,Ladná,0.001,-0.005,0.11,6
+rules_conserve,Morava below the Dyje (domain outlet),0.037,-0.12,0.333,6
+rules_conserve,Strážnice,0.018,0.009,0.026,6
+skim_mar,Ladná,0.016,0.0,0.085,6
+skim_mar,Morava below the Dyje (domain outlet),0.122,0.024,0.386,6
+skim_mar,Strážnice,0.148,0.048,0.298,6
+soil_health,Ladná,-0.005,-0.178,-0.001,6
+soil_health,Morava below the Dyje (domain outlet),-0.147,-0.382,-0.087,6
+soil_health,Strážnice,-0.056,-0.087,-0.038,6

@@ -265,7 +265,7 @@ be combined. Sizes marked "assumed" are illustrative because no design value was
 
 | group | measure | representation |
 |---|---|---|
-| storage, rules | Nové Mlýny +35 cm | +5.165 (lower) and +3.577 (middle) mil. m³ active storage, the added volume released over 150 days as a higher minimum flow (assumed) |
+| storage, rules | Nové Mlýny +35 cm | +5.165 (lower) and +3.577 (middle) mil. m³ active storage, the added volume released over 150 days as a higher release in all storage zones but the lowest (assumed) |
 | | new reservoirs | Vlachovice + 5 sites named in the Dyje study, volumes from the Generel LAPV 2020 (71.5 mil. m³); release target = 85 % of the firm yield of the site (largest constant release the storage sustains over the design period), halved when storage is low |
 | | all protected sites | the 28 Generel LAPV sites that could be placed (612 mil. m³): an upper bound |
 | | operating rules | no autumn drawdown, earlier hedging (assumed) |
@@ -275,7 +275,7 @@ be combined. Sizes marked "assumed" are illustrative because no design value was
 | | ponds and wetlands | 1 % of farmland to open water / wetland (assumed) |
 | | less rapeseed | half of the rapeseed area sown with clover and alfalfa, from 2001 on (assumed) |
 | | crop mix of 1989 | sown areas of 1989 with today's yields, from 2001 on: more perennial fodder, potatoes and spring crops, less rapeseed and winter wheat |
-| transfers | Danube -> Dyje | 2 or 4 m³/s into Vranov; minimum releases of Vranov and Nové Mlýny raised by the same amount (assumed) |
+| transfers | Danube -> Dyje | 2 or 4 m³/s into Vranov; releases of Vranov and Nové Mlýny raised by the same amount in every storage zone (assumed) |
 | | high-flow skimming + managed recharge | winter high flows of the Morava and Dyje into alluvial aquifers, returned over about 4 months (assumed sizing) |
 | demand | -20 % | all abstractions and returns |
 | stress cases | irrigation +40 mil. m³/yr, Dukovany +60 % | |

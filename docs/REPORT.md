@@ -6,20 +6,28 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
 ## Summary
 
 * **The model works for mean flows and, on larger rivers, for low flows.** Daily flow at 118
-  calibration gauges: median KGE 0.68 (0.60-0.65 in years withheld from a test fit);
-  0.72-0.85 on the main rivers. Published mean flows are matched within 30 % at 89 % of
+  calibration gauges: median KGE 0.68 (0.61-0.65 in years withheld from a test fit);
+  0.76-0.86 on the main rivers. Published mean flows are matched within 30 % at 90 % of
   gauges.
-* **It reproduces about two thirds of the drying that was measured.** Between 1961-1990 and
-  2011-2025 mean flow fell by 28 % (model 19 %) and low flow by 31 % (model 20 %). Every
-  change over time below is therefore probably understated by about a third.
+* **It reproduces about 70 % of the drying that was measured.** Between 1961-1990 and
+  2011-2025 mean flow fell by 28 % (model 20 %) and low flow by 31 % (model 24 %). Every
+  change over time below is therefore probably understated by a quarter to a third.
+* **Crops and vegetation are not the missing part.** The model now follows the crop mix
+  and yields of every year, satellite leaf area and land cover. Rapeseed (1 % of arable
+  land in 1961, 13 % now) and winter wheat moved cropland water use from August to April,
+  but the yearly total hardly changed: rapeseed -0.1 mm of runoff a year, all vegetation
+  changes together -2 mm, of about 11 mm that are missing.
+* **Reservoirs now follow their own rules**: Vranov its published dispatch graph, 21
+  others rules fitted to measured outflow and storage. Flow below dams improved at 14 of
+  23 gauges and got worse at 1; low flow of the Jihlava below Dalešice is 30 % too low.
 * **The past.** Precipitation barely changed (-2 %); evaporative demand rose 10 % with
-  +1.7 °C. Runoff is the small remainder of the two: it fell by 18 % in the model and by
+  +1.7 °C. Runoff is the small remainder of the two: it fell by 20 % in the model and by
   about 28 % at the gauges.
-  Reservoirs double or triple low flow below the big dams; water use takes 2.5 % of the
-  outflow. The Morava above the Dyje has little storage and shows the decline most.
-* **Small streams.** Second-order streams dry for more than a month a year: 33 % of their
-  length in 1961-1990, 49 % in 2015-2019. Stream length dry for more than half the year
-  doubled to 8,000 km.
+  Reservoirs raise low flow below the big dams up to threefold; water use takes 2.4 % of
+  the outflow. The Morava above the Dyje has little storage and shows the decline most.
+* **Small streams.** Second-order streams dry for more than a month a year: 34 % of their
+  length in 1961-1990, 50 % in 2015-2019. Stream length dry for more than half the year
+  nearly doubled to 8,200 km.
 * **The future, 68 climate-model runs.** Mean flow hardly changes at the ensemble median
   (0 % by 2041-2070 on the middle path, -7 % on the high-emission path), because the
   models expect a little more rain. Low flow falls in most runs: Q355 of the Morava at
@@ -31,9 +39,10 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
 * **Measures.** Only added water or added storage changes low flow on the large rivers: a
   Danube transfer (+2 or +4 m³/s on the lower Dyje, as much as is brought in) or reservoirs
   on all 28 protected sites (+4 m³/s on the Morava, an upper bound). Six new reservoirs
-  help their own streams several-fold and the outlet by 3 %. Landscape measures keep water
+  help their own streams several-fold and the outlet by 1 %. Landscape measures keep water
   in the soil for crops; they do not raise river low flows and they lower mean flow by up
-  to 3 %. Saving 20 % of water use adds 1 %.
+  to 3 %. Replacing half the rapeseed with clover and alfalfa lowers mean flow by 1.4 %.
+  Saving 20 % of water use adds 1 % to low flow.
 
 ## 1. What was built
 
@@ -41,7 +50,8 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
   tributaries, 25,379 km², including the Austrian and Slovak headwaters.
 * **Detail:** 2,918 catchments (median 6 km²) for the water balance; 55,611 stream reaches
   (32,534 km, every stream on the 1:10 000 map) for flow and drying statistics.
-* **Processes:** snow, interception, soil, tile drains, two groundwater stores, routing,
+* **Processes:** snow, interception, soil, crops and vegetation as they changed year by
+  year, tile drains, two groundwater stores, routing,
   39 reservoirs, 139 named water users plus the spread remainder, transfers.
 * **Period:** daily, 1961-2025 from station data; 1971-2100 from 68 climate-model runs.
 * **Two versions of every historical run:** *natural* (no reservoirs, no water use) and
@@ -408,37 +418,44 @@ Change of Q355 in m³/s, observed climate (baseline: Strážnice 7.9, Ladná 8.8
 What the runs say:
 
 * **Transfers deliver what they bring.** The Danube water passes through Vranov and Nové
-  Mlýny to the lower Dyje; nothing reaches the Morava above the confluence. In five of the
-  six future climate runs 3.6-4.6 of the 4 m³/s show in Q355 at the outlet; in the wettest
-  run 1.9, because the reservoirs there already release more than their minimum.
+  Mlýny to the lower Dyje; nothing reaches the Morava above the confluence. In the six
+  future climate runs 3.4-4.0 of the 4 m³/s show in Q355 at the outlet.
 * **Storage works where it is and in proportion to its size.** The six new reservoirs lift
-  low flow on their own streams several-fold (Vlára below Vlachovice 0.01 -> 0.32 m³/s,
-  Svratka below Borovnice 0.22 -> 0.48) and the outlet by 3 %. All 28 protected sites
+  low flow on their own streams several-fold (Vlára below Vlachovice 0.01 -> 0.31 m³/s,
+  Svratka below Borovnice 0.22 -> 0.48) and the outlet by 1 %. All 28 protected sites
   together would raise the Morava's low flow by half; that is the ceiling of the storage
   option and no one proposes building all of them. Under future climates the gain holds
-  (outlet +2.6 to +7.4 m³/s across the six runs).
-* **More storage needs a matching rule.** Nové Mlýny +35 cm adds 0.65 m³/s at Ladná in
-  four of six climate runs. In the driest run the reservoirs cannot keep up the higher
-  release and Q355 ends lower (2.4 -> 1.0 m³/s). In the wettest run the refill rule
-  assumed here holds water back (11.0 -> 8.9). The gain depends on the operating rule,
-  and that rule is an assumption.
-* **Water-saving rules trade summer flow for security**: holding water back lowers summer
-  flow at the outlet by 1.8 m³/s. Their benefit is fewer reservoir failures in multi-year
-  droughts, which Q355 does not show.
-* **Landscape measures help the field, not the river.** Better soil keeps 3.5 mm more water
-  a year for crops; that water evaporates, so runoff falls by 3.7 mm (-3 % at the outlet)
-  and recharge by 2.7 mm. Closing drains raises recharge (+0.8 mm) and summer flow slightly.
+  (outlet +3.3 to +7.4 m³/s across the six runs).
+* **More storage needs a matching rule.** Nové Mlýny +35 cm adds 0.3 m³/s at Ladná under
+  the observed climate and between 0 and 0.7 under the six future climates. The gain
+  depends on the operating rule, and that rule is an assumption.
+* **Water-saving rules change little** (low flow at the outlet +0.2 m³/s, summer flow
+  -0.3). The big dams now follow rules fitted to their records, which already keep
+  storage high; the measure only removes the autumn drawdown and starts saving earlier.
+  Its benefit would be fewer reservoir failures in multi-year droughts, which Q355 does
+  not show.
+* **Landscape measures help the field, not the river.** Better soil keeps 3.9 mm more water
+  a year for crops; that water evaporates, so runoff falls by 4.1 mm (-3 % at the outlet)
+  and recharge by 3.0 mm. Closing drains raises recharge (+0.9 mm) and summer flow slightly.
   Converting cropland and adding ponds changes river flow by less than 1 %. These
   measures have other benefits the model does not count: yield stability, erosion, floods,
   water quality, local springs.
+* **Less rapeseed does not give more water.** Sowing clover and alfalfa on half of the
+  rapeseed area raises evaporation by 1.8 mm a year and lowers runoff by the same amount
+  (mean flow at the outlet -1.4 %, low flow -0.2 m³/s). The crop mix of 1989 costs 2.2 mm.
+  Perennial fodder is green and transpiring all summer; rapeseed and winter wheat are
+  stubble from July. The case for a more varied rotation is soil, erosion and
+  biodiversity, not river flow. (Literature crop coefficients; see section 2.)
 
 ![where landscape measures act](fig/measures_landscape_map.png)
 
 * **Demand is small against the climate signal.** Saving 20 % everywhere adds 0.25 m³/s of
-  low flow at the outlet; the climate took about 4 m³/s since 1961-1990. Locally it matters
-  (Jihlava at Ivančice: Dukovany's expansion costs 0.7 m³/s, a quarter of Q355).
+  low flow at the outlet; the climate took about 3 m³/s since 1961-1990. Dukovany's
+  expansion takes 0.6 m³/s of mean flow; Dalešice covers it from storage, so low flow of
+  the Jihlava at Ivančice falls by only 0.05 m³/s. In one of the six future runs the
+  storage does not last and the outlet loses 0.6 m³/s of low flow.
 * **Irrigation growth is the main demand-side risk**: 40 mil. m³ a year more costs
-  3 m³/s of summer flow on the lower Dyje.
+  2.5 m³/s of summer flow on the lower Dyje and 1.1 m³/s of low flow at the outlet.
 
 ![under future climates](fig/measures_future.png)
 
