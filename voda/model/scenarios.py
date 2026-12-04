@@ -117,11 +117,11 @@ def _find_unit(basin, river, lon, lat):
 
 def _add_reservoir(h, uid, vdead, vact, vflood, area_ha, qmin, qmin_hedge, qsafe, tau, t0=0, fill=0.8):
     par = np.zeros((1, route.N_RPAR))
-    par[0] = [vdead, vdead + vact, vdead + vact + vflood, (vdead + vact + vflood) * 1.05, area_ha, qmin, qsafe, tau,
-              hum.HEDGE, qmin_hedge]
+    par[0] = [vdead, vdead + vact, vdead + vact + vflood, (vdead + vact + vflood) * 1.05, area_ha, qsafe, tau]
     h["res_unit"] = np.r_[h["res_unit"], np.int32(uid)].astype(np.int32)
     h["res_par"] = np.vstack([h["res_par"], par])
-    h["res_target"] = np.vstack([h["res_target"], hum.TARGET[None]])
+    for k, v in hum.generic_rule(qmin, qmin_hedge).items():
+        h[k] = np.concatenate([h[k], v])
     h["res_draw"] = np.vstack([h["res_draw"], np.zeros((1, 12))])
     h["res_v0"] = np.r_[h["res_v0"], vdead + fill * vact]
     h["res_t0"] = np.r_[h["res_t0"], np.int64(t0)]
@@ -181,7 +181,7 @@ def make(basin, theta, measures=(), human=None, qmean=None, start_index=0, qdesi
                 for c in (route.R_VSUP, route.R_VFLOOD, route.R_VMAX):
                     h["res_par"][i, c] += add
             # the regained volume is used to guarantee a higher release over a 150-day dry season (ASSUMED)
-            h["res_par"][ridx["Nové Mlýny – dolní"], route.R_QMIN] += 8.742e6 / (150 * 86400.0)
+            hum.add_release(h, ridx["Nové Mlýny – dolní"], 8.742e6 / (150 * 86400.0))
         elif m in ("new_reservoirs", "lapv_all"):
             assert qmean is not None
             taken = set(h["res_unit"].tolist())
@@ -204,7 +204,7 @@ def make(basin, theta, measures=(), human=None, qmean=None, start_index=0, qdesi
                                f"release target {target:.2f} m3/s")
         elif m == "rules_conserve":
             h["res_target"][:] = 1.0
-            h["res_par"][:, route.R_HEDGE] = 0.4
+            h["res_zb"][:, :, 0, :] = np.maximum(h["res_zb"][:, :, 0, :], 0.4)
         elif m == "drain_block":
             _move(frac, CROP_DRAINED, CROP, 0.5)
         elif m == "soil_health":
@@ -225,7 +225,7 @@ def make(basin, theta, measures=(), human=None, qmean=None, start_index=0, qdesi
             # the imported water is passed on: guaranteed releases of Vranov and of the lowest
             # Nové Mlýny reservoir rise by the transfer (ASSUMED operation)
             for nm in ("Vranov", "Nové Mlýny – dolní"):
-                h["res_par"][ridx[nm], route.R_QMIN] += cap
+                hum.add_release(h, ridx[nm], cap)
         elif m == "skim_mar":
             assert qmean is not None
             g = basin.gauges.sort_values("area_km2", ascending=False).drop_duplicates("name").set_index("name")

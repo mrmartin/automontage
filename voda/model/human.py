@@ -197,6 +197,31 @@ def use_history(time: pd.DatetimeIndex) -> np.ndarray:
     return np.interp(time.year + (time.dayofyear - 1) / 365.25, yrs, [USE_HISTORY[y] for y in yrs])
 
 
+def generic_rule(qnorm, qmin, target=None, hedge=None) -> dict:
+    """Rule arrays (route.py) of the generic rule for R reservoirs: seasonal target filling, release
+    qnorm while the active storage is above the hedging level, qmin below; withdrawals never cut.
+    Used where no documented or fitted rule exists."""
+    qnorm, qmin = np.atleast_1d(np.asarray(qnorm, float)), np.atleast_1d(np.asarray(qmin, float))
+    r = len(qnorm)
+    zb = np.zeros((r, route.NPER, 2, 12))
+    zb[:, :, 0, :] = HEDGE if hedge is None else hedge
+    zq = np.zeros((r, route.NPER, route.NZONE, 12))
+    zq[:, :, 0, :] = qnorm[:, None, None]
+    zq[:, :, 1:, :] = qmin[:, None, None, None]
+    return dict(res_target=np.tile(TARGET if target is None else target, (r, route.NPER, 1)).astype(float),
+                res_zb=zb, res_zq=zq, res_zw=np.ones((r, route.NPER, route.NZONE)),
+                res_tsw=np.full((r, route.NPER - 1), route.NEVER, np.int64))
+
+
+RULE_KEYS = ("res_target", "res_zb", "res_zq", "res_zw", "res_tsw")
+
+
+def add_release(h, i, dq, zones=(0,)):
+    """Raise the prescribed release of reservoir i by dq (m3/s) in the given zones, all rule periods."""
+    for z in zones:
+        h["res_zq"][i, :, z, :] += dq
+
+
 COMPENSATION = {"Znojmo": "Vranov"}     # small reservoir below a large one, no own guaranteed flow published
 CAPTURE_KM = 12.0
 
@@ -306,23 +331,21 @@ def build(basin, tslice=None, with_reservoirs=True, with_use=True, with_links=Tr
         if not with_use:
             res_draw[:] = 0.0
         qn = np.where(np.isfinite(res.qn), res.qn - draw_mean, res.qmin)
-        par[:, route.R_QMIN] = np.maximum(res.qmin, qn)
+        qnorm = np.maximum(res.qmin, qn).values.astype(float)
         # compensation reservoirs pass on the guaranteed release of the main reservoir above them
         names = list(res.name)
         for low, up in COMPENSATION.items():
             if low in names and up in names:
                 i, j = names.index(low), names.index(up)
-                par[i, route.R_QMIN] = max(par[i, route.R_QMIN], par[j, route.R_QMIN] - draw_mean[i])
+                qnorm[i] = max(qnorm[i], qnorm[j] - draw_mean[i])
         par[:, route.R_QSAFE] = np.maximum(res.qsafe, 2.0 * res.qa)
         # small storage relative to inflow (Nové Mlýny): surplus has to leave faster
         resid = (res.vsup - res.vdead) / (res.qa.clip(lower=1e-3) * 86400.0)
         par[:, route.R_TAU] = np.clip(0.1 * resid, 0.5, TAU_DAYS)
-        par[:, route.R_HEDGE] = HEDGE
-        par[:, route.R_QMIN_HEDGE] = res.qmin
         t0 = np.searchsorted(time.values, pd.to_datetime(res.year.astype(int).astype(str) + "-01-01").values)
-        h.update(res_unit=res.uid.values.astype(np.int32), res_par=par, res_target=np.tile(TARGET, (len(res), 1)),
-                 res_draw=res_draw, res_v0=(res.vdead + 0.8 * (res.vsup - res.vdead)).values.astype(float),
-                 res_t0=t0.astype(np.int64))
+        h.update(res_unit=res.uid.values.astype(np.int32), res_par=par, res_draw=res_draw,
+                 res_v0=(res.vdead + 0.8 * (res.vsup - res.vdead)).values.astype(float), res_t0=t0.astype(np.int64),
+                 **generic_rule(qnorm, res.qmin.values))
 
     if with_links and with_use:
         chp = np.asarray(u.chp.astype(str).tolist())

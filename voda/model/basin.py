@@ -29,6 +29,16 @@ class Basin:
         self.time = pd.date_range(start, end, freq="D")
         self.month = (self.time.month.values - 1).astype(np.int64)
         self.phenology = True      # vegetation season follows temperature (pheno.py); False = fixed calendar
+        # vegetation history (crop mix, yields, canopy density): factors on kc and interception
+        # by unit, class, year and month, 1 = the 1981-2010 mean (voda/prep/veg_history.py).
+        # None = vegetation held at that mean. Years outside the table use its first / last slab;
+        # the last slab is the mean of the final ten years (used for all future years).
+        self.veg = None
+        self.veg_years = None
+        vf = MODEL / "veg_history.npz"
+        if vf.exists():
+            z = np.load(vf)
+            self.veg, self.veg_years = z["factor"], z["years"]
         geo = self.units.hgr_group.map(params.GEO_OF)
         # units outside Czechia have no HGR: take the group of the nearest unit that has one
         if geo.isna().any():
@@ -95,11 +105,12 @@ class Basin:
     # ---- simulation ------------------------------------------------------
     def run(self, theta=None, human: dict | None = None, outputs=("runoff",), sel: np.ndarray | None = None,
             state=None, forcing=None, attrs=None, class_yield=False, par_override=None, tslice=None,
-            generated: dict | None = None):
+            generated: dict | None = None, veg=None):
         """Run generation + routing.
 
         sel: optional boolean mask of units to simulate (must be closed upstream).
         tslice: optional slice into the time axis.
+        veg: vegetation-history factors (N,K,ny,12) replacing self.veg; False = hold vegetation constant.
         generated: result of an earlier run with the same land set-up and forcing; its runoff is
                    reused and only the routing (reservoirs, use, transfers) is recomputed.
         Returns dict with 'q' (N,nt) m3/s, requested generation outputs (N,nt), routing extras, 'state'.
@@ -136,10 +147,18 @@ class Basin:
         kc_t = pheno.daily_table(a["kc"], time_all[ts], tb)
         imax_t = pheno.daily_table(a["imax"], time_all[ts], tb)
         day = np.arange(nt, dtype=month.dtype)
+        veg = self.veg if veg is None else veg
+        if veg is None or veg is False:
+            veg_a, vidx = np.ones((n, core.K_CLASSES, 1), np.float32), np.zeros(nt, np.int64)
+        else:
+            tt = time_all[ts]
+            yi = np.clip(tt.year.values - int(self.veg_years[0]), 0, veg.shape[2] - 1)
+            vidx = (yi * 12 + tt.month.values - 1).astype(np.int64)
+            veg_a = np.ascontiguousarray(veg[idx].reshape(n, core.K_CLASSES, -1), np.float32)
         args = (np.ascontiguousarray(P), np.ascontiguousarray(T), np.ascontiguousarray(PET), day,
                 a["frac"][idx], a["smax"][idx], a["beta"][idx], a["lp"][idx], kc_t, imax_t, a["ddf"][idx],
                 a["imperv"], a["snow_p"], a["k0"][idx], a["uzl"][idx], a["k1"][idx], a["cperc"][idx], a["k2"][idx],
-                a["k3"][idx], a["fslow"][idx], a["kd"][idx], a["fd"][idx], a["loss"][idx], a["rip"][idx])
+                a["k3"][idx], a["fslow"][idx], a["kd"][idx], a["fd"][idx], a["loss"][idx], a["rip"][idx], veg_a, vidx)
         cls = None
         if generated is not None:
             out[core.O_RUNOFF] = generated["runoff"]
