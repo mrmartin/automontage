@@ -21,6 +21,7 @@ relation. Before 1982 the factor is held at its 1982-1986 mean.
 
     python -m voda.prep.veg_history crops     # cropland factors from statistics
     python -m voda.prep.veg_history lai       # forest / grass factors and the cropland cross-check from satellite LAI
+    python -m voda.prep.veg_history landuse   # change of land-cover shares by unit and year (HILDA+)
     python -m voda.prep.veg_history build     # write data/model/veg_history.npz
 """
 from __future__ import annotations
@@ -65,7 +66,7 @@ KC_CROP = {
 LAI_OF_YIELD = {
     "winter wheat": (1.2, 0.65), "winter barley": (1.2, 0.70), "rye": (1.5, 0.70), "triticale": (1.2, 0.70),
     "spring barley": (1.2, 0.65), "spring wheat": (1.2, 0.65), "oats": (1.3, 0.75),
-    "winter rapeseed": (1.5, 1.00), "grain maize": (1.8, 0.33), "silage maize": (1.8, 0.065),
+    "winter rapeseed": (1.5, 1.00), "grain maize": (1.8, 0.33), "silage maize": (1.8, 0.33),   # silage maize: canopy follows the grain-maize yield
     "sugar beet": (2.0, 0.045), "potatoes": (2.0, 0.08),
 }
 LAI_FIXED = {"perennial fodder": 4.0, "annual fodder": 3.5, "pulses": 3.5, "sunflower": 3.0, "poppy": 3.0,
@@ -102,8 +103,445 @@ def units_regions() -> pd.DataFrame:
     return out
 
 
+# ---------------------------------------------------------------------------------------------
+# crop mix of the Czech lands, 1961-2025
+# statistics name -> crop group of KC_CROP (anything not listed is left to the remainder)
+GROUP = {
+    "winter_wheat": "winter wheat", "spring_wheat": "spring wheat", "winter_barley": "winter barley",
+    "spring_barley": "spring barley", "rye": "rye", "triticale": "triticale", "oats": "oats",
+    "other_cereals": "oats", "cereal_mixtures": "oats", "grain_maize": "grain maize",
+    "rapeseed_total": "winter rapeseed", "sunflower": "sunflower", "soybean": "sunflower",
+    "poppy": "poppy", "mustard": "poppy", "linseed": "poppy", "sugar_beet": "sugar beet",
+    "fodder_roots": "sugar beet", "potatoes": "potatoes", "pulses": "pulses", "vegetables": "vegetables",
+}
+SPLIT = {"wheat_total": ("winter_wheat", "spring_wheat"), "barley_total": ("winter_barley", "spring_barley")}
+# neighbouring regions abroad take the crop pattern of the Czech region they resemble
+ANALOG = {"SK021": "CZ064", "SK022": "CZ072", "SK031": "CZ072", "SK023": "CZ064", "SK010": "CZ064",
+          "AT125": "CZ064", "AT124": "CZ063", "AT126": "CZ064", "AT123": "CZ063", "AT313": "CZ031"}
+YEARS = np.arange(1961, 2026)
+
+
+def _series(a, region, crop):
+    """One crop of one territory by year: sown area where there is one, otherwise harvested."""
+    d = a[(a.region_code == region) & (a.crop == crop)]
+    sown = d[d.area_type == "sown"].groupby("year").area_ha.mean()
+    harv = d[d.area_type.isin(["harvested", "land_use"])].groupby("year").area_ha.mean()
+    return sown.combine_first(harv).reindex(YEARS)
+
+
+def national_mix() -> pd.DataFrame:
+    """Area by crop group (ha) in the Czech lands for every year 1961-2025.
+
+    From 1982 (cereals) or 1989 (other crops) the Czech figures. Before that the figures for the
+    whole of Czechoslovakia, each crop scaled with the Czech share in the first three years both
+    exist. What is left of the arable land after the listed crops is fodder and fallow: annual
+    fodder (mostly silage maize) from its own series (1989, 1994-2009, 2017-2021, interpolated
+    between and held outside), fallow from the land-use statistics (2001 on), the rest perennial
+    fodder (clover, alfalfa, grass on arable land)."""
+    a = pd.read_csv(VEG / "crop_areas.csv")
+    a = a[a.region_level == "country"]
+    cz, cs = {}, {}
+    names = set(GROUP) | set(SPLIT) | {"arable_land", "annual_fodder", "fallow"}
+    for c in names:
+        cz[c], cs[c] = _series(a, "CZ", c), _series(a, "CS", c)
+    full = {}
+    for c in names:
+        x = cz[c].copy()
+        both = x.notna() & cs[c].notna()
+        if both.any() and cs[c].notna().sum() > 5:
+            yy = x.index[both][:3]
+            x = x.combine_first(cs[c] * (x[yy].sum() / cs[c][yy].sum()))
+        full[c] = x
+    # arable land of the Czech lands before 1993: Czechoslovak series scaled at the join
+    ar = cz["arable_land"].copy()
+    ar = ar.combine_first(cs["arable_land"] * (ar[1993] / cs["arable_land"][1992]))
+    ar = ar.interpolate(limit_direction="both")
+    # winter / spring forms where only the total is known: the split of the nearest five known years
+    for tot, (w, sp) in SPLIT.items():
+        share = full[w] / (full[w] + full[sp])
+        y0 = share.first_valid_index()
+        share = share.interpolate(limit_direction="both")
+        share.loc[:y0 - 1] = share.loc[y0:y0 + 4].mean()
+        t = full[tot].combine_first(full[w] + full[sp])
+        full[w], full[sp] = t * share, t * (1 - share)
+    g = pd.DataFrame(0.0, index=YEARS, columns=list(KC_CROP))
+    for c, grp in GROUP.items():
+        x = full[c]
+        if c in ("triticale", "soybean", "other_cereals", "mustard", "linseed", "cereal_mixtures", "fodder_roots"):
+            x = x.interpolate(limit_area="inside").fillna(0.0)          # minor crops: absent before their series start
+        else:
+            x = x.interpolate(limit_direction="both")
+        g[grp] += x
+    # silage maize by NUTS2 2017-2021 summed to the country
+    r = pd.read_csv(VEG / "crop_areas.csv")
+    sm = r[(r.region_level == "nuts2") & r.region_code.str.startswith("CZ") & (r.crop == "silage_maize")].groupby("year").area_ha.sum()
+    af = cz["annual_fodder"].combine_first(sm.reindex(YEARS)).interpolate(limit_direction="both")
+    fallow = cz["fallow"].interpolate(limit_area="inside").ffill().fillna(0.0)
+    rest = (ar - g.sum(axis=1)).clip(lower=0.0)
+    g["annual fodder"] = 0.0
+    g["silage maize"] = np.minimum(af, rest)
+    g["fallow"] = np.minimum(fallow, rest - g["silage maize"])
+    g["perennial fodder"] = rest - g["silage maize"] - g["fallow"]
+    g.index.name = "year"
+    return g
+
+
+def national_yield() -> pd.DataFrame:
+    """Yield by crop group (t/ha), Czech lands, smoothed over seven years: the canopy follows the
+    level of farming, not the weather of single years (the model's soil moisture does that)."""
+    y = pd.read_csv(VEG / "crop_yields.csv")
+    y = y[y.region_level == "country"]
+    src = {"winter wheat": "wheat_total", "spring wheat": "wheat_total", "winter barley": "barley_total",
+           "spring barley": "barley_total", "rye": "rye", "triticale": "wheat_total", "oats": "oats",
+           "winter rapeseed": "rapeseed_total", "grain maize": "grain_maize", "sugar beet": "sugar_beet",
+           "potatoes": "potatoes", "silage maize": "grain_maize"}
+    out = {}
+    for grp, c in src.items():
+        y = y[y.yield_t_ha < 150]                    # one misprinted value in the source tables
+        z = y[(y.region_code == "CZ") & (y.crop == c)].groupby("year").yield_t_ha.mean().reindex(YEARS)
+        s_ = y[(y.region_code == "CS") & (y.crop == c)].groupby("year").yield_t_ha.mean().reindex(YEARS)
+        both = z.notna() & s_.notna()
+        if both.any():
+            yy = z.index[both][:5]
+            z = z.combine_first(s_ * (z[yy].mean() / s_[yy].mean()))
+        z = z.interpolate(limit_direction="both")
+        out[grp] = z.rolling(7, center=True, min_periods=3).mean()
+    return pd.DataFrame(out)
+
+
+def region_pattern() -> pd.DataFrame:
+    """How the crop mix of each region differs from the country: ratio of the crop's share among
+    the crops reported at that level (kraje 2024; NUTS2 2017-2021 for the crops the kraj tables lack)."""
+    a = pd.read_csv(VEG / "crop_areas.csv")
+    pat = {}
+    k = a[(a.region_level == "kraj") & (a.year == 2024) & a.crop.isin(["wheat_total", "barley_total", "rye", "oats", "triticale",
+                                                                    "grain_maize", "rapeseed_total", "poppy", "pulses", "soybean"])]
+    k = k.groupby(["region_code", "crop"]).area_ha.mean().unstack().fillna(0.0)
+    sh = k.div(k.sum(axis=1), axis=0)
+    nat = k.sum(axis=0) / k.sum(axis=0).sum()
+    rk = sh.div(nat, axis=1)
+    n = a[(a.region_level == "nuts2") & a.region_code.str.startswith("CZ") & a.crop.isin(["barley_total", "rapeseed_total", "silage_maize",
+                                                                                          "sugar_beet", "sunflower", "potatoes"])]
+    n = n.groupby(["region_code", "crop"]).area_ha.mean().unstack().fillna(0.0)
+    shn = n.div(n[["barley_total", "rapeseed_total"]].sum(axis=1), axis=0)
+    natn = n.sum(axis=0) / n[["barley_total", "rapeseed_total"]].sum(axis=1).sum()
+    rn = shn.div(natn, axis=1)
+    to_group = {"wheat_total": ["winter wheat", "spring wheat"], "barley_total": ["winter barley", "spring barley"], "rye": ["rye"],
+                "oats": ["oats"], "triticale": ["triticale"], "grain_maize": ["grain maize"], "rapeseed_total": ["winter rapeseed"],
+                "poppy": ["poppy"], "pulses": ["pulses"]}
+    to_group2 = {"silage_maize": ["silage maize"], "sugar_beet": ["sugar beet"], "sunflower": ["sunflower"], "potatoes": ["potatoes"]}
+    for reg in rk.index:
+        row = {c: 1.0 for c in KC_CROP}
+        for c, gs in to_group.items():
+            for grp in gs:
+                row[grp] = float(rk.loc[reg, c])
+        n2 = reg[:4]
+        if n2 in rn.index:
+            for c, gs in to_group2.items():
+                if c not in rn.columns or not np.isfinite(rn.loc[n2, c]):
+                    continue
+                for grp in gs:
+                    row[grp] = float(rn.loc[n2, c])
+        pat[reg] = row
+    return pd.DataFrame(pat).T.clip(0.2, 5.0)
+
+
+def kc_history(mix: pd.DataFrame, yld: pd.DataFrame) -> np.ndarray:
+    """Cropland coefficient by year and month for a crop mix (areas, any unit)."""
+    share = mix.div(mix.sum(axis=1), axis=0)
+    ref = yld.loc[REF[0]:REF[1]].mean()
+    out = np.zeros((len(mix), 12))
+    for crop in mix.columns:
+        if crop in LAI_OF_YIELD and crop in yld.columns:
+            a0, b0 = LAI_OF_YIELD[crop]
+            lai, lai_ref = a0 + b0 * yld[crop].values, a0 + b0 * ref[crop]
+            kc = np.stack([crop_kc(crop, l, lai_ref) for l in lai])
+        else:
+            kc = np.repeat(np.asarray(KC_CROP[crop], float)[None, :], len(mix), 0)
+        out += share[crop].values[:, None] * kc
+    return out
+
+
+def crops(verbose=True):
+    """Cropland factors by region, year and month -> data/veg/crop_factor.csv, with the parts
+    due to the crop mix, to the canopy (yield) and to rapeseed alone."""
+    mix, yld, pat = national_mix(), national_yield(), region_pattern()
+    mix.round(0).to_csv(VEG / "crop_mix_cz.csv")
+    yld.round(2).to_csv(VEG / "crop_yield_smooth_cz.csv")
+    pat.round(2).to_csv(VEG / "crop_region_pattern.csv")
+    regs = ["CZ"] + list(pat.index)
+    rows = []
+    yr = mix.index.values
+    refm = (yr >= REF[0]) & (yr <= REF[1])
+    yld_const = pd.DataFrame(np.repeat(yld.loc[REF[0]:REF[1]].mean().values[None, :], len(yld), 0), index=yld.index, columns=yld.columns)
+    for reg in regs:
+        m = mix if reg == "CZ" else mix * pat.loc[reg].reindex(mix.columns).values[None, :]
+        m = m.div(m.sum(axis=1), axis=0)
+        # rapeseed held at its 1961-1980 share, the other crops filling in proportionally
+        nr = m.copy()
+        early = m.loc[1961:1980, "winter rapeseed"].mean()
+        other = nr.drop(columns="winter rapeseed")
+        nr = other.div(other.sum(axis=1), axis=0) * (1 - early)
+        nr["winter rapeseed"] = early
+        nr = nr[m.columns]
+        mix_const = pd.DataFrame(np.repeat(m.loc[REF[0]:REF[1]].mean().values[None, :], len(m), 0), index=m.index, columns=m.columns)
+        full = kc_history(m, yld)
+        base = full[refm].mean(0)
+        variants = {"factor": full, "mix_only": kc_history(m, yld_const), "canopy_only": kc_history(mix_const, yld),
+                    "no_rapeseed_growth": kc_history(nr, yld)}
+        for name, kc in variants.items():
+            f = kc / base[None, :]
+            for i, y in enumerate(yr):
+                rows.append(dict(region=reg, variant=name, year=int(y), **{f"m{k + 1}": round(float(f[i, k]), 4) for k in range(12)},
+                                 kc_year=round(float(kc[i].mean()), 4)))
+    out = pd.DataFrame(rows)
+    out.to_csv(VEG / "crop_factor.csv", index=False)
+    if verbose:
+        sh = mix.div(mix.sum(axis=1), axis=0) * 100
+        print("crop mix of the Czech lands, % of arable land")
+        print(sh.loc[[1961, 1970, 1980, 1989, 2000, 2010, 2020, 2025]].round(1).T.to_string())
+        print("\nsmoothed yield, t/ha")
+        print(yld.loc[[1961, 1970, 1980, 1989, 2000, 2010, 2020, 2025]].round(1).T.to_string())
+        d = out[(out.region == "CZ")]
+        for v in ("factor", "mix_only", "canopy_only", "no_rapeseed_growth"):
+            x = d[d.variant == v].set_index("year")
+            dec = x.groupby((x.index // 10) * 10)[[f"m{k}" for k in range(1, 13)] + ["kc_year"]].mean()
+            print(f"\n{v}: factor by decade and month (1 = 1981-2010), last column mean coefficient")
+            print(dec.round(3).to_string())
+        print("\nregional pattern (share relative to the country)")
+        print(pat.loc[[r for r in ("CZ063", "CZ064", "CZ071", "CZ072") if r in pat.index]].round(2).T.to_string())
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
+# forest and grass from satellite leaf area
+LAI_FILE = "lai_gimms4g.nc"
+CLC_CLASS = {"forest": (23, 24, 25, 29), "grass": (18, 26), "crop": (12, 13, 19, 20, 21)}
+LAI_REGION = {"CZ063": "CZ063", "CZ064": "CZ064", "CZ071": "CZ071", "CZ072": "CZ072", "CZ053": "CZ053",
+              "CZ031": "CZ063", "CZ080": "CZ071", "CZ052": "CZ053", "CZ020": "CZ063",
+              "AT124": "AT", "AT125": "AT", "AT123": "AT", "AT126": "AT", "AT313": "AT",
+              "SK021": "SK", "SK022": "SK", "SK031": "SK", "SK023": "SK", "SK010": "SK"}
+SOIL_SHARE = 0.3                 # part of the evaporation not tied to the canopy
+SMOOTH = 5                       # years; trend and disturbance, not the weather of single years
+
+
+def lai_cells():
+    """Land-cover shares (CORINE 2018) and region of every cell of the leaf-area grid."""
+    import geopandas as gpd
+    import rasterio
+    import xarray as xr
+    from pyproj import Transformer
+    from shapely.geometry import Point
+    f = VEG / "lai_cells.csv"
+    if f.exists():
+        return pd.read_csv(f)
+    d = xr.open_dataset(VEG / LAI_FILE)
+    lat, lon = d.lat.values, d.lon.values
+    dy, dx = abs(lat[1] - lat[0]), abs(lon[1] - lon[0])
+    with rasterio.open(VEG / "clc_2018.tif") as r:
+        a = r.read(1)
+        tr = r.transform
+    step = 2                                           # every second pixel is plenty for 1/12-degree cells
+    rows, cols = np.meshgrid(np.arange(0, a.shape[0], step), np.arange(0, a.shape[1], step), indexing="ij")
+    x = tr.c + (cols + 0.5) * tr.a
+    y = tr.f + (rows + 0.5) * tr.e
+    lo, la = Transformer.from_crs(3035, 4326, always_xy=True).transform(x.ravel(), y.ravel())
+    ci = np.round((lo - lon[0]) / dx).astype(int)
+    ri = np.round((lat[0] - la) / dy).astype(int)
+    ok = (ci >= 0) & (ci < len(lon)) & (ri >= 0) & (ri < len(lat))
+    code = a[rows.ravel(), cols.ravel()]
+    ok &= code != 255
+    cell = ri[ok] * len(lon) + ci[ok]
+    n = np.bincount(cell, minlength=len(lat) * len(lon)).astype(float)
+    out = pd.DataFrame({"row": np.repeat(np.arange(len(lat)), len(lon)), "col": np.tile(np.arange(len(lon)), len(lat)),
+                        "lat": np.repeat(lat, len(lon)), "lon": np.tile(lon, len(lat)), "n": n})
+    for k, codes in CLC_CLASS.items():
+        out[k] = np.bincount(cell[np.isin(code[ok], codes)], minlength=len(n)) / np.maximum(n, 1)
+    nuts = gpd.read_file(ROOT / "data/raw/admin/nutsrg_3_03M.json").set_crs(4326, allow_override=True)
+    pts = gpd.GeoDataFrame(out[["row", "col"]], geometry=[Point(xy) for xy in zip(out.lon, out.lat)], crs=4326)
+    j = gpd.sjoin(pts, nuts[["id", "geometry"]], how="left", predicate="within").drop_duplicates(["row", "col"])
+    out["nuts3"] = j.id.values
+    out["region"] = out.nuts3.map(LAI_REGION)
+    out.round(4).to_csv(f, index=False)
+    return out
+
+
+def lai():
+    """Leaf area by land cover, region, year and month from the cells dominated by one cover,
+    and the factors for forest and grass -> data/veg/lai_factor.npz, data/veg/lai_class_region.csv."""
+    import xarray as xr
+    cells = lai_cells()
+    d = xr.open_dataset(VEG / LAI_FILE)
+    L = d.LAI.resample(time="MS").mean().values           # month, lat, lon
+    t = pd.date_range(str(d.time.values[0])[:7], periods=L.shape[0], freq="MS")
+    yrs = np.arange(t.year.min(), t.year.max() + 1)
+    L = L.reshape(len(yrs), 12, -1)
+    rows = []
+    series = {}
+    for cls, thr in (("forest", 0.6), ("crop", 0.7), ("grass", 0.25)):
+        for reg in sorted(cells.region.dropna().unique()) + ["all"]:
+            m = (cells[cls] >= thr) & (cells.n > 0) & (cells.region.notna() if reg == "all" else cells.region == reg)
+            if cls == "grass":
+                m &= cells.crop < 0.35                # grassland cells: little arable land in them
+            if m.sum() < 8:
+                continue
+            w = cells[cls].values[m.values] ** 2
+            x = L[:, :, m.values]
+            lai_rm = np.nansum(x * w, axis=2) / np.nansum(np.where(np.isfinite(x), w, 0.0), axis=2)   # year, month
+            series[(cls, reg)] = (lai_rm, int(m.sum()))
+            for i, y in enumerate(yrs):
+                rows.append(dict(cover=cls, region=reg, cells=int(m.sum()), year=int(y), **{f"m{k + 1}": round(float(lai_rm[i, k]), 3) for k in range(12)}))
+    pd.DataFrame(rows).to_csv(VEG / "lai_class_region.csv", index=False)
+
+    def factor(lai_rm):
+        """Leaf area (year, month) -> coefficient factor for 1961-2025."""
+        sm = pd.DataFrame(lai_rm, index=yrs).rolling(SMOOTH, center=True, min_periods=3).mean()
+        ref = sm.loc[max(REF[0], yrs[0]):REF[1]].mean()
+        f = SOIL_SHARE + (1 - SOIL_SHARE) * cover(sm.values) / cover(ref.values)[None, :]
+        f[:, [10, 11, 0, 1]] = 1.0                    # November-February: snow and low sun, no usable signal
+        f = pd.DataFrame(f, index=yrs).reindex(YEARS)
+        f.loc[:yrs[0] - 1] = f.loc[yrs[0]:yrs[0] + 4].mean().values       # before the satellite record
+        f.loc[yrs[-1] + 1:] = f.loc[yrs[-1] - 2:yrs[-1]].mean().values     # after it
+        return f.values
+
+    reg = units_regions()
+    ureg = reg.nuts3.map(LAI_REGION).fillna("all").values
+    out = {"years": YEARS}
+    tab = []
+    for cls in ("forest", "grass", "crop"):
+        fr = {r: factor(series[(c, r)][0]) for (c, r) in series if c == cls}
+        arr = np.ones((int(reg.uid.max()) + 1, len(YEARS), 12), np.float32)
+        for uid, r in zip(reg.uid.values, ureg):
+            arr[int(uid)] = fr.get(r, fr["all"])
+        out[cls] = arr
+        for r, f in fr.items():
+            for i, y in enumerate(YEARS):
+                tab.append(dict(cover=cls, region=r, year=int(y), **{f"m{k + 1}": round(float(f[i, k]), 4) for k in range(12)}))
+    tab = pd.DataFrame(tab)
+    tab.to_csv(VEG / "lai_factor.csv", index=False)
+    np.savez_compressed(VEG / "lai_factor.npz", **out)
+    mm = [f"m{k}" for k in range(3, 11)]
+    print("cells used:", {k: v[1] for k, v in series.items()})
+    for cls in ("forest", "grass", "crop"):
+        x = tab[(tab.cover == cls) & (tab.region == "all")].set_index("year")
+        print(f"\n{cls}: leaf area index of the reference years by month (Mar-Oct):",
+              np.round(np.nanmean(series[(cls, 'all')][0][:29], axis=0)[2:10], 2))
+        print(f"{cls}: factor by decade, March-October")
+        print(x.groupby((x.index // 10) * 10)[mm].mean().round(3).to_string())
+    # the cropland history from statistics against the satellite, same months
+    cf = VEG / "crop_factor.csv"
+    if cf.exists():
+        c = pd.read_csv(cf)
+        c = c[(c.region == "CZ") & (c.variant == "factor")].set_index("year")
+        print("\ncropland from crop statistics, for comparison (coefficient factor, not damped by the soil share)")
+        print(c.groupby((c.index // 10) * 10)[mm].mean().round(3).to_string())
+
+
+# ---------------------------------------------------------------------------------------------
+# land use by year
+HILDA = {"forest": (441, 442), "grass": (33, 55, 66), "crop": (22,), "urban": (11,), "water": (77,)}
+LU_SMOOTH = 15                   # years; the source follows the national statistics, whose 2002
+                                 # change of method puts ten years of grassing-over into one year
+
+
+def landuse():
+    """Change of the land-cover shares of every unit against 2020, 1961-2025, from the HILDA+
+    annual land-use history (1 km) -> data/veg/landuse_units.npz (dfrac: unit, class, year).
+    The model's own shares (ESA WorldCover, about 2020) stay the reference; only the change is
+    taken from HILDA+. Arable land lost goes to or comes from both cropland classes in the
+    unit's own proportion (done at run time, see basin.py)."""
+    import geopandas as gpd
+    import xarray as xr
+    from rasterio import features
+    from rasterio.transform import from_origin
+    from voda.model import core
+    d = xr.open_dataset(VEG / "hildaplus_v2b_1960_2020_lulc.nc")
+    lat, lon = d.lat.values, d.lon.values
+    dy, dx = abs(lat[1] - lat[0]), abs(lon[1] - lon[0])
+    u = gpd.read_file(MODEL / "units.gpkg")[["uid", "geometry"]].to_crs(4326)
+    tr = from_origin(lon[0] - dx / 2, lat[0] + dy / 2, dx, dy)
+    zone = features.rasterize(((g, int(i) + 1) for g, i in zip(u.geometry, u.uid)), out_shape=(len(lat), len(lon)),
+                              transform=tr, fill=0, dtype="int32")
+    n = int(u.uid.max()) + 1
+    cnt = np.bincount(zone.ravel(), minlength=n + 1)[1:].astype(float)
+    a = d.lulc.values
+    hy = pd.to_datetime(d.time.values).year.values
+    cls = list(HILDA)
+    sh = np.zeros((n, len(cls), len(hy)))
+    for i in range(len(hy)):
+        for k, c in enumerate(cls):
+            sh[:, k, i] = np.bincount(zone.ravel(), weights=np.isin(a[i], HILDA[c]).ravel().astype(float), minlength=n + 1)[1:]
+    sh /= np.maximum(cnt, 1)[:, None, None]
+    small = cnt < 4                                    # units smaller than a few cells: the mean change of the basin
+    tot = (sh * cnt[:, None, None]).sum(0) / cnt.sum()
+    sh[small] = tot[None, :, :]
+    sm = pd.DataFrame(sh.reshape(-1, len(hy)).T, index=hy).rolling(LU_SMOOTH, center=True, min_periods=LU_SMOOTH // 2 + 1).mean()
+    sm = sm.reindex(YEARS).ffill().bfill()
+    sm = sm.values.T.reshape(n, len(cls), len(YEARS))
+    d5 = sm - sm[:, :, [list(YEARS).index(2020)]]
+    dfrac = np.zeros((n, core.K_CLASSES, len(YEARS)), np.float32)
+    for k, c in enumerate(cls):
+        dfrac[:, {"forest": core.FOREST, "grass": core.GRASS, "crop": core.CROP, "urban": core.URBAN, "water": core.WATER}[c]] = d5[:, k]
+    np.savez_compressed(VEG / "landuse_units.npz", dfrac=dfrac, years=YEARS)
+    area = gpd.read_file(MODEL / "units.gpkg", ignore_geometry=True).set_index("uid").area_km2.reindex(range(n)).values
+    w = area / area.sum()
+    basin = pd.DataFrame({c: (sm[:, k] * w[:, None]).sum(0) * 100 for k, c in enumerate(cls)}, index=YEARS)
+    basin.round(2).to_csv(VEG / "landuse_basin.csv")
+    print("land use of the model area, % (HILDA+, smoothed)")
+    print(basin.loc[[1961, 1970, 1980, 1990, 2000, 2010, 2020]].round(1).T.to_string())
+
+
+def build():
+    """data/model/veg_history.npz: factor (unit, class, year, month) and years."""
+    from voda.model import core
+    reg = units_regions()
+    f = pd.read_csv(VEG / "crop_factor.csv")
+    f = f[f.variant == (sys.argv[2] if len(sys.argv) > 2 else "factor")]
+    have = set(f.region)
+    yrs = np.sort(f.year.unique())
+    tab = {r: g.sort_values("year")[[f"m{k}" for k in range(1, 13)]].values for r, g in f.groupby("region")}
+    n = len(reg)
+    K = core.K_CLASSES
+    fac = np.ones((n, K, len(yrs), 12), np.float32)
+    ci = [core.CROP, core.CROP_DRAINED]
+    key = [ANALOG.get(r, r) for r in reg.nuts3]
+    key = [k if k in have else "CZ" for k in key]
+    order = np.argsort(reg.uid.values)
+    for row, k in zip(order, np.asarray(key)[order]):
+        for c in ci:
+            fac[int(reg.uid.values[row]), c] = tab[k]
+    lf = VEG / "lai_factor.npz"                       # forest and grass from satellite leaf area, if built
+    if lf.exists():
+        z = np.load(lf)
+        for cname in ("forest", "grass"):
+            if cname in z:
+                c = {"forest": core.FOREST, "grass": core.GRASS}[cname]
+                yi = np.searchsorted(yrs, z["years"])
+                fac[:, c][:, yi, :] = z[cname]
+    fac = np.clip(fac, 0.8, 1.2)
+    # one more slab after the last year: the mean of the final ten years, used for all later years
+    fac = np.concatenate([fac, fac[:, :, -10:].mean(2, keepdims=True)], axis=2)
+    yrs = np.append(yrs, yrs[-1] + 1)
+    extra = {}
+    lu = VEG / "landuse_units.npz"
+    if lu.exists():
+        df = np.load(lu)["dfrac"]
+        extra["dfrac"] = np.concatenate([df, df[:, :, -1:]], axis=2).astype(np.float32)
+    np.savez_compressed(MODEL / "veg_history.npz", factor=fac, years=yrs, **extra)
+    print("veg_history.npz", fac.shape, "crop factor range", fac[:, ci[0]].min().round(3), fac[:, ci[0]].max().round(3),
+          "forest", fac[:, core.FOREST].min().round(3), fac[:, core.FOREST].max().round(3), "land use:", "dfrac" in extra)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "build"
     if cmd == "regions":
         r = units_regions()
         print(r.groupby(["nuts3", "nuts3_name"]).size())
+    elif cmd == "crops":
+        crops()
+    elif cmd == "lai":
+        lai()
+    elif cmd == "landuse":
+        landuse()
+    elif cmd == "build":
+        build()

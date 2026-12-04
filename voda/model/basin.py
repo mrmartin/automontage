@@ -35,10 +35,13 @@ class Basin:
         # the last slab is the mean of the final ten years (used for all future years).
         self.veg = None
         self.veg_years = None
+        self.dfrac = None          # change of land-cover shares against today by unit, class and year
+        self.landuse = True        # False = land cover held at today's shares
         vf = MODEL / "veg_history.npz"
         if vf.exists():
             z = np.load(vf)
             self.veg, self.veg_years = z["factor"], z["years"]
+            self.dfrac = z["dfrac"] if "dfrac" in z else None
         geo = self.units.hgr_group.map(params.GEO_OF)
         # units outside Czechia have no HGR: take the group of the nearest unit that has one
         if geo.isna().any():
@@ -148,15 +151,28 @@ class Basin:
         imax_t = pheno.daily_table(a["imax"], time_all[ts], tb)
         day = np.arange(nt, dtype=month.dtype)
         veg = self.veg if veg is None else veg
+        fr = np.asarray(a["frac"][idx], np.float32)
         if veg is None or veg is False:
             veg_a, vidx = np.ones((n, core.K_CLASSES, 1), np.float32), np.zeros(nt, np.int64)
+            frac_a = np.ascontiguousarray(fr[:, :, None])
         else:
             tt = time_all[ts]
             yi = np.clip(tt.year.values - int(self.veg_years[0]), 0, veg.shape[2] - 1)
             vidx = (yi * 12 + tt.month.values - 1).astype(np.int64)
             veg_a = np.ascontiguousarray(veg[idx].reshape(n, core.K_CLASSES, -1), np.float32)
+            frac_a = np.repeat(fr[:, :, None], veg.shape[2], axis=2)
+            if self.dfrac is not None and self.landuse and veg is self.veg:
+                d = self.dfrac[idx].copy()
+                # arable land: shared between plain and tile-drained cropland in the unit's own proportion
+                cr = fr[:, core.CROP] + fr[:, core.CROP_DRAINED]
+                sd = np.where(cr > 0, fr[:, core.CROP_DRAINED] / np.maximum(cr, 1e-9), 0.0)
+                d[:, core.CROP_DRAINED] = d[:, core.CROP] * sd[:, None]
+                d[:, core.CROP] *= (1 - sd)[:, None]
+                frac_a = np.clip(frac_a + d, 0.0, None)
+                frac_a /= frac_a.sum(1, keepdims=True)
+            frac_a = np.ascontiguousarray(frac_a, np.float32)
         args = (np.ascontiguousarray(P), np.ascontiguousarray(T), np.ascontiguousarray(PET), day,
-                a["frac"][idx], a["smax"][idx], a["beta"][idx], a["lp"][idx], kc_t, imax_t, a["ddf"][idx],
+                frac_a, a["smax"][idx], a["beta"][idx], a["lp"][idx], kc_t, imax_t, a["ddf"][idx],
                 a["imperv"], a["snow_p"], a["k0"][idx], a["uzl"][idx], a["k1"][idx], a["cperc"][idx], a["k2"][idx],
                 a["k3"][idx], a["fslow"][idx], a["kd"][idx], a["fd"][idx], a["loss"][idx], a["rip"][idx], veg_a, vidx)
         cls = None

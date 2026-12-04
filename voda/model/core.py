@@ -38,7 +38,8 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
           k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, veg, vidx, state, out, out_mask, cls_out):
     """Run one unit through time. state = [swe(K), S(K), UZ, LZ1, LZ2] updated in place.
     veg (K, nv): vegetation-history factor on kc and interception capacity, read at vidx[t]
-    (one column of ones when vegetation is held constant)."""
+    (one column of ones when vegetation is held constant). frac (K, nv // 12 or 1): land-cover
+    shares by year, read at vidx[t] // 12."""
     nt = P.shape[0]
     tsnow, tmelt, scf, rcf = snow_p[0], snow_p[1], snow_p[2], snow_p[3]
     swe = state[0:K_CLASSES]
@@ -52,6 +53,7 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
         pe = PET[t]
         m = doy[t]
         iv = vidx[t]
+        jf = iv // 12
         # rain/snow split, linear over a 2 K window centred on tsnow
         fs = (tsnow + 1.0 - tt) * 0.5
         if fs < 0.0:
@@ -69,7 +71,7 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
         soil_w = 0.0
         pet_u = 0.0
         for k in range(K_CLASSES):
-            f = frac[k]
+            f = frac[k, jf]
             if f <= 0.0:
                 continue
             # --- snow

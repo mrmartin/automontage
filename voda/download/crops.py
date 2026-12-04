@@ -204,6 +204,8 @@ FAO_IRR = {
     "Agriculture area actually irrigated": "irrigated_area_actual",
     "Cropland area actually irrigated": "irrigated_cropland_actual",
 }
+FAO_FLAGS = {"E": "estimated value", "I": "imputed value", "X": "figure from international organizations",
+             "M": "missing value", "T": "unofficial figure", "B": "time series break"}
 SRC_QCL = ("FAOSTAT QCL (Production: Crops and livestock products), bulk file vintage 2025-12-31, "
            "mirror zenodo.org/records/21694233 (SHA-256 = upstream)")
 SRC_RL = ("FAOSTAT RL (Land use), bulk file vintage 2026-07-17, mirror zenodo.org/records/21694233 "
@@ -232,26 +234,28 @@ def parse_faostat():
     for r in q.itertuples(index=False):
         code, name = COUNTRY[r.Area]
         flag = r.Flag if isinstance(r.Flag, str) else ""
-        qual = "quoted" if flag in ("A", "") else f"quoted(FAO flag {flag})"
+        qual = "quoted"
+        fl = "" if flag in ("A", "") else f" [FAO flag {flag}: {FAO_FLAGS.get(flag, flag)}]"
         base = [int(r.Year), "country", code, name, FAO_ITEMS[r.Item], r.Item]
         if r.Element == "Area harvested":
-            areas.append(base + ["harvested", float(r.Value), SRC_QCL, qual])
+            areas.append(base + ["harvested", float(r.Value), SRC_QCL + fl, qual])
         else:
             assert r.Unit == "kg/ha", r.Unit
-            yields.append(base + [round(float(r.Value) / 1000.0, 4), SRC_QCL, qual])
+            yields.append(base + [round(float(r.Value) / 1000.0, 4), SRC_QCL + fl, qual])
     rl = _fao_csv("faostat_RL.zip")
     rl = rl[rl["Element"] == "Area"]
     for r in rl.itertuples(index=False):
         code, name = COUNTRY[r.Area]
         flag = r.Flag if isinstance(r.Flag, str) else ""
-        qual = "quoted" if flag in ("A", "") else f"quoted(FAO flag {flag})"
+        qual = "quoted"
+        fl = "" if flag in ("A", "") else f" [FAO flag {flag}: {FAO_FLAGS.get(flag, flag)}]"
         assert r.Unit == "1000 ha", r.Unit
         if r.Item in FAO_LAND:
             areas.append([int(r.Year), "country", code, name, FAO_LAND[r.Item], r.Item,
-                          "land_use", float(r.Value) * 1000.0, SRC_RL, qual])
+                          "land_use", float(r.Value) * 1000.0, SRC_RL + fl, qual])
         if r.Item in FAO_IRR:
             inputs.append([int(r.Year), "country", code, name, FAO_IRR[r.Item],
-                           float(r.Value) * 1000.0, "ha", SRC_RL, qual])
+                           float(r.Value) * 1000.0, "ha", SRC_RL + fl, qual])
     # fertiliser N
     fn = _fao_csv("Inputs_FertilizersNutrient_E_All_Data_(Normalized).zip")
     fn = fn[fn["Item"] == "Nutrient nitrogen N (total)"]
@@ -260,18 +264,19 @@ def parse_faostat():
     for r in fn.itertuples(index=False):
         code, name = COUNTRY[r.Area]
         flag = r.Flag if isinstance(r.Flag, str) else ""
-        qual = "quoted" if flag in ("A", "") else f"quoted(FAO flag {flag})"
+        qual = "quoted"
+        fl = "" if flag in ("A", "") else f" [FAO flag {flag}: {FAO_FLAGS.get(flag, flag)}]"
         if r.Element == "Agricultural Use":
             inputs.append([int(r.Year), "country", code, name, "mineral_N_use_total",
-                           float(r.Value), "t N", SRC_RFN, qual])
+                           float(r.Value), "t N", SRC_RFN + fl, qual])
             a = agl.get((r.Area, int(r.Year)))
             if a:
                 inputs.append([int(r.Year), "country", code, name, "mineral_N_per_ha_agricultural_land",
                                round(float(r.Value) * 1000.0 / a, 2), "kg N/ha agricultural land",
-                               SRC_RFN + " / " + SRC_RL, "derived"])
+                               SRC_RFN + fl + " / " + SRC_RL, "derived"])
         elif r.Element == "Use per area of cropland":
             inputs.append([int(r.Year), "country", code, name, "mineral_N_per_ha_cropland",
-                           float(r.Value), "kg N/ha cropland", SRC_RFN, qual])
+                           float(r.Value), "kg N/ha cropland", SRC_RFN + fl, qual])
     nb = _fao_csv("Environment_Cropland_nutrient_budget_E_All_Data_(Normalized).zip")
     keep = {("Mineral fertilizers", "Cropland nitrogen per unit area"): "budget_mineral_N_per_ha_cropland",
             ("Manure applied to Soils", "Cropland nitrogen per unit area"): "budget_manure_N_per_ha_cropland",
@@ -283,7 +288,8 @@ def parse_faostat():
             code, name = COUNTRY[r.Area]
             flag = r.Flag if isinstance(r.Flag, str) else ""
             inputs.append([int(r.Year), "country", code, name, k, float(r.Value), "kg N/ha cropland",
-                           SRC_ESB, "quoted" if flag in ("A", "") else f"quoted(FAO flag {flag})"])
+                           SRC_ESB + ("" if flag in ("A", "") else f" [FAO flag {flag}: {FAO_FLAGS.get(flag, flag)}]"),
+                           "quoted"])
     return areas, yields, inputs
 
 

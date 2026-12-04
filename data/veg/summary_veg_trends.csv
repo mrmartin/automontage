@@ -1,0 +1,13 @@
+product,variable,season,period,n_years,mean,ols_slope_per_decade,slope_pct_of_mean_per_decade
+lai_gimms4g,LAI,AMJJAS,1982-2000,19,2.54,0.089,3.51
+lai_gimms4g,LAI,AMJJAS,2001-2019,19,2.721,0.11,4.03
+lai_gimms4g,LAI,AMJJAS,1982-2015,34,2.611,0.097,3.7
+lai_gimms4g,LAI,AMJJAS,1982-2020,39,2.638,0.101,3.83
+lai_gimms4g,LAI,AMJ,1982-2000,19,2.642,0.13,4.9
+lai_gimms4g,LAI,AMJ,2001-2019,19,2.895,0.175,6.04
+lai_gimms4g,LAI,AMJ,1982-2015,34,2.737,0.131,4.77
+lai_gimms4g,LAI,AMJ,1982-2020,39,2.774,0.135,4.88
+lai_gimms4g,LAI,JAS,1982-2000,19,2.437,0.049,2.0
+lai_gimms4g,LAI,JAS,2001-2019,19,2.547,0.044,1.74
+lai_gimms4g,LAI,JAS,1982-2015,34,2.484,0.063,2.53
+lai_gimms4g,LAI,JAS,1982-2020,39,2.503,0.067,2.68

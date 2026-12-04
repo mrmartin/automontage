@@ -1187,7 +1187,7 @@ def summary():
     import pandas as pd
     import xarray as xr
 
-    rows = []
+    rows, trows = [], []
     prods = [("lai_gimms4g.nc", "LAI"), ("lai_gimms4g_avhrronly.nc", "LAI"), ("ndvi_pkugimms.nc", "NDVI"),
              ("lai_noaacdr_monthly.nc", "LAI"), ("lai_globmap.nc", "LAI"), ("lai_muses_1km.nc", "LAI")]
     for fn, var in prods:
@@ -1219,12 +1219,23 @@ def summary():
                 rows.append(dict(product=fn.replace(".nc", ""), variable=var, season=season, decade=f"{dec}s",
                                  years=f"{g.index.min()}-{g.index.max()}", n_years=len(g),
                                  box_mean=round(float(g["v"].mean()), 3)))
+            for p0, p1 in ((1982, 2000), (2001, 2019), (1982, 2015), (int(yr.index.min()), int(yr.index.max()))):
+                g = yr[(yr.index >= p0) & (yr.index <= p1)]
+                if len(g) >= 10 and g.index.min() <= p0 + 1 and g.index.max() >= p1 - 1:
+                    b = np.polyfit(g.index.values.astype(float), g["v"].values, 1)[0]
+                    trows.append(dict(product=fn.replace(".nc", ""), variable=var, season=season,
+                                      period=f"{g.index.min()}-{g.index.max()}", n_years=len(g),
+                                      mean=round(float(g["v"].mean()), 3), ols_slope_per_decade=round(b * 10, 3),
+                                      slope_pct_of_mean_per_decade=round(100 * b * 10 / g["v"].mean(), 2)))
     if rows:
         out = pd.DataFrame(rows)
         out.to_csv(OUT / "summary_veg_decadal.csv", index=False)
+        tr = pd.DataFrame(trows).drop_duplicates(["product", "season", "period"])
+        tr.to_csv(OUT / "summary_veg_trends.csv", index=False)
         piv = out.pivot_table(index=["product", "season"], columns="decade", values="box_mean")
         with pd.option_context("display.width", 200, "display.max_columns", 20):
             print(piv.round(2))
+            print(tr[tr.season == "AMJJAS"].to_string(index=False))
     p = OUT / "forest_gfc_1km.nc"
     if p.exists():
         with xr.open_dataset(p) as ds:

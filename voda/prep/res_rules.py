@@ -83,8 +83,9 @@ def rule_arrays(x, qref, fixed=None):
     if fixed:
         if "target" in fixed:
             target = np.asarray(fixed["target"], float)
-        if "zq" in fixed:                            # documented zones: boundaries and releases together
-            zq = np.asarray(fixed["zq"], float)
+        if "zq_ratio" in fixed:                      # documented stages: boundaries, and releases relative
+            ratio = np.asarray(fixed["zq_ratio"], float)      # to the first stage; the level is fitted
+            zq = np.minimum(zq[0][None, :] * ratio, np.asarray(fixed["zq_max"], float))
             zb = np.asarray(fixed["zb"], float)
             k = len(zq)
             zw = np.concatenate([zw, np.full(max(k - 3, 0), zw[-1])])[:k]
@@ -174,21 +175,37 @@ def obs_storage() -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
-def obs_inflow() -> pd.DataFrame:
-    """Measured daily inflow (gauge above the reservoir), by reservoir."""
-    s = pd.read_parquet(SERIES)
-    s = s[(s.variable == "inflow_m3s") & (s.time_step == "day")]
-    d = s.pivot_table(index="date", columns="reservoir", values="value")
-    d.index = pd.to_datetime(d.index)
-    return d
+def inflow_gauges(b, res_table, obs) -> dict:
+    """Gauge with observations on the way into each reservoir: the one upstream of the dam that
+    covers the largest share (at least 60 %) of the reservoir's catchment."""
+    g = b.gauges[b.gauges.id.isin(obs.columns)]
+    out = {}
+    for name, uid, area in zip(res_table.name, res_table.uid, b.area_up[res_table.uid.values]):
+        best = None
+        for gid, gu, ga in zip(g.id, g.uid, g.area_km2):
+            if not (0.6 * area <= ga < 0.995 * area) or gu == uid:
+                continue
+            u = int(gu)
+            while u >= 0 and u != uid:
+                u = b.down[u]
+            if u == uid and (best is None or ga > best[1]):
+                best = (gid, ga)
+        if best:
+            out[name] = best[0]
+    return out
 
 
 def build_documented():
     """Documented rules -> data/model/reservoir_rules_documented.json.
 
-    Vranov: the dispatch graph in force (Ministry of the Environment study 2025, graph 15). Lines
-    RS1-RS5 are given as levels at the start of each month; the zone above line RS1 is free
-    operation (RS0), zone RSn lies below line RSn, and each zone has its release by month. Levels
+    Vranov: the dispatch graph (Ministry of the Environment study 2025, graph 15). Lines RS1-RS5
+    are given as levels at the start of each month, with a release for each zone and month.
+    Checked against the levels and outflows of 2020-2025, the lines hold and the releases do
+    not: the level follows line RS1 within a few per cent of the storage, while the outflow
+    stays well below the tabulated values (median 3-6 m3/s where the table says 9), which are
+    therefore read as ceilings. So line RS1 becomes the target filling, lines RS2-RS5 the zone
+    boundaries, the tabulated releases the upper limits, and the release of each stage keeps its
+    tabulated ratio to the first stage while the level of the first stage is fitted. Levels
     become shares of the active storage with the level-volume relation of the water-management
     balance reports (2020-2024). The month takes the mean of the lines at its start and its end.
     Brno: the yearly drawdown to 225 m from 1 November, refill in March."""
@@ -217,9 +234,12 @@ def build_documented():
     fr, err = frac_of_level("Vranov", lv.values)
     fr = 0.5 * (fr + np.roll(fr, -1, axis=1))                        # line at the start of the month -> mean over the month
     fr = np.minimum.accumulate(fr, axis=0)                           # lines never cross
-    doc["Vranov"] = dict(zq=q.values.round(3).tolist(), zb=fr.round(4).tolist(),
+    qv = q.values
+    doc["Vranov"] = dict(target=fr[0].round(4).tolist(), zb=fr[1:].round(4).tolist(),
+                         zq_ratio=(qv[1:] / qv[1]).round(4).tolist(), zq_max=qv[1:].round(3).tolist(),
                          source=str(v.source.iloc[0]), level_volume_max_err=round(err, 4),
-                         note="dispatch graph in force: zones RS0 (free operation) to RS5; zb = lines RS1-RS5 as share of active storage")
+                         note="dispatch graph: target = line RS1, zb = lines RS2-RS5 (share of active storage), "
+                              "zq_max = tabulated releases of stages RS1-RS5, zq_ratio = the same relative to RS1")
     fb, _ = frac_of_level("Brno", [225.0])
     t = np.ones(12)
     t[[10, 11, 0, 1]] = round(float(fb[0]), 3)
@@ -227,7 +247,7 @@ def build_documented():
                        note="yearly winter drawdown; share of active storage at 225 m from the level-volume relation")
     DOC.write_text(json.dumps(doc, indent=1, ensure_ascii=False))
     for k, d in doc.items():
-        print(k, {a: (np.round(np.asarray(b), 2).tolist() if isinstance(b, list) else b) for a, b in d.items() if a in ("zb", "zq", "target", "level_volume_max_err")})
+        print(k, {a: (np.round(np.asarray(b), 2).tolist() if isinstance(b, list) else b) for a, b in d.items() if a in ("zb", "zq_ratio", "target", "level_volume_max_err")})
     return doc
 
 
@@ -247,7 +267,8 @@ def prepare():
     month = (qin.index.month.values - 1).astype(np.int64)
     names = list(rt.name)
     lower = set(SYSTEM.values())
-    qobs, fobs = obs_inflow(), obs_storage()
+    fobs = obs_storage()
+    gin = inflow_gauges(b, rt, obs)
     cases = {}
     for i, name in enumerate(names):
         if name in lower:
@@ -276,12 +297,12 @@ def prepare():
         t0 = int(h["res_t0"][max(i, j)]) if j == i else int(max(h["res_t0"][i], h["res_t0"][j]))
         q = qin[name].astype(float)
         src = "simulated"
-        if name in qobs.columns:                     # measured inflow, scaled to the simulated mean (the gauge
-            qo = qobs[name].reindex(qin.index)       # stands above the reservoir); gaps from the simulation
+        if name in gin:                              # measured inflow, scaled to the simulated mean (the gauge
+            qo = obs[gin[name]]                      # stands above the reservoir); gaps from the simulation
             both = qo.notna() & (np.arange(len(q)) >= t0)
             if both.sum() > 10 * 365:
                 q = (qo * q[both].mean() / qo[both].mean()).fillna(q)
-                src = f"measured {both.sum() / 365.25:.0f} y"
+                src = f"{gin[name]} ({both.sum() / 365.25:.0f} years)"
         fo = fobs[name].reindex(qin.index).values.astype(float) if name in fobs.columns else None
         cases[name] = dict(i=i, j=j, par=par, draw=draw, qin=q.values, obs=o.values.astype(float), t0=t0, gauges=gl,
                            fill_obs=fo, inflow_source=src,
@@ -332,7 +353,7 @@ def fit_one(name, c, common, seed=1, verbose=True):
     out["fit"] = case.score(rel)[1]
     target, zb, zq, zw, tau = rule_arrays(r.x, qref, fixed)
     out.update(x=[float(v) for v in r.x], target=target.tolist(), zb=zb.tolist(), zq=zq.tolist(), zw=zw.tolist(), tau=float(tau),
-               fixed=sorted(k for k in fixed if k in ("target", "zb", "zq")))
+               fixed=sorted(k for k in fixed if k in ("target", "zb", "zq_ratio")))
     if case.fok.any():                               # simulated against observed filling by calendar month
         fs = pd.DataFrame({"sim": case.fill()[case.fok], "obs": case.fill_obs[case.fok], "m": case.month[case.fok]})
         out["fill_by_month"] = fs.groupby("m")[["sim", "obs"]].median().round(3).values.tolist()
@@ -396,7 +417,7 @@ def fit(only=None):
     rows = []
     for n, o in res.items():
         row = dict(reservoir=n, gauge=o["gauges"][0], years=round(o["n_days"] / 365.25, 1), inflow_factor=round(o["inflow_factor"], 2),
-                   inflow=o.get("inflow_source", "simulated"), documented="+".join(o.get("fixed", [])))
+                   inflow_gauge=o.get("inflow_source", "simulated"), documented="+".join(o.get("fixed", [])))
         for tag in ("generic", "fit", "split_val"):
             for k in ("kge_sqrt", "kge_log", "fdc_err", "season_err", "fill_err"):
                 row[f"{tag}_{k}"] = round(o.get(tag, {}).get(k, np.nan), 3)
