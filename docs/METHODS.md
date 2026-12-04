@@ -134,7 +134,12 @@ reservoirs, abstractions and returns, transfers, optional alluvial-aquifer boxes
     the gauge above it (13 dams; simulated inflow for the rest), scaled so that the water
     balance closes with the measured outflow. Eleven rule values are searched for the best
     match of daily outflow, its duration curve, its seasonal course and the measured storage.
-    Rules fitted to the years before 2010 are checked on the years after.
+    Rules fitted to the years before 2010 are checked on the years after. No zone may
+    release less than the 1st percentile of the measured releases (Nové Mlýny 8.0 m³/s,
+    Brno 1.4, Vír 1.1, Dalešice 1.0). The fit cannot see a release in conditions the record
+    never had: without the floor, the winter release of Nové Mlýny below a full reservoir
+    came out at 3-4.5 m³/s, and in the future runs low flow of the Dyje fell by 39 % for
+    that reason alone.
   * The remaining 17 small reservoirs keep a generic rule: release max(minimum flow, yield -
     direct withdrawal), capped at half the mean inflow, save water below 20 % of storage.
 * In the full model the releases of a fitted rule are divided by the factor that closed the

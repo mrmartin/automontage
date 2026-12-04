@@ -186,18 +186,21 @@ published minimum, cut it when storage is low). Now:
   February); the rest of its rule is fitted.
 * **20 more reservoirs** have rules fitted to their measured outflow and storage: a target
   filling for each month, storage zones with their own release, and a cut in withdrawals
-  when storage is low. At 14 of the 22 the inflow comes from a gauge upstream.
+  when storage is low. At 14 of the 22 the inflow comes from a gauge upstream. No zone
+  releases less than the lowest 1 % of the measured releases: below Nové Mlýny that is
+  8.0 m³/s, the published minimum. Without this floor the fit was free where the record
+  never went (a full reservoir in winter), and a drier future climate found those gaps.
 * **The other 17** keep the generic rule. Only Vranov's graph is public. The operating
   manuals of the other dams can be requested from Povodí Moravy under the freedom of
   information act (106/1999 Sb.); the titles are listed in `data/human/README_operation.md`.
 
 | check | generic rule | new rules |
 |---|---|---|
-| reservoir alone, measured inflow: daily outflow, median KGE of √Q (22 dams) | 0.70 | 0.76 (0.74 in years not used for fitting) |
+| reservoir alone, measured inflow: daily outflow, median KGE of √Q (22 dams) | 0.71 | 0.76 (0.76 in years not used for fitting) |
 | reservoir alone: mean error of filling, share of capacity (19 dams) | 0.14 | 0.05 |
-| full model, 23 gauges below dams: median KGE of √Q | 0.67 | 0.69 (better at 18 gauges, worse at 1) |
-| full model: Q355 off by more than 30 % | 13 gauges | 7 gauges |
-| full model: mean error of filling | 0.13 | 0.08 |
+| full model, 23 gauges below dams: median KGE of √Q | 0.67 | 0.68 (better at 14 gauges, worse at 1) |
+| full model: Q355 off by more than 30 % | 14 gauges | 8 gauges |
+| full model: mean error of filling | 0.13 | 0.07 |
 
 What changed downstream: low flow of the Dyje at Znojmo is now right (Q355 2.9 m³/s against
 2.8 observed in 2011-2025; before 3.2). Two things got worse. Low flow of the Jihlava below
