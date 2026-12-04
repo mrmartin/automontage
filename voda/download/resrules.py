@@ -174,10 +174,38 @@ def sap() -> None:
         print(f"  id={i} {rr.status_code}", flush=True)
 
 
+# PM's published lists of answered FOI (zákon 106/1999 Sb.) requests: they show which operating
+# documents (manipulační řády, manipulation data) PM has released on request.
+FOI_DOCS = [
+    "web-poskytnute-informace-2019-12-2019.docx", "web-poskytnute-informace-2020-2021.docx",
+    "web-poskytnute-informace-2022.docx", "web-poskytnute-informace-2023.docx",
+    "web-poskytnute-informace-2024.docx", "web-poskytnute-informace-2025.docx",
+    "web-poskytnute-informace-2026.docx",
+]
+
+
+def foi(force: bool = False) -> None:
+    out = RAW / "foi"
+    out.mkdir(parents=True, exist_ok=True)
+    for fn in FOI_DOCS:
+        dest = out / fn
+        if dest.exists() and dest.stat().st_size > 1000 and not force:
+            continue
+        try:
+            r = get(f"{PMO}/wp-content/uploads/download/{fn}", timeout=60, retries=2)
+            st = r.status_code
+            if st == 200:
+                dest.write_bytes(r.content)
+        except Exception as e:  # noqa: BLE001
+            st = f"err {str(e)[:60]}"
+        print(f"  {st}  {fn}", flush=True)
+        time.sleep(PAUSE)
+
+
 def main(argv: list[str]) -> None:
-    groups = argv or ["pages", "sap"]
+    groups = argv or ["pages", "sap", "foi"]
     for g in groups:
-        {"pages": pages, "sap": sap}[g]()
+        {"pages": pages, "sap": sap, "foi": foi}[g]()
 
 
 if __name__ == "__main__":

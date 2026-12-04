@@ -3,6 +3,7 @@
 Usage:  python -m voda.download.veg_grids [step ...]
 Steps (default: all, in this order):
     lai4g      GIMMS LAI4g V1.2 (AVHRR 1982-2003 + MODIS-consolidated 2004-2020), 1/12 deg, half-monthly
+    lai4g_avhrr  GIMMS LAI4g V1.2 AVHRR-only version 1982-2015 (no MODIS consolidation), for splice checks
     pkundvi    PKU GIMMS NDVI V1.2 (AVHRR 1982-2003 + MODIS-consolidated 2004-2022), 1/12 deg, half-monthly
     noaacdr    NOAA CDR AVHRR (1981-2013) / VIIRS (2014-) LAI+FAPAR, 0.05 deg daily (AWS open data, range reads)
     globmap    GLOBMAP LAI V3 (AVHRR 1981-2000, MODIS 2001-2023), 8 km, half-monthly / 8-day
@@ -10,6 +11,7 @@ Steps (default: all, in this order):
     gfc        Hansen/UMD Global Forest Change -> 0.01 deg (~1 km) tree cover 2000 + annual loss fractions
     hilda      HILDA+ v2b land use/cover 1960-2020, 0.01 deg, annual (Zenodo harmonised product)
     clc        CORINE Land Cover accounting layers 2000/2006/2012/2018, 100 m EPSG:3035 (LAMASUS redistribution)
+    forest_stats  Czech forest statistics parsed from the MZe annual forest reports (Zelená zpráva) -> forest_stats.csv
     summary    sanity tables (box means by decade, forest loss shares) -> data/veg/summary_*.csv
 
 Layout
@@ -22,6 +24,7 @@ only (GeoTIFF/NetCDF/HDF4 bytes, never executed).  Only public, anonymous source
 from __future__ import annotations
 
 import calendar
+import io
 import datetime as dt
 import math
 import os
@@ -38,7 +41,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ._http import UA, fetch, get
+from ._http import UA, fetch, get, session
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data" / "raw" / "veg"
@@ -220,6 +223,20 @@ GIMMS = {
 }
 
 
+GIMMS["lai4g_avhrr"] = dict(
+    GIMMS["lai4g"],
+    zips=[f"GIMMS_LAI4g_AVHRR_solely_{a}_{b}.zip" for a, b in [(1982, 1990), (1991, 2000), (2001, 2010),
+                                                               (2011, 2015)]],
+    out="lai_gimms4g_avhrronly.nc",
+    qc_desc="QC inherited from GIMMS NDVI3g: 0 good quality, 1 spline interpolation, 2 possible snow/cloud cover.",
+    gattrs=dict(GIMMS["lai4g"]["gattrs"],
+                title="GIMMS LAI4g V1.2, AVHRR-only version (no MODIS consolidation), Morava/Dyje box",
+                source="https://doi.org/10.5281/zenodo.8281930 (files GIMMS_LAI4g_AVHRR_solely_*.zip)",
+                time_coverage="1982-01 to 2015-12, half-monthly (days 1-15, 16-end)",
+                sensor_note="AVHRR only (GIMMS NDVI3g-based BPNN LAI), NOAA-7..NOAA-19; not consolidated with MODIS"),
+)
+
+
 def _gimms(key: str):
     import rasterio
     from rasterio.io import MemoryFile
@@ -293,6 +310,10 @@ def pkundvi():
     _gimms("pkundvi")
 
 
+def lai4g_avhrr():
+    _gimms("lai4g_avhrr")
+
+
 # --------------------------------------------------------------------------------------------
 # 2. NOAA CDR AVHRR/VIIRS LAI & FAPAR (AWS open data bucket, one global NetCDF4 per day,
 #    chunks 1200x2400 -> remote HDF5 range reads fetch ~1/9 of each variable)
@@ -313,21 +334,68 @@ def _s3_list(bucket: str, prefix: str) -> list[tuple[str, int]]:
         token = quote(m.group(1), safe="")
 
 
+class _RangeFile(io.RawIOBase):
+    """Read-only, seekable file over HTTP range requests (block cache), for h5py."""
+
+    def __init__(self, url: str, bs: int = 512 * 1024):
+        self.url, self.bs, self.pos, self.cache = url, bs, 0, {}
+        r = session().head(url, timeout=60)
+        r.raise_for_status()
+        self.size = int(r.headers["Content-Length"])
+
+    def readable(self):
+        return True
+
+    def seekable(self):
+        return True
+
+    def seek(self, off, whence=0):
+        self.pos = off if whence == 0 else (self.pos + off if whence == 1 else self.size + off)
+        return self.pos
+
+    def tell(self):
+        return self.pos
+
+    def _blk(self, i):
+        if i not in self.cache:
+            a = i * self.bs
+            b = min(self.size, a + self.bs) - 1
+            r = session().get(self.url, headers={"Range": f"bytes={a}-{b}"}, timeout=120)
+            if r.status_code != 206:
+                raise IOError(f"range read {r.status_code}")
+            self.cache[i] = r.content
+        return self.cache[i]
+
+    def readinto(self, buf):
+        n = min(len(buf), self.size - self.pos)
+        if n <= 0:
+            return 0
+        out, p = bytearray(), self.pos
+        while len(out) < n:
+            i = p // self.bs
+            o = p - i * self.bs
+            d = self._blk(i)[o:o + n - len(out)]
+            out += d
+            p += len(d)
+        buf[:n] = out
+        self.pos = p
+        return n
+
+
 def _cdr_read(url: str):
-    import fsspec
+    """LAI and QA of the box from one daily global CDR file (HDF5 chunk reads via HTTP ranges)."""
     import h5py
 
-    fs = fsspec.filesystem("http", headers=UA)
+    err = None
     for i in range(5):
         try:
-            with fs.open(url, block_size=256 * 1024, cache_type="blockcache") as f, h5py.File(f, "r") as h:
+            with h5py.File(io.BufferedReader(_RangeFile(url), 1 << 16), "r") as h:
                 lat = h["latitude"][:]
                 lon = h["longitude"][:]
                 r = np.where((lat - 0.025 < BOX[3]) & (lat + 0.025 > BOX[1]))[0]
                 c = np.where((lon + 0.025 > BOX[0]) & (lon - 0.025 < BOX[2]))[0]
                 rs, cs = slice(r[0], r[-1] + 1), slice(c[0], c[-1] + 1)
-                return (h["LAI"][0, rs, cs], h["FAPAR"][0, rs, cs], h["QA"][0, rs, cs],
-                        lat[rs], lon[cs])
+                return h["LAI"][0, rs, cs], h["QA"][0, rs, cs], lat[rs], lon[cs]
         except Exception as e:  # noqa: BLE001
             err = e
             time.sleep(2 + 3 * i)
@@ -358,32 +426,29 @@ def noaacdr(years=None):
         if done.exists() and len(np.load(done)["days"]) == len(days):
             continue
         log("noaacdr", y, len(days), "days")
-        with ThreadPoolExecutor(6) as ex:
+        with ThreadPoolExecutor(8) as ex:
             res = list(ex.map(lambda k: _cdr_read(f"{CDR_BUCKET}/{k}"), [byday[x] for x in days]))
-        lat, lon = res[0][3], res[0][4]
+        lat, lon = res[0][2], res[0][3]
         sats = [re.search(r"_(NOAA-\d+|S-NPP|NOAA-20|NOAA-21)_", byday[x]).group(1) for x in days]
-        np.savez_compressed(done, lai=np.stack([r[0] for r in res]), fapar=np.stack([r[1] for r in res]),
-                            qa=np.stack([r[2] for r in res]), days=np.array(days), sats=np.array(sats),
+        np.savez_compressed(done, lai=np.stack([r[0] for r in res]), qa=np.stack([r[1] for r in res]),
+                            days=np.array(days), sats=np.array(sats),
                             files=np.array([byday[x] for x in days]), lat=lat, lon=lon)
-    # assemble daily + monthly composites
-    L, F, Q, D, S = [], [], [], [], []
+    # assemble daily + monthly composites (FAPAR is not extracted: halves the decompression work)
+    L, Q, D, S = [], [], [], []
     for f in sorted(d.glob("*.npz")):
         z = np.load(f)
-        L.append(z["lai"]); F.append(z["fapar"]); Q.append(z["qa"]); D += list(z["days"]); S += list(z["sats"])
+        L.append(z["lai"]); Q.append(z["qa"]); D += list(z["days"]); S += list(z["sats"])
         lat, lon = z["lat"], z["lon"]
-    L = np.concatenate(L); F = np.concatenate(F); Q = np.concatenate(Q)
+    L = np.concatenate(L); Q = np.concatenate(Q)
     t0 = np.array([np.datetime64(f"{x[:4]}-{x[4:6]}-{x[6:]}") for x in D]).astype("datetime64[s]")
     good = (Q & 3) == 0
     lai = np.where((L < 0) | (L > 7000), np.nan, L * 0.001).astype("float32")
-    fap = np.where((F < 0) | (F > 1000), np.nan, F * 0.001).astype("float32")
-    sat_names = sorted(set(S), key=lambda s: (s.startswith("NOAA-2") or s == "S-NPP", s))
     sat_names = sorted(set(S), key=lambda s: D[S.index(s)])
     sat_idx = np.array([sat_names.index(s) for s in S], "int8")
     # monthly composites of QA-OK observations
     ym = np.array([int(x[:6]) for x in D])
     months = np.unique(ym)
     ml = np.full((len(months),) + lai.shape[1:], np.nan, "float32")
-    mf = np.full_like(ml, np.nan)
     mn = np.zeros(ml.shape, "int16")
     for i, m in enumerate(months):
         s = ym == m
@@ -391,28 +456,27 @@ def noaacdr(years=None):
         n = g.sum(0)
         with np.errstate(invalid="ignore"):
             ml[i] = np.where(n > 0, np.where(g, lai[s], 0).sum(0) / n, np.nan)
-            gf = good[s] & np.isfinite(fap[s])
-            nf = gf.sum(0)
-            mf[i] = np.where(nf > 0, np.where(gf, fap[s], 0).sum(0) / nf, np.nan)
         mn[i] = n
     m0 = [dt.datetime(m // 100, m % 100, 1) for m in months]
     m1 = [dt.datetime(m // 100 + (m % 100 == 12), m % 100 % 12 + 1, 1) for m in months]
-    qa_comment = ("QA bits (uint16): bits 0-1 quality (0 OK, 1 cloudy, 2 invalid input, 3 output out of range); "
-                  "bits 2-5 biome (4 needleleaf, 8 broadleaf, 12 shrub, 16 grass/crop/non-veg, 20 evergreen "
-                  "broadleaf, 24 water, values after masking with 60); bit 6 BRDF corrected; bits 7-8 domain.")
+    qa_comment = ("QA bits (uint16), from the source file: bits 0-1 quality (0 OK, 1 input flagged cloudy, "
+                  "2 invalid input, 3 output out of range); bits 2-5 associated class (QA & 60: 4 needleleaf "
+                  "forest, 8 broadleaf forest, 12 shrublands, 16 grasslands/croplands/non-vegetated, 20 evergreen "
+                  "broadleaf forest, 24 water); bit 6 BRDF corrected (64 = yes); bits 7-8 domain test (0 in "
+                  "domain, 128 not in domain, 256 not tested water/cloud).")
     g = base_gattrs(
-        title="NOAA Climate Data Record of AVHRR (1981-2013) and VIIRS (2014-) Leaf Area Index and FAPAR, "
-              "Morava/Dyje box",
-        source=f"{CDR_BUCKET}/data/<year>/ (NOAA Open Data Dissemination, AWS); product pages "
-               "https://doi.org/10.7289/V5TT4P69 (AVHRR LAI/FAPAR CDR v5) and VIIRS LAI/FAPAR CDR v1",
-        product_version="AVHRR-Land v005 (AVH15C1) 1981-2013; VIIRS-Land v001 (NPP15C1 S-NPP 2014-2023?, "
-                        "JP115C1 NOAA-20 later) - see variable 'satellite' and 'source_file' per day",
+        title="NOAA Climate Data Record of AVHRR (1981-2013) and VIIRS (2014-) Leaf Area Index, Morava/Dyje box",
+        source=f"{CDR_BUCKET}/data/<year>/ (NOAA Open Data Dissemination on AWS; anonymous HTTP range reads). "
+               "Product pages: AVHRR LAI/FAPAR CDR v5 https://doi.org/10.7289/V5TT4P69 ; VIIRS LAI/FAPAR CDR v1 "
+               "(NCEI)",
+        product_version="AVHRR-Land v005 (AVH15C1, NOAA-7..NOAA-19) to 2013; VIIRS-Land v001 (NPP15C1 S-NPP, "
+                        "then JP115C1 NOAA-20) from 2014 - see variable 'satellite'",
         references="Claverie, M., Matthews, J.L., Vermote, E.F., Justice, C.O. (2016) A 30+ year AVHRR LAI and "
                    "FAPAR climate data record: algorithm description and validation. Remote Sens. 8, 263. "
                    "Vermote, E. and NOAA CDR Program (2019): NOAA CDR of AVHRR LAI and FAPAR, Version 5, "
                    "NOAA NCEI, https://doi.org/10.7289/V5TT4P69",
-        license="Public domain (US Government work / NOAA open data); cite as requested by NOAA NCEI",
-        time_coverage=f"{D[0]} to {D[-1]}, daily; monthly composites",
+        license="NOAA CDR open data, no restrictions (US Government work); cite as requested by NOAA NCEI",
+        time_coverage=f"{D[0]} to {D[-1]}, daily; monthly composites in lai_noaacdr_monthly.nc",
         spatial_resolution="0.05 degree, WGS84 lat/lon",
         satellites=", ".join(f"{i}={s}" for i, s in enumerate(sat_names)),
     )
@@ -421,29 +485,21 @@ def noaacdr(years=None):
         "LAI": (("time", "lat", "lon"), lai,
                 dict(long_name="leaf area index, daily, all retrievals (not QA-filtered)",
                      standard_name="leaf_area_index", units="m2 m-2", ancillary_variables="QA",
-                     quality_handling="only fill/out-of-valid-range (0-7) removed; use QA bits 0-1 == 0 for "
-                                      "clear-sky retrievals (see LAI_month)"),
+                     quality_handling="only fill (-100) and values outside 0-7000 (x0.001) removed; use QA bits "
+                                      "0-1 == 0 for clear-sky retrievals (as in lai_noaacdr_monthly.nc)"),
                 dict(dtype="int16", scale_factor=0.001, add_offset=0.0, _FillValue=-100)),
-        "FAPAR": (("time", "lat", "lon"), fap,
-                  dict(long_name="fraction of absorbed photosynthetically active radiation, daily, all retrievals",
-                       units="1", ancillary_variables="QA"),
-                  dict(dtype="int16", scale_factor=0.001, add_offset=0.0, _FillValue=-100)),
         "QA": (("time", "lat", "lon"), Q.astype("uint16"), dict(long_name="QA bit field", comment=qa_comment), {}),
         "satellite": (("time",), sat_idx, dict(long_name="satellite index", flag_values=np.arange(len(sat_names),
                       dtype="int8"), flag_meanings=" ".join(sat_names)), {}),
     }
     write_nc(out, data, coords, g)
-    # monthly file
     coords = {**time_coords(m0, m1), **latlon_coords(lat, lon)}
     data = {
         "LAI": (("time", "lat", "lon"), ml,
                 dict(long_name="monthly mean leaf area index of QA-OK days", standard_name="leaf_area_index",
-                     units="m2 m-2", quality_handling="mean over days with QA bits 0-1 == 0 (clear, valid "
-                     "input, in range) and LAI in 0-7; NaN where no such day", cell_methods="time: mean"),
+                     units="m2 m-2", quality_handling="mean over days with QA bits 0-1 == 0 (not cloudy, valid "
+                     "input, output in range) and LAI in 0-7; NaN where no such day", cell_methods="time: mean"),
                 dict(dtype="int16", scale_factor=0.001, add_offset=0.0, _FillValue=-100)),
-        "FAPAR": (("time", "lat", "lon"), mf, dict(long_name="monthly mean FAPAR of QA-OK days", units="1",
-                                                   cell_methods="time: mean"),
-                  dict(dtype="int16", scale_factor=0.001, add_offset=0.0, _FillValue=-100)),
         "n_obs": (("time", "lat", "lon"), mn, dict(long_name="number of QA-OK daily LAI retrievals in month",
                                                     units="1"), {}),
     }
@@ -922,6 +978,195 @@ def clc(years=(2000, 2006, 2012, 2018)):
 
 
 # --------------------------------------------------------------------------------------------
+# 8. Czech forest statistics from the MZe "Zpráva o stavu lesa a lesního hospodářství ČR" (Zelená zpráva)
+#    (ČSÚ, ÚHÚL and VÚLHM web servers are not reachable from this machine; MZe is)
+# --------------------------------------------------------------------------------------------
+MZE = "https://mze.gov.cz"
+ZZ_INDEX = MZE + "/public/portal/mze/publikace/zprava-o-stavu-lesa-a-lesniho-hospodarstvi-cr"
+KRAJE = ["Hlavní město Praha", "Středočeský", "Jihočeský", "Plzeňský", "Karlovarský", "Ústecký", "Liberecký",
+         "Královéhradecký", "Pardubický", "Vysočina", "Jihomoravský", "Olomoucký", "Zlínský", "Moravskoslezský",
+         "Česká republika"]
+
+
+def _pdftext(pdf: Path, layout=True, page=None) -> str:
+    if not shutil.which("pdftotext"):
+        raise RuntimeError("needs pdftotext (poppler-utils)")
+    cmd = ["pdftotext"] + (["-layout"] if layout else []) + (["-f", str(page), "-l", str(page)] if page else [])
+    return subprocess.run(cmd + [str(pdf), "-"], capture_output=True, check=True).stdout.decode("utf-8", "replace")
+
+
+def _num(x: str) -> float:
+    return float(x.replace("\xa0", "").replace(" ", "").replace(",", "."))
+
+
+def _zz_reports(d: Path) -> list[dict]:
+    """Download every report PDF linked from the MZe index (full versions preferred)."""
+    html = get(ZZ_INDEX).text
+    pages = sorted(set(re.findall(r'href="(/public/portal/mze/publikace/zprava-o-stavu-lesa-a-lesniho-hospodarstvi-cr/'
+                                  r'[^"#?]+)"', html)))
+    reps = []
+    for pg in pages:
+        h = get(MZE + pg).text
+        m = re.search(r"<title>([^<|]+)", h)
+        title = m.group(1).strip() if m else pg
+        ym = re.search(r"(19|20)\d{2}", title)
+        if not ym:
+            continue
+        year = int(ym.group(0))
+        links = sorted(set(re.findall(r'href="(/public/portal/mze/-[aq]\d+---[^"]+)"', h)))
+        for i, ln in enumerate(links):
+            url = MZE + ln.replace("&amp;", "&")
+            dest = d / f"zz{year}_{i}.pdf"
+            if not dest.exists():
+                st = fetch(url, dest, timeout=300)
+                if st.startswith("fail"):
+                    continue
+            if dest.read_bytes()[:5] != b"%PDF-":
+                dest.unlink()
+                continue
+            reps.append(dict(year=year, title=title, page=MZE + pg, url=url, pdf=dest,
+                             short="strucna" in ln or "stru" in ln.lower(), size=dest.stat().st_size))
+    return reps
+
+
+def forest_stats():
+    import csv
+
+    d = RAW / "forest_stats"
+    d.mkdir(parents=True, exist_ok=True)
+    reps = _zz_reports(d)
+    log("forest_stats:", len(reps), "report PDFs:", sorted({r["year"] for r in reps}))
+    rows = []
+
+    def add(**kw):
+        rows.append(kw)
+
+    # keep the largest (full) PDF per report year
+    best = {}
+    for r in reps:
+        if r["year"] not in best or r["size"] > best[r["year"]]["size"]:
+            best[r["year"]] = r
+    for year, r in sorted(best.items()):
+        txt = _pdftext(r["pdf"])
+        prov = dict(source_report=r["title"], source_url=r["url"], source_page=r["page"], retrieved=TODAY)
+        # (a) forest land by kraj
+        mk = re.search(r"Výměry lesní půdy a lesnatost podle krajů \((?:v )?ha\)", txt)
+        i = mk.start() if mk else -1
+        if i > 0 and "PUPFL" in txt[i:i + 1500]:
+            seg = txt[i:i + 6000]
+            for k in KRAJE:
+                m = re.search(r"\n\s*" + re.escape(k) + r"((?:\s+[\d\xa0 ]*\d(?:,\d+)?){7})\s*\n", seg)
+                if not m:
+                    continue
+                nums = re.findall(r"\d{1,3}(?:[ \xa0]\d{3})*(?:,\d+)?", m.group(1))
+                if len(nums) != 7:
+                    continue
+                names = ["area_total_ha", "nonforest_land_ha", "forest_land_PUPFL_ha", "stocked_forest_land_ha",
+                         "unstocked_forest_land_ha", "forest_cover_PUPFL_pct", "forest_cover_stocked_pct"]
+                for nm, v in zip(names, nums):
+                    add(region=k, year=year, variable=nm, value=_num(v),
+                        unit="%" if nm.endswith("pct") else "ha",
+                        table="Výměry lesní půdy a lesnatost podle krajů", data_source="NLI/ČÚZK (as cited in report)",
+                        note="status at end of report year; PUPFL from cadastre, stocked area from forest plans",
+                        **prov)
+        if year != max(best):
+            continue
+        # ---- the remaining tables are taken from the latest report only (they contain time series) ----
+        # (b) species composition
+        i = txt.find("Druhové složení lesů z celkové plochy porostní půdy")
+        if i > 0:
+            seg = txt[i:i + 9000]
+            yrs = [int(x) for x in re.findall(r"\b(20\d{2})\b", seg[:600])][:6]
+            # each species: a line of 6 areas, then a line with the name, then a line of 6 percentages
+            for m in re.finditer(r"\n((?:\s+\d{1,3}(?:[ \xa0]\d{3})+|\s+\d{4,7}){6})\s*\n\s*([^\d\n][^\n]*?)\s*\n"
+                                 r"((?:\s+\d+,\d){6})", seg):
+                areas = re.findall(r"\d{1,3}(?:[ \xa0]\d{3})+|\d{4,7}", m.group(1))
+                pcts = re.findall(r"\d+,\d", m.group(3))
+                sp = m.group(2).strip()
+                for yy, a, pc in zip(yrs, areas, pcts):
+                    add(region="Česká republika", year=yy, variable=f"species_area_ha[{sp}]", value=_num(a),
+                        unit="ha", table="Druhové složení lesů z celkové plochy porostní půdy",
+                        data_source="NLI (forest management plans, as cited)", note="stocked forest land", **prov)
+                    add(region="Česká republika", year=yy, variable=f"species_share_pct[{sp}]", value=_num(pc),
+                        unit="%", table="Druhové složení lesů z celkové plochy porostní půdy",
+                        data_source="NLI (forest management plans, as cited)", note="share of stocked forest land",
+                        **prov)
+        # (c) age classes
+        i = txt.find("Podíl věkových tříd (%)")
+        if i > 0:
+            seg = txt[i:i + 4000]
+            cls = ["clearing", "age_undetermined", "I_1-20", "II_21-40", "III_41-60", "IV_61-80", "V_81-100",
+                   "VI_101-120", "VII_121+"]
+            for m in re.finditer(r"\n\s+((?:19|20)\d{2})((?:\s+(?:\d+(?:,\d)?|-)){9})\s*\n", seg):
+                vals = m.group(2).split()
+                for c, v in zip(cls, vals):
+                    if v == "-":
+                        continue
+                    add(region="Česká republika", year=int(m.group(1)), variable=f"age_class_share_pct[{c}]",
+                        value=_num(v), unit="% of stocked forest land", table="Podíl věkových tříd (%)",
+                        data_source="NLI (as cited)", note="values before 1990 rounded to integers", **prov)
+        # (d) felling totals (selected years)
+        i = txt.find("Těžba dřeva (mil. m³, m³)")
+        if i > 0:
+            seg = txt[i:i + 1500]
+            yrs = [int(x) for x in re.findall(r"\b(20\d{2})\b", seg[:400])]
+            for lab, nm in (("Jehličnatá", "felling_coniferous_mm3"), ("Listnatá", "felling_broadleaved_mm3"),
+                            ("Celkem", "felling_total_mm3")):
+                m = re.search(r"\n\s*" + lab + r"\s+(?:mil\. m3\s+)?((?:\s*\d+,\d+){%d})" % len(yrs), seg)
+                if m:
+                    for yy, v in zip(yrs, re.findall(r"\d+,\d+", m.group(1))):
+                        add(region="Česká republika", year=yy, variable=nm, value=_num(v),
+                            unit="million m3 (under bark)", table="Těžba dřeva", data_source="ČSÚ (as cited)",
+                            note="selected years only in this table", **prov)
+        # (e) registered spruce bark-beetle timber volume (graph labels, VÚLHM), via word coordinates
+        for pg in range(1, 200):
+            try:
+                t = _pdftext(r["pdf"], layout=False, page=pg)
+            except subprocess.CalledProcessError:
+                break
+            if "Evidovaný objem smrkového kůrovcového dříví v letech" not in t:
+                continue
+            bb = subprocess.run(["pdftotext", "-bbox", "-f", str(pg), "-l", str(pg), str(r["pdf"]), "-"],
+                                capture_output=True, check=True).stdout.decode()
+            words = [(float(a), float(b), float(c), float(e), w) for a, b, c, e, w in re.findall(
+                r'xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]+)<', bb)]
+            ylab = [w for w in words if re.fullmatch(r"20[0-2]\d", w[4])]
+            # the x-axis row: the y with the most year labels
+            from collections import Counter
+            yrow = Counter(round(w[1]) for w in ylab).most_common(1)[0][0]
+            axis = sorted([w for w in ylab if abs(w[1] - yrow) < 2], key=lambda w: w[0])
+            vals = [w for w in words if re.fullmatch(r"\d{1,2},\d{3}", w[4]) and w[1] < yrow]
+            for w in vals:
+                xc = (w[0] + w[2]) / 2
+                a = min(axis, key=lambda q: abs((q[0] + q[2]) / 2 - xc))
+                if abs((a[0] + a[2]) / 2 - xc) < 6:
+                    add(region="Česká republika", year=int(a[4]), variable="bark_beetle_spruce_timber_registered_mm3",
+                        value=_num(w[4]), unit="million m3",
+                        table="Evidovaný objem smrkového kůrovcového dříví (graph data labels)",
+                        data_source="VÚLHM (Lesní ochranná služba), as cited",
+                        note="registered (processed) spruce timber infested by bark beetles; read from graph labels "
+                             "by text position", **prov)
+            break
+    out = OUT / "forest_stats.csv"
+    cols = ["region", "year", "variable", "value", "unit", "table", "data_source", "note", "source_report",
+            "source_url", "source_page", "retrieved"]
+    rows.sort(key=lambda r: (r["variable"], r["region"], r["year"]))
+    # drop duplicates (same region/year/variable from several reports): keep the latest report
+    seen, uniq = set(), []
+    for r in sorted(rows, key=lambda r: r["source_report"], reverse=True):
+        k = (r["region"], r["year"], r["variable"])
+        if k not in seen:
+            seen.add(k)
+            uniq.append(r)
+    uniq.sort(key=lambda r: (r["variable"], r["region"], r["year"]))
+    with open(out, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=cols)
+        w.writeheader()
+        w.writerows(uniq)
+    log("forest_stats:", len(uniq), "rows ->", out.relative_to(ROOT))
+
+
+# --------------------------------------------------------------------------------------------
 # 8. summary
 # --------------------------------------------------------------------------------------------
 def _box_series(ds, var):
@@ -943,17 +1188,21 @@ def summary():
     import xarray as xr
 
     rows = []
-    prods = [("lai_gimms4g.nc", "LAI"), ("ndvi_pkugimms.nc", "NDVI"), ("lai_noaacdr_monthly.nc", "LAI"),
-             ("lai_globmap.nc", "LAI"), ("lai_muses_1km.nc", "LAI")]
+    prods = [("lai_gimms4g.nc", "LAI"), ("lai_gimms4g_avhrronly.nc", "LAI"), ("ndvi_pkugimms.nc", "NDVI"),
+             ("lai_noaacdr_monthly.nc", "LAI"), ("lai_globmap.nc", "LAI"), ("lai_muses_1km.nc", "LAI")]
     for fn, var in prods:
         p = OUT / fn
         if not p.exists():
             continue
         with xr.open_dataset(p) as ds:
-            # fixed pixel set: pixels valid in >= 90 % of April-September steps (avoids composition drift)
+            # fixed pixel set: pixels valid in >= 90 % of April-September steps (avoids composition drift);
+            # the NOAA CDR monthly clear-sky composites have gaps, so there all available pixels are used
             gs = ds[var].where(ds["time.month"].isin(range(4, 10)), drop=True)
             frac = gs.notnull().mean("time")
-            ds2 = ds[[var]].where(frac >= 0.9)
+            keep = frac >= (0.0 if "noaacdr" in fn else 0.9)
+            if "x" in ds[var].dims:  # sinusoidal rectangle: restrict to the lon/lat box
+                keep = keep & (ds["lon"] >= BOX[0]) & (ds["lon"] <= BOX[2]) & (ds["lat"] >= BOX[1]) & (ds["lat"] <= BOX[3])
+            ds2 = ds[[var]].where(keep)
             s = _box_series(ds2, var).to_series()
         # duration weights (half-month / 8-day / monthly steps): weight by step length
         df = s.to_frame("v")
@@ -990,8 +1239,9 @@ def summary():
         print(df.to_string(index=False))
 
 
-STEPS = {"lai4g": lai4g, "pkundvi": pkundvi, "noaacdr": noaacdr, "globmap": globmap, "muses": muses,
-         "gfc": gfc, "hilda": hilda, "clc": clc, "summary": summary}
+STEPS = {"lai4g": lai4g, "lai4g_avhrr": lai4g_avhrr, "pkundvi": pkundvi, "noaacdr": noaacdr, "globmap": globmap, "muses": muses,
+         "gfc": gfc, "hilda": hilda, "clc": clc, "forest_stats": forest_stats,
+         "summary": summary}
 
 
 def main(argv=None):

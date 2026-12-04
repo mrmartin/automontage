@@ -204,7 +204,7 @@ def generic_rule(qnorm, qmin, target=None, hedge=None) -> dict:
     Used where no documented or fitted rule exists."""
     qnorm, qmin = np.atleast_1d(np.asarray(qnorm, float)), np.atleast_1d(np.asarray(qmin, float))
     r = len(qnorm)
-    zb = np.zeros((r, route.NPER, 2, 12))
+    zb = np.full((r, route.NPER, route.NZONE - 1, 12), -1.0)
     zb[:, :, 0, :] = HEDGE if hedge is None else hedge
     zq = np.zeros((r, route.NPER, route.NZONE, 12))
     zq[:, :, 0, :] = qnorm[:, None, None]
@@ -263,9 +263,14 @@ def apply_rules(h, res, rules: dict, verbose=False):
             continue
         i = names.index(name)
         h["res_target"][i, :] = np.asarray(o["target"])
-        h["res_zb"][i, :] = np.asarray(o["zb"])
-        h["res_zq"][i, :] = np.asarray(o["zq"])
-        h["res_zw"][i, :] = np.asarray(o["zw"])
+        zb, zq, zw = np.asarray(o["zb"]), np.asarray(o["zq"]), np.asarray(o["zw"])
+        k = zq.shape[0]                              # zones in the stored rule; the last one extends downwards
+        h["res_zb"][i, :, :, :] = -1.0
+        h["res_zb"][i, :, :k - 1, :] = zb
+        h["res_zq"][i, :, :k, :] = zq
+        h["res_zq"][i, :, k:, :] = zq[-1]
+        h["res_zw"][i, :, :k] = zw
+        h["res_zw"][i, :, k:] = zw[-1]
         h["res_par"][i, route.R_TAU] = o["tau"]
         if verbose:
             print(f"rule of {name}: fitted to {o['gauges'][0]}")
@@ -273,7 +278,7 @@ def apply_rules(h, res, rules: dict, verbose=False):
         if low in names and up in rules and up in names:
             i = names.index(low)
             h["res_target"][i, :] = 0.9
-            h["res_zb"][i, :] = 0.0
+            h["res_zb"][i, :] = -1.0
             h["res_zq"][i, :] = res.qmin.values[i]
             h["res_par"][i, route.R_TAU] = 0.5
 

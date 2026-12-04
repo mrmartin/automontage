@@ -131,11 +131,34 @@ def mze(sections: list[str] | None = None):
             idx.write_text("".join(f"{k}\t{v}\n" for k, v in sorted(atts.items())))
         print(f"[mze] {name}: {len(atts)} attachments", flush=True)
         for slug, url in sorted(atts.items()):
+            if (d / f"{slug}.pdf").exists():
+                _fix_ext(d / f"{slug}.pdf")
+            if any((d / f"{slug}{ext}").exists() for ext in (".pdf", ".xls", ".doc", ".zip", ".bin")):
+                continue
             dest = d / f"{slug}.pdf"
             st = fetch(url, dest, min_bytes=1000)
             if st != "skip":
                 time.sleep(PAUSE)
                 print(f"  {st:8s} {dest.relative_to(RAW)}", flush=True)
+            _fix_ext(dest)
+
+
+_MAGIC = [(b"%PDF", ".pdf"), (b"\xd0\xcf\x11\xe0", ".xls"), (b"PK\x03\x04", ".zip")]
+
+
+def _fix_ext(p: Path) -> Path:
+    """MZe serves attachments without an extension: rename by file signature."""
+    if not p.exists():
+        return p
+    head = p.read_bytes()[:8]
+    ext = next((e for m, e in _MAGIC if head.startswith(m)), ".bin")
+    if ext == ".xls" and b"Word.Document" in p.read_bytes()[:20000]:
+        ext = ".doc"
+    if ext != p.suffix:
+        q = p.with_suffix(ext)
+        p.rename(q)
+        return q
+    return p
 
 
 # =========================================================================== parse
@@ -488,21 +511,366 @@ def parse_svz():
     return areas, yields
 
 
+# ---------------------------------------------------------------- SVZ kraj tables
+KRAJE = [  # (regex on the row label, NUTS3 code, name)
+    (r"^(hl\.? ?m\.? ?praha|hlavní město praha|praha)$", "CZ010", "Hlavní město Praha"),
+    (r"^středočeský", "CZ020", "Středočeský"), (r"^jihočeský", "CZ031", "Jihočeský"),
+    (r"^plzeňský", "CZ032", "Plzeňský"), (r"^karlovarský", "CZ041", "Karlovarský"),
+    (r"^ústecký", "CZ042", "Ústecký"), (r"^liberecký", "CZ051", "Liberecký"),
+    (r"^královéhradecký", "CZ052", "Královéhradecký"), (r"^pardubický", "CZ053", "Pardubický"),
+    (r"^(kraj )?vysočina", "CZ063", "Vysočina"), (r"^jihomoravský", "CZ064", "Jihomoravský"),
+    (r"^olomoucký", "CZ071", "Olomoucký"), (r"^zlínský", "CZ072", "Zlínský"),
+    (r"^moravskoslezský", "CZ080", "Moravskoslezský"),
+    (r"^(česká republika|čr celkem|čr|celkem)$", "CZ", "Czechia (Czech lands / Czech Republic)"),
+]
+KRAJ_COLCROPS = [(r"^pšenice", "wheat_total"), (r"^ječmen", "barley_total"), (r"^žito", "rye"),
+                 (r"^oves", "oats"), (r"^triticale", "triticale"), (r"^kukuřice", "grain_maize"),
+                 (r"^pohanka", "buckwheat"), (r"^ostatní", "OTHER"),
+                 (r"^hrách", "peas"), (r"^lupin", "lupins"), (r"^bob", "field_beans"),
+                 (r"^luskoviny", "pulses")]
+
+
+def _kraj(label: str):
+    t = re.sub(r"\s+", " ", label.lower().replace("č r c e l k e m", "čr celkem")).strip(" *")
+    t = re.sub(r"\s*\d\)$", "", t)
+    t = re.sub(r" kraj$", "", t)
+    for rx, code, name in KRAJE:
+        if re.search(rx, t):
+            return code, name
+    return None
+
+
+def _kraj_caption(cap: str):
+    """-> (crop or None, variable, year or None) from a 'podle krajů' table caption."""
+    c = cap.lower()
+    crop = None
+    for rx, cr in [(r"obilovin na zrno|obilnin na zrno", "cereals_total"), (r"řepky", "rapeseed_total"),
+                   (r"máku", "poppy"), (r"sój", "soybean"), (r"hrachu", "peas"),
+                   (r"luskovin", "pulses"), (r"cukrov", "sugar_beet"), (r"brambor celkem", "potatoes")]:
+        if re.search(rx, c):
+            crop = cr
+            break
+    if re.search(r"ostatních|raných|bez dopočtu|bez zápočtu", c):
+        crop = None  # potato sub-categories / agricultural sector only
+    var = "sown" if re.search(r"osevn|osázen", c) else ("harvested" if re.search(r"sklizňov", c) else None)
+    m = re.search(r"v\s+roce\s+((?:19|20)\d\d)", c)
+    return crop, var, int(m.group(1)) if m else None
+
+
+def parse_svz_kraje():
+    areas, yields = [], []
+    seen = {}
+    rejected = []
+    for sec in ["svz-obiloviny", "svz-olejniny", "svz-brambory", "svz-cukr", "svz-luskoviny"]:
+        d = RAW / "mze" / sec
+        idx = dict(l.split("\t", 1) for l in (d / "_index.tsv").read_text().splitlines() if "\t" in l)
+        for pdf in sorted(d.glob("*.pdf")):
+            ed = _svz_edition(pdf.stem)
+            lines = _pdf_lines(pdf)
+            for k, (pg, cap) in enumerate(lines):
+                if not re.search(r"podle krajů", cap) or len(cap) > 160:
+                    continue
+                crop, var, year = _kraj_caption(cap)
+                if var is None:
+                    continue
+                # header until first kraj row
+                j, hdr = k + 1, []
+                while j < len(lines) and j - k < 40 and not _kraj(lines[j][1]):
+                    if lines[j][1]:
+                        hdr.append(lines[j][1])
+                    j += 1
+                rows, cur, skip, hset = [], None, False, set(hdr)
+                while j < len(lines):
+                    ln = lines[j][1]
+                    if ln.startswith(("Pramen", "Poznámka")) or (cur and re.search(r"podle krajů", ln)):
+                        break
+                    if lines[j][0] != lines[j - 1][0]:
+                        skip = True  # page break: page number + repeated header until the next row
+                    kr = _kraj(ln)
+                    if kr:
+                        cur, skip = [kr, []], False
+                        rows.append(cur)
+                    elif cur is not None and ln and not skip and ln not in hset:
+                        cur[1].append(ln)
+                    j += 1
+                if len(rows) < 13:
+                    continue
+                ncols = {len(r[1]) for r in rows}
+                merged = any(re.search(r"\d,\d+ \d", c) for r in rows for c in r[1])
+                hyears = [int(re.sub(r"\D", "", h)[:4]) for h in hdr if re.fullmatch(r"(19|20)\d\d\s*\*?", h)]
+                if len(ncols) != 1 or merged:
+                    rejected.append(f"{pdf.name} p.{pg} '{cap[:70]}'")
+                    continue
+                n = ncols.pop()
+                hl = " ".join(hdr).lower()
+                cols = None  # list of (crop, var, year, kind) per column, None = ignore
+                if hyears and not re.search(r"t/ha", hl) and n >= len(hyears) and crop:
+                    cols = [(crop, var, y, "area") for y in hyears] + [None] * (n - len(hyears))
+                elif re.search(r"osevní plocha", hl) and re.search(r"výnos", hl) and crop and year and n == 3:
+                    cols = [(crop, var, year, "area"), (crop, None, year, "yield"), None]
+                elif year:
+                    cc = []
+                    for h in hdr:
+                        hc = next((c for rx, c in KRAJ_COLCROPS if re.search(rx, h.lower())), None)
+                        if hc == "OTHER":
+                            hc = {"cereals_total": "other_cereals", "pulses": "other_pulses"}.get(crop)
+                            if hc is None:
+                                cc.append("?")
+                                continue
+                        if hc:
+                            cc.append(hc)
+                    if len(cc) == n and "?" not in cc:
+                        cols = [(c, var, year, "area") for c in cc]
+                if cols is None:
+                    rejected.append(f"{pdf.name} p.{pg} '{cap[:70]}' (columns not understood)")
+                    continue
+                src = f"MZe SVZ {pdf.stem} (data ČSÚ), p.{pg}, table '{cap.strip()[:90]}', {idx.get(pdf.stem, '')}"
+                for (code, name), cells in rows:
+                    for col, cell in zip(cols, cells):
+                        if col is None:
+                            continue
+                        v, est, isnum = _num(cell)
+                        if v is None or est or not isnum:
+                            continue
+                        c, vv, y, kind = col
+                        key = (code, c, vv if kind == "area" else "yield", y)
+                        if key in seen and seen[key][0] >= ed:
+                            continue
+                        lvl = "country" if code == "CZ" else "kraj"
+                        if kind == "area":
+                            row = [y, lvl, code, name, c, cap.strip()[:90], vv, v, src, "quoted"]
+                        else:
+                            row = [y, lvl, code, name, c, cap.strip()[:90], v, src, "quoted"]
+                        seen[key] = (ed, kind, row)
+    for ed, kind, row in seen.values():
+        (areas if kind == "area" else yields).append(row)
+    if rejected:
+        print(f"  [svz-kraje] {len(rejected)} kraj tables not used (layout):", rejected[:12])
+    return areas, yields
+
+
+# ---------------------------------------------------------------- MZe Zelená zpráva
+ZZ_LABELS = [  # (regex on lower-cased label, crop); first match wins; None = skip
+    (r"ovoce|jablon", None), (r"^obiloviny", "cereals_total"), (r"^pšenice", "wheat_total"),
+    (r"^žito", "rye"), (r"^ječmen", "barley_total"), (r"^oves", "oats"),
+    (r"^kukuřice", "grain_maize"), (r"^luskoviny", "pulses"), (r"^brambory", "potatoes"),
+    (r"^cukrov", "sugar_beet"), (r"^krmné", "fodder_roots"),
+    (r"^jednoleté", "annual_fodder"), (r"^víceleté", "perennial_fodder"),
+    (r"^louky", "permanent_meadows"), (r"^pastviny", "pastures"),
+    (r"^trvalé", "permanent_grassland"), (r"^mák", "poppy"), (r"^olejniny", "oilseeds_total"),
+    (r"^řepka", "rapeseed_total"), (r"^len", "fibre_flax"), (r"^zelenina", "vegetables"),
+    (r"^chmel", "hops"), (r"^vinná", "vineyards"),
+]
+_ZZ_IGNORE = re.compile(r"^(plodina|rok|osevní plocha.*|\(tis\. ha\)|sklizňová|plocha \(tis\. ha\)|"
+                        r"produkční plocha.*|sklizňová plocha.*|výnos.*|\(t/ha\)|výroba.*|\(tis\. t\)|"
+                        r"zpráva o stavu.*|.*pokračování|\d{1,3}|výnosy hlavních.*|)$", re.I)
+_ZZ_YEAR = re.compile(r"^((?:19|20)\d\d)(\d\))?$")
+
+
+def _pdf_lines(pdf: Path):
+    import pymupdf
+    doc = pymupdf.open(pdf)
+    out = []
+    for i, page in enumerate(doc):
+        for ln in page.get_text().splitlines():
+            out.append((i + 1, ln.replace("\xa0", " ").strip()))
+    return out
+
+
+def _zz_crop_table(lines):
+    """'Osevní a sklizňové plochy, výroba a hektarové výnosy ...' tables (tis. ha, t/ha)."""
+    rows = []
+    k = 0
+    while k < len(lines):
+        if not re.search(r"osevní a sklizňové plochy, výroba a hektarové", lines[k][1], re.I):
+            k += 1
+            continue
+        hdr = " ".join(x for _, x in lines[k:k + 14]).lower()
+        if "tis. ha" not in hdr:
+            k += 1
+            continue
+        k += 1
+        label, last_year = [], 0
+        while k < len(lines):
+            pg, ln = lines[k]
+            if ln.startswith("Pramen") or re.match(r"^1\)\s*\S", ln) or re.match(r"^[A-Z]?\d[\d.]*/\d+ ?[-–]", ln) and \
+                    "osevní a sklizňové" not in ln.lower():
+                break
+            ym = _ZZ_YEAR.match(ln)
+            if ym and label:
+                vals, m = [], k + 1
+                while len(vals) < 4 and m < len(lines):
+                    tok = lines[m][1]
+                    m += 1
+                    if tok == "":
+                        continue
+                    v, est, isnum = _num(tok)
+                    if not isnum:
+                        break
+                    vals.append(v)
+                if len(vals) == 4:
+                    y = int(ym.group(1))
+                    # footnoted years (1994: 'materiály MZe a VÚZE') and out-of-order years
+                    # (misprints such as a second '1989' for 1998) are skipped
+                    if not ym.group(2) and y > last_year:
+                        rows.append((" ".join(label), y, vals, pg))
+                    last_year = max(last_year, y)
+                    k = m
+                    continue
+                k += 1
+                continue
+            if _ZZ_IGNORE.match(ln) or re.match(r"^osevní a sklizňové", ln, re.I):
+                k += 1
+                continue
+            if not _num(ln)[2]:
+                txt = re.sub(r"\d\)$", "", ln).strip()
+                if txt[:1].isupper() or txt[:1] in "ČŘŠŽÚ" or not label:
+                    label = [txt]  # new crop (labels wrap; lower-case lines continue the label)
+                    last_year = 0
+                else:
+                    label.append(txt)
+            k += 1
+    return rows
+
+
+def _zz_fert(lines):
+    """'Aplikace průmyslových hnojiv (kg č. ž./ha z. p.)' tables -> [(year, nutrient, value, page)]."""
+    out = []
+    for k, (pg, ln) in enumerate(lines):
+        if not re.search(r"aplikace p\w*myslových hnojiv", ln, re.I):
+            continue
+        j = k + 1
+        while j < len(lines) and lines[j][1] != "Ukazatel" and j - k < 4:
+            j += 1
+        if j >= len(lines) or lines[j][1] != "Ukazatel":
+            continue
+        years, j = [], j + 1
+        while j < len(lines) and re.fullmatch(r"(19|20)\d\d", lines[j][1]):
+            years.append(int(lines[j][1]))
+            j += 1
+        while j < len(lines) and years:
+            name = lines[j][1]
+            if name not in ("N", "P2O5", "K2O", "Celkem"):
+                break
+            vals = []
+            for t in lines[j + 1:j + 1 + len(years)]:
+                v, est, isnum = _num(t[1])
+                vals.append(v if isnum else None)
+            for y, v in zip(years, vals):
+                if v is not None:
+                    out.append((y, name, v, pg))
+            j += 1 + len(years)
+    return out
+
+
+def _zz_fert_text(lines, report_year):
+    """2018+: indicator table 'Spotřeba minerálních hnojiv (kg č. ž./ha z. p.), MZe. N: 99,8 kg ...'."""
+    txt = " ".join(x for _, x in lines)
+    m = re.search(r"Spotřeba minerálních hnojiv\s*\(kg č\. ž\./ha z\. p\.\),?\s*\w*\.?\s*"
+                  r"N:\s*([\d,]+)\s*kg[^P]*P2O5:\s*([\d,]+)\s*kg[^K]*K2O:\s*([\d,]+)", txt)
+    page = next((pg for pg, x in lines if "Spotřeba minerálních hnojiv" in x), None)
+    if not m:  # 2022+: only the NPK total is given
+        m2 = re.search(r"Spotřeba minerálních hnojiv\s*\(kg č\. ž\./ha z\. p\.\),?\s*\w*\.?\s*"
+                       r"N, P2O5, K2O:\s*([\d,]+)\s*kg", txt)
+        return [(report_year, "Celkem", float(m2.group(1).replace(",", ".")), page)] if m2 else []
+    return [(report_year, n, float(v.replace(",", ".")), page)
+            for n, v in zip(("N", "P2O5", "K2O"), m.groups())]
+
+
+def _zz_year(stem: str) -> int | None:
+    m = re.search(r"(19|20)\d\d", stem)
+    if m:
+        return int(m.group(0))
+    return {"zprava-o-stavu-zemedelstvi-cr-za-rok": 2011}.get(stem)
+
+
+def parse_zz():
+    d = RAW / "mze" / "zelena-zprava"
+    idx = dict(l.split("\t", 1) for l in (d / "_index.tsv").read_text().splitlines() if "\t" in l)
+    crop_best, fert_best = {}, {}
+    for pdf in sorted(d.glob("*.pdf")):
+        ry = _zz_year(pdf.stem)
+        if ry is None or ry == 2001:  # the 2001 PDF has a broken text layer (mojibake)
+            continue
+        try:
+            lines = _pdf_lines(pdf)
+        except Exception as e:  # noqa: BLE001
+            print(f"  [zz] cannot read {pdf.name}: {e}", file=sys.stderr)
+            continue
+        src0 = f"MZe Zpráva o stavu zemědělství ČR za rok {ry} (Zelená zpráva), {idx.get(pdf.stem, '')}"
+        # ZZ 2000: the text layer puts the crop labels after their rows -> crop table not used
+        for label, year, (sown, harv, yld, prod), pg in ([] if ry == 2000 else _zz_crop_table(lines)):
+            crop = None
+            for rx, c in ZZ_LABELS:
+                if re.search(rx, label.lower()):
+                    crop = c
+                    break
+            if crop is None:
+                continue
+            key = (crop, year)
+            if key not in crop_best or ry > crop_best[key][0]:
+                crop_best[key] = (ry, label, sown, harv, yld, f"{src0}, p.{pg}, table 'Osevní a sklizňové plochy...' (data ČSÚ)")
+        fert = _zz_fert(lines) + (_zz_fert_text(lines, ry) if ry >= 2018 else [])
+        for year, nut, v, pg in fert:
+            key = (nut, year)
+            if key not in fert_best or ry > fert_best[key][0]:
+                fert_best[key] = (ry, v, f"{src0}, p.{pg}")
+    areas, yields, inputs = [], [], []
+    nm = "Czechia (Czech lands / Czech Republic)"
+    for (crop, year), (ry, label, sown, harv, yld, src) in sorted(crop_best.items()):
+        if sown is not None:
+            areas.append([year, "country", "CZ", nm, crop, label, "sown", round(sown * 1000.0, 1), src, "quoted"])
+        if harv is not None:
+            areas.append([year, "country", "CZ", nm, crop, label,
+                          "harvested" if year < 2002 else "harvested(production area)",
+                          round(harv * 1000.0, 1), src, "quoted"])
+        if yld is not None:
+            yields.append([year, "country", "CZ", nm, crop, label, yld, src, "quoted"])
+    var = {"N": "mineral_N_per_ha_agricultural_land", "P2O5": "mineral_P2O5_per_ha_agricultural_land",
+           "K2O": "mineral_K2O_per_ha_agricultural_land", "Celkem": "mineral_NPK_per_ha_agricultural_land"}
+    for (nut, year), (ry, v, src) in sorted(fert_best.items()):
+        inputs.append([year, "country", "CZ", nm, var[nut], v, f"kg {nut if nut != 'Celkem' else 'N+P2O5+K2O'}"
+                       " (pure nutrient)/ha agricultural land", src + " (source: MZe / Ročenka MŽP)", "quoted"])
+    return areas, yields, inputs
+
+
 def parse():
     import pandas as pd
     OUT.mkdir(parents=True, exist_ok=True)
-    A, Y, I = [], [], []
-    for name, fn in [("faostat", parse_faostat), ("eucrop", parse_eucrop), ("svz", parse_svz)]:
+    parts = {}
+    for name, fn in [("faostat", parse_faostat), ("eucrop", parse_eucrop), ("svz", parse_svz),
+                     ("svz_kraje", parse_svz_kraje), ("zz", parse_zz)]:
         res = fn()
-        A += res[0]
-        Y += res[1]
-        if len(res) > 2:
-            I += res[2]
+        parts[name] = res
         print(f"[parse] {name}: areas {len(res[0])}, yields {len(res[1])}"
               + (f", inputs {len(res[2])}" if len(res) > 2 else ""), flush=True)
-    a = pd.DataFrame(A, columns=AREA_COLS).sort_values(["region_level", "region_code", "crop", "area_type", "year", "source"])
-    y = pd.DataFrame(Y, columns=YIELD_COLS).sort_values(["region_level", "region_code", "crop", "year", "source"])
-    i = pd.DataFrame(I, columns=INPUT_COLS).sort_values(["region_code", "variable", "year"])
+
+    def frame(idx, cols):
+        dfs = []
+        for prio, name in enumerate(["svz", "svz_kraje", "zz", "faostat", "eucrop"]):
+            res = parts[name]
+            if len(res) > idx and res[idx]:
+                df = pd.DataFrame(res[idx], columns=cols)
+                df["_prio"] = prio
+                df["_fao"] = name == "faostat"
+                dfs.append(df)
+        return pd.concat(dfs, ignore_index=True)
+
+    a = frame(0, AREA_COLS)
+    a["area_type"] = a["area_type"].replace({"harvested(production area)": "harvested"})
+    # ČSÚ-derived values (SVZ appendix > SVZ kraj tables > Zelená zpráva) are de-duplicated per
+    # (region, crop, area type, year); FAOSTAT and EU_CROP rows are kept as separate sources.
+    key = ["region_code", "crop", "area_type", "year"]
+    cz = a[~a["_fao"] & a["source"].str.startswith("MZe")].sort_values("_prio").drop_duplicates(key)
+    a = pd.concat([cz, a[~a.index.isin(a[~a["_fao"] & a["source"].str.startswith("MZe")].index)]])
+    y = frame(1, YIELD_COLS)
+    ykey = ["region_code", "crop", "year"]
+    m = ~y["_fao"] & y["source"].str.startswith("MZe")
+    y = pd.concat([y[m].sort_values("_prio").drop_duplicates(ykey), y[~m]])
+    i = pd.DataFrame(parts["faostat"][2] + parts["zz"][2], columns=INPUT_COLS)
+    a = a.drop(columns=["_prio", "_fao"]).sort_values(["region_level", "region_code", "crop", "area_type", "year", "source"])
+    y = y.drop(columns=["_prio", "_fao"]).sort_values(["region_level", "region_code", "crop", "year", "source"])
+    i = i.sort_values(["region_code", "variable", "year", "source"])
     a.to_csv(OUT / "crop_areas.csv", index=False)
     y.to_csv(OUT / "crop_yields.csv", index=False)
     i.to_csv(OUT / "farm_inputs.csv", index=False)
