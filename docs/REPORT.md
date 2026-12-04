@@ -380,25 +380,27 @@ operating rules are not public.
 
 ![low flow](fig/measures_q355.png)
 
-Change of Q355 in m³/s, observed climate (baseline: Strážnice 8.2, Ladná 8.2, outlet 17.9):
+Change of Q355 in m³/s, observed climate (baseline: Strážnice 7.9, Ladná 8.8, outlet 18.7):
 
 | measure | Morava, Strážnice | Dyje, Ladná | outlet | mean flow at outlet |
 |---|---|---|---|---|
 | Danube -> Dyje transfer, 2 m³/s | 0 | +2.0 | +2.0 | +2.0 |
-| Danube -> Dyje transfer, 4 m³/s | 0 | +4.0 | +3.8 | +4.0 |
-| reservoirs on all 28 protected sites (612 mil. m³) | +4.3 | +0.6 | +5.7 | -0.1 |
-| six new reservoirs (71 mil. m³) | 0 | 0 | +0.5 | 0 |
-| Nové Mlýny +35 cm | 0 | +0.65 | +0.05 | 0 |
-| water-saving operating rules | -0.06 | -0.01 | -0.2 | 0 |
-| winter high flows into alluvial aquifers | +0.2 | 0 | +0.4 | -0.1 |
-| water use -20 % | 0 | 0 | +0.25 | +0.4 |
-| drains closed on half of the drained cropland | +0.05 | 0 | +0.05 | -0.5 |
-| 10 % of cropland to grass and forest | +0.03 | 0 | +0.08 | -0.1 |
-| ponds and wetlands on 1 % of farmland | -0.02 | 0 | -0.04 | -0.2 |
-| soil care (+15 % water held for plants) | -0.06 | -0.01 | -0.15 | -2.9 |
-| everything combined except the 28 sites (with the 4 m³/s transfer) | +0.05 | +4.7 | +4.3 | +1.0 |
-| *stress:* irrigation +40 mil. m³ a year | 0 | -0.02 | -0.5 | -1.3 |
-| *stress:* Dukovany +60 % | 0 | -0.01 | -0.2 | -0.6 |
+| Danube -> Dyje transfer, 4 m³/s | 0 | +4.0 | +4.0 | +4.0 |
+| reservoirs on all 28 protected sites (612 mil. m³) | +4.3 | +2.3 | +4.9 | -0.1 |
+| six new reservoirs (71 mil. m³) | 0 | +0.2 | +0.2 | 0 |
+| Nové Mlýny +35 cm | 0 | +0.34 | +0.29 | 0 |
+| water-saving operating rules | 0 | -0.1 | +0.2 | 0 |
+| winter high flows into alluvial aquifers | +0.2 | 0 | +0.3 | -0.1 |
+| water use -20 % | 0 | +0.2 | +0.25 | +0.4 |
+| drains closed on half of the drained cropland | +0.05 | +0.2 | +0.1 | -0.5 |
+| 10 % of cropland to grass and forest | 0 | +0.1 | 0 | -0.2 |
+| ponds and wetlands on 1 % of farmland | 0 | -0.1 | 0 | -0.2 |
+| soil care (+15 % water held for plants) | -0.1 | -0.3 | -0.1 | -3.2 |
+| half of the rapeseed replaced by clover and alfalfa | -0.1 | -0.2 | -0.2 | -1.4 |
+| crop mix of 1989 with today's yields | -0.1 | -0.2 | -0.2 | -1.7 |
+| everything combined except the 28 sites and the crop changes (with the 4 m³/s transfer) | +0.2 | +4.6 | +5.0 | +0.5 |
+| *stress:* irrigation +40 mil. m³ a year | 0 | -0.4 | -1.1 | -1.1 |
+| *stress:* Dukovany +60 % | 0 | -0.2 | -0.3 | -0.6 |
 
 ![summer flow](fig/measures_summer.png)
 ![mean flow](fig/measures_mean.png)
