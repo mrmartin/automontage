@@ -939,11 +939,11 @@ def gfc():
         "treecover2000": (("lat", "lon"), tc.astype("float32"),
                           dict(long_name="tree canopy cover fraction in 2000 (vegetation taller than 5 m), cell "
                                          "mean of 1-arcsec treecover2000/100", units="1"),
-                          dict(dtype="int16", scale_factor=1e-4, add_offset=0.0, _FillValue=-32768)),
+                          dict(dtype="float32")),
         "loss_area_frac": (("time", "lat", "lon"), loss_a[1:].astype("float32"),
                            dict(long_name="fraction of cell area (1-arcsec pixels) with stand-replacing tree "
                                           "cover loss first detected in this year", units="1"),
-                           dict(dtype="int16", scale_factor=1e-4, add_offset=0.0, _FillValue=-32768)),
+                           dict(dtype="float32")),
         "loss_canopy_frac": (("time", "lat", "lon"), loss_c[1:].astype("float32"),
                              dict(long_name="2000 canopy cover lost in this year as fraction of cell area "
                                             "(sum over lost pixels of treecover2000/100, divided by pixel count); "
