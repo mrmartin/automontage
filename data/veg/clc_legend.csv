@@ -1,0 +1,47 @@
+grid_code,clc_code,level1,label
+1,111,Artificial surfaces,Continuous urban fabric
+2,112,Artificial surfaces,Discontinuous urban fabric
+3,121,Artificial surfaces,Industrial or commercial units
+4,122,Artificial surfaces,Road and rail networks and associated land
+5,123,Artificial surfaces,Port areas
+6,124,Artificial surfaces,Airports
+7,131,Artificial surfaces,Mineral extraction sites
+8,132,Artificial surfaces,Dump sites
+9,133,Artificial surfaces,Construction sites
+10,141,Artificial surfaces,Green urban areas
+11,142,Artificial surfaces,Sport and leisure facilities
+12,211,Agricultural areas,Non-irrigated arable land
+13,212,Agricultural areas,Permanently irrigated land
+14,213,Agricultural areas,Rice fields
+15,221,Agricultural areas,Vineyards
+16,222,Agricultural areas,Fruit trees and berry plantations
+17,223,Agricultural areas,Olive groves
+18,231,Agricultural areas,Pastures
+19,241,Agricultural areas,Annual crops associated with permanent crops
+20,242,Agricultural areas,Complex cultivation patterns
+21,243,Agricultural areas,Land principally occupied by agriculture with significant areas of natural vegetation
+22,244,Agricultural areas,Agro-forestry areas
+23,311,Forest and semi natural areas,Broad-leaved forest
+24,312,Forest and semi natural areas,Coniferous forest
+25,313,Forest and semi natural areas,Mixed forest
+26,321,Forest and semi natural areas,Natural grasslands
+27,322,Forest and semi natural areas,Moors and heathland
+28,323,Forest and semi natural areas,Sclerophyllous vegetation
+29,324,Forest and semi natural areas,Transitional woodland-shrub
+30,331,Forest and semi natural areas,Beaches - dunes - sands
+31,332,Forest and semi natural areas,Bare rocks
+32,333,Forest and semi natural areas,Sparsely vegetated areas
+33,334,Forest and semi natural areas,Burnt areas
+34,335,Forest and semi natural areas,Glaciers and perpetual snow
+35,411,Wetlands,Inland marshes
+36,412,Wetlands,Peat bogs
+37,421,Wetlands,Salt marshes
+38,422,Wetlands,Salines
+39,423,Wetlands,Intertidal flats
+40,511,Water bodies,Water courses
+41,512,Water bodies,Water bodies
+42,521,Water bodies,Coastal lagoons
+43,522,Water bodies,Estuaries
+44,523,Water bodies,Sea and ocean
+48,,,No data (inside CLC area)
+255,,,outside CLC coverage / nodata
