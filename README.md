@@ -32,11 +32,17 @@ and future to 2100 (CMIP6), with interventions that could improve the water situ
     python -m voda.prep.reaches && python -I voda/download/drainage.py all
     python -m voda.prep.attrs units reaches && python -m voda.prep.forcing_extra && python -m voda.prep.forcing
     python -I voda/prep/human.py
+    python -m voda.download.crops && python -m voda.download.veg_grids      # crop statistics, leaf area, land use
+    python -m voda.prep.veg_history crops && python -m voda.prep.veg_history lai
+    python -m voda.prep.veg_history landuse && python -m voda.prep.veg_history build
+    python -m voda.download.resrules && python -I voda/prep/resoperation.py  # reservoir operation records
     # 3. model
     python -m voda.model.calibrate 200 1            # split-sample fit (1981-2010); each call continues from the stored parameters
     python -m voda.model.calibrate 80 2             #   (the stored set is the result of several such rounds)
     python -m voda.model.calibrate 220 5 final      # final fit (1966-2025), starts from the split-sample fit
     python -m voda.model.calibrate 120 6 final
+    python -m voda.prep.res_rules documented && python -m voda.prep.res_rules inflow
+    python -m voda.prep.res_rules fit               # reservoir rules from documents, measured outflow and storage
     python -m voda.model.project hist && python -m voda.model.validate
     python -m voda.model.project measures_obs && python -m voda.model.project reaches
     python -m voda.model.project future 2 && python -m voda.model.project select_models

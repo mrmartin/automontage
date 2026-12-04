@@ -8,6 +8,7 @@ and results (`data/results/`).
     python -m voda.download.dibavod ; python -m voda.download.ehyd ; python -m voda.download.foreign
     python -m voda.download.grids ; python -m voda.download.pm ; python -m voda.download.cmip6 all
     python -I voda/download/drainage.py all
+    python -m voda.download.crops ; python -m voda.download.veg_grids ; python -m voda.download.resrules
 
 ## Used in the model
 
@@ -29,6 +30,10 @@ and results (`data/results/`).
 | climate projections | CMIP6 via Pangeo (Google Cloud) | daily pr, tas, tasmin, tasmax, 1950-2100; 34 model runs for SSP2-4.5 and 36 for SSP5-8.5 downloaded, 33 + 35 used (KIOST-ESM excluded: its archived temperature is wrong). One run per model; for ACCESS-CM2 (SSP5-8.5) and CESM2-WACCM the historical and scenario parts come from different ensemble members | CMIP6 terms (CC BY 4.0 for most models) |
 | tile drainage | MZe map of main drainage facilities (WMS `MELIORACE_WMS`, mze.gov.cz) | drained areas rasterised to 25 m; 121,757 ha in the Morava sub-basin (register: 122,034 ha) | public map service |
 | planned reservoirs | Generel LAPV 2020 (MZe) | 33 protected sites in the basin with volume, flooded area, catchment (`data/human/lapv_sites.csv`) | public document |
+| crop areas and yields | ČSÚ figures in the MZe crop outlook reports and the yearly report on agriculture; FAOSTAT (Zenodo mirrors) | Czech lands by crop 1982-2025 (cereals) and 1989-2025 (other crops); Czechoslovakia 1961-1992; Austria, Slovakia; regions only 2017-2024 (`data/veg/README.md`) | public documents; FAOSTAT CC BY 4.0 |
+| leaf area from satellites | GIMMS LAI4g V1.2 (Zenodo), PKU GIMMS NDVI | half-monthly, 1/12 degree, 1982-2020 (`data/veg/README_gridded.md`) | CC BY 4.0 |
+| land-use history | HILDA+ v2b (Zenodo) | yearly land use at 1 km, 1960-2020; CORINE 2000-2018 and Hansen forest loss for checks | CC BY 4.0 |
+| reservoir operation | Povodí Moravy water-balance reports and press releases; MŽP Dunaj-Dyje study; ČHMÚ gauges at dams | Vranov dispatch graph; level and volume on the first of each month 2020-2025 for 26 reservoirs; daily inflow and outflow at dams; extraordinary operations by year (`data/human/README_operation.md`) | public documents |
 | cross-check sets | CAMELS-CZ, LamaH-CE, Caravan/GRDC, EStreams | catchment forcing and flow for comparison | CAMELS-CZ licence unclear (treated as non-commercial), EStreams CC BY-NC |
 
 ## Not obtained, and what stands in
@@ -38,7 +43,9 @@ and results (`data/results/`).
 | OpenStreetMap waterways abroad (Overpass, Geofabrik) | connections reset by the network proxy even after allow-listing | DEM-derived streams with density matched to Czech neighbours |
 | Slovak gauges and stations (SHMÚ) | host not reachable | E-OBS pseudo-stations; no Slovak discharge used |
 | Austrian open-data portal (data.gv.at) | host not reachable | eHYD directly |
-| reservoir operation records and dispatch graphs (Povodí Moravy) | not public | generic rule from quoted volumes and limits |
+| operating manuals and dispatch graphs of the reservoirs (Povodí Moravy) | not public, except the graph of Vranov; obtainable on request under the freedom-of-information act (106/1999 Sb.), titles listed in `data/human/README_operation.md` | rules fitted to measured outflow and storage (METHODS, section 4) |
+| crop areas by district or region before 2000; Austrian and Slovak regional series | statistical offices (ČSÚ, Eurostat, Statistik Austria, Slovak office) refused by the network proxy | national series with the regional crop pattern of 2017-2024 held constant |
+| theses on the dispatch graphs of Vír and Vranov, ČEZ pages on Dalešice | hosts refused by the network proxy | fitted rules |
 | per-user abstraction register (HEIS VÚV, all users) | not downloadable | named users above 500,000 m³/yr from the water-balance reports; remainder spread over built-up land |
 | storage zones and operating rules of planned reservoirs | not published | total volume quoted from the Generel LAPV; 5 % dead, 80 % active, 15 % flood space assumed |
 | aquifer properties (GLHYMPS, IHME1500) | hosts not reachable | hydrogeological regions of ČHMÚ as groups |

@@ -515,11 +515,16 @@ GLOBMAP_RARS = ["1981-1990_TIFF.rar", "1991-2000_TIFF.rar", "2001-2005_TIFF.rar"
                 "2011-2015_TIFF.rar", "2016-2020_TIFF.rar", "2021-2023_TIFF.rar"]
 
 
-def _unar(rar: Path, dest: Path):
+def _unar(rar: Path, dest: Path, tolerate=False) -> set[str]:
+    """Unpack a RAR archive with unar; returns the base names of members unar reported as failed."""
     if not shutil.which("unar"):
         raise RuntimeError("needs the 'unar' tool to unpack RAR archives (apt-get install unar)")
     dest.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["unar", "-q", "-f", "-D", "-o", str(dest), str(rar)], check=True)
+    p = subprocess.run(["unar", "-q", "-f", "-D", "-o", str(dest), str(rar)], capture_output=True, text=True)
+    failed = {Path(m).name for m in re.findall(r"^\s*(\S+)\s+\(\d+ B\)\.\.\. Failed!", p.stdout + p.stderr, re.M)}
+    if p.returncode != 0 and not (tolerate and failed):
+        raise RuntimeError(f"unar failed on {rar.name}: {(p.stdout + p.stderr)[-500:]}")
+    return failed
 
 
 def globmap():
@@ -540,42 +545,92 @@ def globmap():
         rp = fetch_checked(ZEN.format(rec=GLOBMAP_REC, name=rn), d / rn, sizes.get(rn))
         x = d / "x"
         shutil.rmtree(x, ignore_errors=True)
-        _unar(rp, x)
-        vals, names = [], []
-        win = None
-        for f in sorted(x.rglob("*.tif")):
+        # unar 1.10 cannot fully decode some members of these RAR5 archives ("Attempted to read more data
+        # than was available"); the output it writes before failing is the correct leading part of the
+        # file.  The GeoTIFFs are uncompressed, row-major int16 starting at byte 8 with the IFD at the end,
+        # so the box rows can be recovered from a truncated member if they lie before the truncation.
+        # This layout is verified on every intact member (raw read == GDAL read), and each recovered member
+        # must reproduce the zero (sea) mask of the reference member over all decoded rows.
+        failed = _unar(rp, x, tolerate=True)
+        files = sorted(x.rglob("*.tif"))
+        ref = next(f for f in files if f.name not in failed)
+        with rasterio.open(ref) as s:
+            rs, cs, lat, lon = box_window(s.transform)
+            W, H = s.width, s.height
+            full_size = ref.stat().st_size
+            refimg = s.read(1)
+            prof = dict(crs=str(s.crs), transform=tuple(s.transform)[:6], dtype=s.dtypes[0], nodata=s.nodata,
+                        scale=s.scales[0], tags=str(s.tags()), width=W, height=H)
+        assert prof["dtype"] == "int16"
+
+        def raw_rows(path, nrows=None):
+            b = path.read_bytes()
+            n = (len(b) - 8) // (W * 2) if nrows is None else nrows
+            n = min(n, H)
+            return np.frombuffer(b[8:8 + n * W * 2], "<i2").reshape(n, W)
+
+        assert (raw_rows(ref, H) == refimg).all(), "unexpected GeoTIFF layout"
+        # pass 1: intact members (GDAL read, cross-checked against the raw layout) and the zero masks
+        always0 = np.ones((H, W), bool)
+        never0 = np.ones((H, W), bool)
+        got = {}
+        for f in files:
+            if f.name in failed:
+                continue
+            if f.stat().st_size != full_size:
+                raise RuntimeError(f"size mismatch {f.name}")
             with rasterio.open(f) as s:
-                if win is None:
-                    rs, cs, lat, lon = box_window(s.transform)
-                    win = ((rs.start, rs.stop), (cs.start, cs.stop))
-                    prof = dict(crs=str(s.crs), transform=tuple(s.transform)[:6], dtype=s.dtypes[0],
-                                nodata=s.nodata, scale=s.scales[0], tags=str(s.tags()))
-                vals.append(s.read(1, window=win))
-                names.append(f.name)
+                img = s.read(1)
+            assert (raw_rows(f)[rs, cs] == img[rs, cs]).all()
+            always0 &= img == 0
+            never0 &= img != 0
+            got[f.name] = (img[rs, cs].copy(), False)
+        # pass 2: members unar could only partly decode; accept the leading part only if it reproduces the
+        # permanent zero (sea) and non-zero (vegetated land) pixels of the intact members of this archive
+        for f in files:
+            if f.name not in failed:
+                continue
+            r = raw_rows(f)
+            n = r.shape[0]
+            if n < rs.stop:
+                log("globmap: truncated member does not cover the box, skipped:", f.name)
+                continue
+            a0 = (r[always0[:n]] == 0).mean()
+            a1 = (r[never0[:n]] != 0).mean()
+            if a0 < 0.9999 or a1 < 0.999 or r.max() > 1000 or r.min() < 0:
+                log(f"globmap: recovered member fails mask check ({a0:.5f}, {a1:.5f}), skipped:", f.name)
+                continue
+            got[f.name] = (r[rs, cs].copy(), True)
+        names = sorted(got)
+        vals = [got[n][0] for n in names]
+        recovered = [got[n][1] for n in names]
         np.savez_compressed(done, val=np.array(vals), names=np.array(names), lat=lat, lon=lon,
-                            prof=np.array(str(prof)))
-        log("globmap", rn, len(names), "files", names[0], names[-1], prof)
+                            recovered=np.array(recovered), prof=np.array(str(prof)))
+        log("globmap", rn, len(names), "files", names[0], names[-1], "recovered from truncated:",
+            sum(recovered), "of", len(failed), "failed")
         shutil.rmtree(x)
         rp.unlink()
-    V, N = [], []
+    V, N, R = [], [], []
     for rn in GLOBMAP_RARS:
         z = np.load(cache / (rn + ".npz"))
-        V.append(z["val"]); N += list(z["names"]); lat, lon = z["lat"], z["lon"]
+        V.append(z["val"]); N += list(z["names"]); R += list(z["recovered"]); lat, lon = z["lat"], z["lon"]
     V = np.concatenate(V)
     t0, t1 = [], []
     for n in N:
-        # GLOBMAP_LAI_V3.A<year><doy or half-month index>... ; both naming styles handled
-        m = re.search(r"A(\d{4})(\d{3})", n)
+        # GlobMapLAIV3.A<year><doy>: doy = first day of the compositing period; half-monthly (1st/16th of the
+        # month) for the AVHRR years 1981-2000, 8-day MODIS periods from 2001
+        m = re.search(r"\.A(\d{4})(\d{3})\.", n)
         y, k = int(m.group(1)), int(m.group(2))
-        if "AVHRR" in n.upper() or (y <= 2000 and k <= 24):
-            mo, h = (k - 1) // 2 + 1, (k - 1) % 2 + 1
-            a, b = half_month_bounds(y, mo, h)
+        a = dt.datetime(y, 1, 1) + dt.timedelta(days=k - 1)
+        if y <= 2000:
+            if a.day not in (1, 16):
+                raise ValueError(f"unexpected AVHRR-period start {n}")
+            a, b = half_month_bounds(y, a.month, 1 if a.day == 1 else 2)
         else:
-            a = dt.datetime(y, 1, 1) + dt.timedelta(days=k - 1)
             b = min(a + dt.timedelta(days=8), dt.datetime(y + 1, 1, 1))
         t0.append(a); t1.append(b)
     o = np.argsort(np.array(t0, dtype="datetime64[s]"))
-    V = V[o]; N = [N[i] for i in o]; t0 = [t0[i] for i in o]; t1 = [t1[i] for i in o]
+    V = V[o]; N = [N[i] for i in o]; R = [R[i] for i in o]; t0 = [t0[i] for i in o]; t1 = [t1[i] for i in o]
     lai = np.where((V < 0) | (V > 1000), np.nan, V * 0.01).astype("float32")
     coords = {**time_coords(t0, t1), **latlon_coords(lat, lon)}
     data = {
@@ -585,6 +640,11 @@ def globmap():
                                       "no QC layer in the TIFF distribution"),
                 dict(dtype="int16", scale_factor=0.01, add_offset=0.0, _FillValue=-32768)),
         "source_file": (("time",), np.array(N, dtype=object), {}, {}),
+        "recovered": (("time",), np.array(R, "int8"),
+                      dict(long_name="1 = box rows recovered from a member that unar could only partly decode "
+                                     "(verified: uncompressed layout, sea-mask agreement >= 0.999 with an intact "
+                                     "member)", flag_values=np.array([0, 1], "int8"),
+                           flag_meanings="intact recovered_leading_part"), {}),
     }
     g = base_gattrs(
         title="GLOBMAP global Leaf Area Index V3 (AVHRR 1981-2000, MODIS 2001-2023), Morava/Dyje box",
@@ -617,16 +677,22 @@ T_SIN = 1111950.5196666666  # tile size (m)
 PIX_1KM = T_SIN / 1200
 
 
-def hdf4_single_sds(path: Path):
+def hdf4_single_sds(path: Path, strict: bool = True):
     """Minimal reader for HDF4 files holding one deflate-compressed int16 SDS (MUSES/GLASS layout).
 
     Parses the data-descriptor blocks, the number-type and dimension records and inflates the
-    DFTAG_COMPRESSED element.  Raises if the layout is anything else (no silent guessing)."""
+    DFTAG_COMPRESSED element (zlib verifies the stream with its Adler-32 checksum).  Raises if the
+    layout is anything else (no silent guessing).  strict=False accepts a file whose tail (metadata
+    after the data element) is missing, as long as the compressed stream itself is complete."""
     b = path.read_bytes()
     if b[:4] != b"\x0e\x03\x13\x01":
         raise ValueError("not HDF4")
     off, dds = 4, []
     while off:
+        if off + 6 > len(b):
+            if strict:
+                raise ValueError("truncated DD chain")
+            break
         n, nxt = struct.unpack(">hi", b[off:off + 6])
         p = off + 6
         for _ in range(n):
@@ -638,15 +704,24 @@ def hdf4_single_sds(path: Path):
     comp = [x for x in dds if x[0] == 40]
     nt = [x for x in dds if x[0] == 106]
     sdd = [x for x in dds if x[0] == 701]
-    if len(comp) != 1 or len(sdd) != 1:
+    if len(comp) != 1:
         raise ValueError(f"unexpected HDF4 layout in {path.name}")
-    _, _, o, ln = sdd[0]
-    rank = struct.unpack(">h", b[o:o + 2])[0]
-    shape = struct.unpack(">" + "i" * rank, b[o + 2:o + 2 + 4 * rank])
-    t = b[nt[0][2]:nt[0][2] + 4]
-    if t[1] != 22 or t[3] != 1:  # DFNT_INT16, big-endian
-        raise ValueError(f"unexpected number type {t!r}")
+    shape = (1200, 1200)
+    if sdd and sdd[0][2] + sdd[0][3] <= len(b):
+        _, _, o, ln = sdd[0]
+        rank = struct.unpack(">h", b[o:o + 2])[0]
+        shape = struct.unpack(">" + "i" * rank, b[o + 2:o + 2 + 4 * rank])
+    elif strict:
+        raise ValueError("missing SDD")
+    if nt and nt[0][2] + 4 <= len(b):
+        t = b[nt[0][2]:nt[0][2] + 4]
+        if t[1] != 22 or t[3] != 1:  # DFNT_INT16, big-endian
+            raise ValueError(f"unexpected number type {t!r}")
+    elif strict:
+        raise ValueError("missing number type")
     _, _, o, ln = comp[0]
+    if o + ln > len(b):
+        raise ValueError("compressed SDS truncated")
     a = np.frombuffer(zlib.decompress(b[o:o + ln]), ">i2").reshape(shape)
     meta = "".join(b[x[2]:x[2] + x[3]].decode("latin1") for x in dds if x[0] == 1963 and x[3] > 200)
     return a.astype("int16"), meta
@@ -675,18 +750,29 @@ def muses():
             continue
         sizes, _ = zen_files(rec)
         mos = {}
+        skipped, recovered = [], []
         for t in MODIS_TILES:
             name = next(k for k in sizes if k.upper() == f"{t}.RAR")
             rp = fetch_checked(ZEN.format(rec=rec, name=name), d / f"{t}_{y}.rar", sizes[name])
             x = d / "x"
             shutil.rmtree(x, ignore_errors=True)
-            _unar(rp, x)
+            # unar 1.10 fails on a few RAR5 members; their leading part is kept only if the complete
+            # zlib stream of the SDS (Adler-32 checked) is inside it
+            failed = _unar(rp, x, tolerate=True)
             h, v = int(t[1:3]), int(t[4:6])
             for f in sorted(x.rglob("*.HDF")):
                 mo = int(re.search(r"\.A\d{4}(\d{2})\.", f.name).group(1))
-                a, meta = hdf4_single_sds(f)
-                if "GCTP_SNSOID" not in meta:
+                strict = f.name not in failed
+                try:
+                    a, meta = hdf4_single_sds(f, strict=strict)
+                except (ValueError, zlib.error, struct.error) as e:
+                    log("muses: member skipped:", f.name, repr(e)[:80])
+                    skipped.append(f.name)
+                    continue
+                if strict and "GCTP_SNSOID" not in meta:
                     raise ValueError("unexpected projection in " + f.name)
+                if not strict:
+                    recovered.append(f.name)
                 if mo not in mos:
                     mos[mo] = np.full((r1 - r0, c1 - c0), -1, "int16")
                 gr0, gc0 = v * 1200, h * 1200  # global row/col of tile origin
@@ -698,12 +784,15 @@ def muses():
             shutil.rmtree(x)
             rp.unlink()
         ms = sorted(mos)
-        np.savez_compressed(done, val=np.stack([mos[m] for m in ms]), months=np.array(ms))
-        log("muses", y, "months", ms[0], "-", ms[-1])
-    V, T0, T1 = [], [], []
+        np.savez_compressed(done, val=np.stack([mos[m] for m in ms]), months=np.array(ms),
+                            skipped=np.array(skipped, dtype=str), recovered=np.array(recovered, dtype=str))
+        log("muses", y, "months", ms[0], "-", ms[-1], "recovered:", recovered, "skipped:", skipped)
+    V, T0, T1, REC, SKP = [], [], [], [], []
     for y in MUSES_REC:
         z = np.load(cache / f"{y}.npz")
         V.append(z["val"])
+        REC += [str(x) for x in z.get("recovered", [])]
+        SKP += [str(x) for x in z.get("skipped", [])]
         for m in z["months"]:
             T0.append(dt.datetime(y, int(m), 1))
             T1.append(dt.datetime(y + (m == 12), int(m) % 12 + 1, 1))
@@ -747,6 +836,9 @@ def muses():
                    "reflectance. IEEE TGRS 54, 5301-5318.",
         license="CC-BY-4.0",
         time_coverage="2000-03 to 2019-12, monthly",
+        unpacking_note="unar 1.10 could not fully decode some RAR5 members; members whose complete zlib "
+                       "stream (Adler-32 verified) was in the decoded part were used: " + (", ".join(REC) or "none")
+                       + "; members skipped (tile area left as fill for that month): " + (", ".join(SKP) or "none"),
         spatial_resolution="926.6 m MODIS sinusoidal grid (native, no resampling); rectangle in x/y enclosing "
                            "the lon/lat box; 2-D lat/lon of pixel centres given",
     )

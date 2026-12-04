@@ -61,6 +61,32 @@ coefficient and interception are read at a position shifted by 4 days per K in s
 than in the 1960s. The effect on annual runoff is small (about 1 %), because evaporation in
 this basin is limited by water, not by the length of the season.
 
+Vegetation and land cover have a history (`voda/prep/veg_history.py`, read by
+`voda/model/basin.py`). None of it is fitted to river flow.
+
+* Cropland: a factor on the crop coefficient and interception by region, year and month
+  (1 = the 1981-2010 mean). It comes from the crop mix (sown areas of 19 crop groups,
+  1961-2025) weighted with a seasonal coefficient curve per crop (FAO-56 values on a Central
+  European calendar), and from canopy density, which follows the yield of each crop (wheat
+  2.4 t/ha in 1961, 6.3 in 2025). National series of the Czech lands; before 1982 (cereals)
+  or 1989 (other crops) the Czechoslovak series scaled with the Czech share at the join.
+  Regions differ from the country by their crop pattern of 2017-2024, held constant over
+  time, because regional statistics before 2000 were not reachable. What is left of the
+  arable land after the listed crops is counted as fodder and fallow.
+* Forest and grassland: the same kind of factor from satellite leaf area (GIMMS LAI4g,
+  1982-2020, 1/12 degree), taken from grid cells dominated by one cover, by region, smoothed
+  over five years. The factor is the observed leaf area against the leaf area that the
+  model's temperature-shifted season expects, so the shift of the season is not counted
+  twice. Leaf area becomes a coefficient through ground cover, 1 - exp(-0.6 LAI), with 30 %
+  of the evaporation not tied to the canopy. November to March is left at 1 (snow and low
+  sun). Before 1982 the factor is held at its 1982-1986 mean, after 2020 at its 2018-2020 mean.
+* Land cover: the shares of the six classes in each unit change by year with the HILDA+
+  land-use history (1 km, 1960-2020), applied as a change against 2020 on top of the model's
+  own shares. HILDA+ follows the national statistics, whose change of method in 2002 puts
+  ten years of grassing-over into one year; the shares are therefore smoothed over 15 years.
+* All three are limited to 0.8-1.2 (factors) and held at the mean of the last ten years for
+  future years.
+
 Parameters are not fitted per catchment. One global vector of 42 coefficients is mapped to
 units through physical attributes (`voda/model/params.py`): soil store = plant-available
 water capacity (SoilGrids 250 m + pedotransfer) x root factor of the class; percolation and
@@ -88,12 +114,34 @@ reservoirs, abstractions and returns, transfers, optional alluvial-aquifer boxes
 
 * Reservoirs (39 on the network, from Povodí Moravy dam pages): volumes, flooded area,
   minimum release, harmless outflow, yield and commissioning year are quoted values.
-  **The operating rule is assumed** (no dispatch graphs or operation records are public):
-  release max(minimum flow, yield - direct abstraction), spill above a seasonal target
-  level, save water below 20 % of active storage. Evaporation from the water surface is
-  included. One exception: Znojmo is a compensation reservoir and passes on what Vranov
-  releases (minimum 3.22 m³/s); with the generic rule its simulated low flow was a third
-  of the observed one.
+* Operating rules (`voda/prep/res_rules.py`, `data/model/reservoir_rules.json`). Each
+  reservoir has a target filling by month, up to five boundaries between release zones by
+  month, a release per zone and month, and the share of the direct withdrawal allowed per
+  zone. Water above the target is released over a few days, up to the harmless outflow.
+  Three sources:
+  * Documents. The operating manuals are not public. Public are the dispatch graph of Vranov
+    (lines of five regulation stages by month, with a release per stage), the winter
+    drawdown of Brno, and for 26 reservoirs the level and volume on the first of each month
+    2020-2025 (`data/human/reservoir_operation.csv`, `reservoir_series.parquet`). At Vranov
+    the measured level follows the top line of the graph within a few per cent of the
+    storage, while the measured outflow stays far below the tabulated releases (median
+    3-6 m³/s where the table says 9). The lines are therefore used as they are (top line =
+    target filling, the others = stage boundaries); the tabulated releases are upper limits,
+    the release of the last stage (3.4 m³/s) is the floor, and the level of the first stage
+    is fitted.
+  * Fit to measurements, for 22 dams with a gauge below them and at least two days of mean
+    inflow in active storage. The reservoir is run on its own with the inflow measured at
+    the gauge above it (13 dams; simulated inflow for the rest), scaled so that the water
+    balance closes with the measured outflow. Eleven rule values are searched for the best
+    match of daily outflow, its duration curve, its seasonal course and the measured storage.
+    Rules fitted to the years before 2010 are checked on the years after.
+  * The remaining 17 small reservoirs keep a generic rule: release max(minimum flow, yield -
+    direct withdrawal), capped at half the mean inflow, save water below 20 % of storage.
+* In the full model the releases of a fitted rule are divided by the factor that closed the
+  balance in the fit, so that the reservoir fills and empties as observed even where the
+  simulated inflow is biased. In the three cascades (Vranov-Znojmo, Vír I-Vír II,
+  Dalešice-Mohelno) the upper reservoir follows the rule and also passes on what is
+  withdrawn from the lower one, which only evens out the flow.
 * Water use (Povodí Moravy water-balance reports, year 2025): 139 named users placed on the
   network with their reported monthly volumes; the rest of the sub-basin totals is spread
   over built-up land. Reported sewage discharges include storm water and groundwater that

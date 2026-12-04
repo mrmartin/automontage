@@ -1,0 +1,46 @@
+run,flux,period,year,mar_may,jun_aug,sep_nov
+constant vegetation and land cover,runoff,1961-1990,153.7,60.7,29.0,19.6
+constant vegetation and land cover,runoff,1991-2010,157.3,67.7,26.0,22.3
+constant vegetation and land cover,runoff,2011-2025,120.9,39.2,17.0,20.7
+constant vegetation and land cover,aet,1961-1990,525.2,181.6,258.0,63.7
+constant vegetation and land cover,aet,1991-2010,543.6,193.2,264.8,63.1
+constant vegetation and land cover,aet,2011-2025,536.9,191.3,254.6,66.7
+constant vegetation and land cover,recharge,1961-1990,109.1,43.6,17.8,13.4
+constant vegetation and land cover,recharge,1991-2010,111.1,45.7,15.6,16.4
+constant vegetation and land cover,recharge,2011-2025,91.9,28.0,11.1,15.6
+crop mix and yields only,runoff,1961-1990,154.2,61.1,29.4,19.6
+crop mix and yields only,runoff,1991-2010,157.9,67.8,26.1,22.5
+crop mix and yields only,runoff,2011-2025,121.1,39.1,16.9,20.9
+crop mix and yields only,aet,1961-1990,524.8,178.3,261.2,63.6
+crop mix and yields only,aet,1991-2010,542.8,193.9,263.3,63.0
+crop mix and yields only,aet,2011-2025,536.8,193.8,251.6,66.7
+crop mix and yields only,recharge,1961-1990,109.5,44.1,18.0,13.3
+crop mix and yields only,recharge,1991-2010,111.6,45.7,15.7,16.6
+crop mix and yields only,recharge,2011-2025,92.0,27.7,11.1,15.8
+"all vegetation factors, land cover fixed",runoff,1961-1990,154.8,61.2,29.5,19.7
+"all vegetation factors, land cover fixed",runoff,1991-2010,157.5,67.7,25.9,22.4
+"all vegetation factors, land cover fixed",runoff,2011-2025,118.9,38.5,16.4,20.3
+"all vegetation factors, land cover fixed",aet,1961-1990,524.1,177.7,261.4,63.3
+"all vegetation factors, land cover fixed",aet,1991-2010,543.3,194.2,263.3,63.2
+"all vegetation factors, land cover fixed",aet,2011-2025,539.1,194.9,251.6,68.0
+"all vegetation factors, land cover fixed",recharge,1961-1990,109.9,44.2,18.2,13.4
+"all vegetation factors, land cover fixed",recharge,1991-2010,111.3,45.7,15.6,16.5
+"all vegetation factors, land cover fixed",recharge,2011-2025,90.4,27.4,10.8,15.3
+all (model as used),runoff,1961-1990,153.4,61.3,28.9,19.3
+all (model as used),runoff,1991-2010,156.8,67.6,25.7,22.3
+all (model as used),runoff,2011-2025,118.9,38.5,16.4,20.3
+all (model as used),aet,1961-1990,525.6,177.9,265.3,61.4
+all (model as used),aet,1991-2010,543.9,194.9,264.4,62.3
+all (model as used),aet,2011-2025,539.1,194.9,251.6,67.9
+all (model as used),recharge,1961-1990,108.5,44.3,17.7,13.1
+all (model as used),recharge,1991-2010,110.6,45.6,15.4,16.4
+all (model as used),recharge,2011-2025,90.4,27.4,10.8,15.3
+"all, rapeseed held at its 1961-1980 share",runoff,1961-1990,153.4,61.3,28.9,19.3
+"all, rapeseed held at its 1961-1980 share",runoff,1991-2010,156.9,67.8,25.8,22.2
+"all, rapeseed held at its 1961-1980 share",runoff,2011-2025,119.0,38.8,16.5,20.2
+"all, rapeseed held at its 1961-1980 share",aet,1961-1990,525.6,177.8,265.5,61.4
+"all, rapeseed held at its 1961-1980 share",aet,1991-2010,543.7,193.5,266.4,61.9
+"all, rapeseed held at its 1961-1980 share",aet,2011-2025,539.0,192.9,254.5,67.3
+"all, rapeseed held at its 1961-1980 share",recharge,1961-1990,108.5,44.3,17.7,13.1
+"all, rapeseed held at its 1961-1980 share",recharge,1991-2010,110.6,45.9,15.4,16.3
+"all, rapeseed held at its 1961-1980 share",recharge,2011-2025,90.5,27.7,10.8,15.2
