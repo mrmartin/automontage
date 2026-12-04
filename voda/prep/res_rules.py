@@ -46,6 +46,7 @@ EXTRA_GAUGES = {"Brno": ["0-203-1-449000"], "Nové Mlýny – dolní": ["0-203-1
                 "Vranov": ["0-203-1-435000", "0-203-1-434000", "0-203-1-433000"],
                 "Vír I": ["0-203-1-445000", "0-203-1-443000"], "Dalešice": ["0-203-1-469500"]}
 SPLIT = "2010-01-01"
+MIN_STORAGE_DAYS = 2.0       # active storage below this many days of mean inflow: no rule is fitted
 
 
 def kge(s, o):
@@ -149,8 +150,9 @@ def prepare():
         if isinstance(g, str) and g:
             gl += [c.split("|")[0] for c in g.split(";") if c.split("|")[0] not in gl]
         gl = [x for x in gl if x in obs.columns and x in simg.columns]
-        if not gl:
-            continue
+        act = h["res_par"][i, route.R_VSUP] - h["res_par"][i, route.R_VDEAD]
+        if not gl or act < MIN_STORAGE_DAYS * 86400.0 * rt.qa.values[i]:
+            continue                                 # no gauge, or too little storage to have a rule
         j = names.index(SYSTEM[name]) if name in SYSTEM else i      # where the system releases
         # observed release at the dam = observed gauge flow minus what the model adds between dam and gauge
         o = pd.Series(np.nan, index=qin.index)
