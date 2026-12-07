@@ -131,16 +131,22 @@ def save(name: str, s: dict, meta: dict | None = None):
     (d / "meta.json").write_text(json.dumps(m, indent=1, default=str))
 
 
-def present_system(basin, history=False):
+USE_CASE = dict(wells="central")      # history of water use in the historical run (human.use_tables)
+
+
+def present_system(basin, history=False, use=None):
+    """Today's system; history=True: reservoirs appear in their year and water use follows its history."""
     h = hum.build(basin)
     if not history:
         h["use_scale"] = np.ones(len(basin.time))
         h["res_t0"] = np.zeros_like(h["res_t0"])
+    else:
+        h["hist"] = hum.use_tables(basin, h, basin.time, **(USE_CASE if use is None else use))
     return h
 
 
 def _routing(h):
-    return {k: v for k, v in h.items() if isinstance(v, np.ndarray)}
+    return {k: v for k, v in h.items() if isinstance(v, np.ndarray) or k == "hist"}
 
 
 # ---------------------------------------------------------------- experiments

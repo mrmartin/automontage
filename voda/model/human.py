@@ -56,6 +56,7 @@ TAU_DAYS = 5.0
 HEDGE = 0.2
 USE_HISTORY = {1950: 0.6, 1965: 1.0, 1980: 1.6, 1990: 1.8, 1995: 1.35, 2002: 1.02, 2010: 1.0, 2100: 1.0}
 MORAVA_KM_AT_DOMAIN_OUTLET = 69.4     # river km of the Dyje confluence (Morava km counts from the Danube)
+WELL_DENSITY = 300.0        # people per km2 at which the weight of a unit for private wells is halved (ASSUMED)
 SKIP_RES = ("Dlouhé stráně",)
 RIVER_ALIAS = {"kanal krhovice hevlin": ("Dyje", 105.0)}     # canal intake at the Krhovice weir (approx. km)
 # users that are pure transfers or handled elsewhere
@@ -211,6 +212,180 @@ def sector_of(x) -> str:
 def use_history(time: pd.DatetimeIndex) -> np.ndarray:
     yrs = np.array(sorted(USE_HISTORY))
     return np.interp(time.year + (time.dayofyear - 1) / 365.25, yrs, [USE_HISTORY[y] for y in yrs])
+
+
+# ---------------------------------------------------------------- history of water use
+USE_HIST = HUM / "use_history"
+WELLS = HUM / "wells"
+# Before 1980 there are no figures: each sector rises linearly from this share of its 1980 volume in 1961. ASSUMED.
+EARLY = {"ps": 0.5, "ind": 0.6, "agr": 0.15}
+DUKOVANY = {1984: 0.0, 1985: 0.25, 1986: 0.75, 1987: 1.0}       # four units started 1985-1987
+GARDEN_MONTHS = np.array([0, 0, 0, 0.05, 0.2, 0.25, 0.25, 0.2, 0.05, 0, 0, 0])   # share of the outdoor use by month
+IND_CONSUMED = 0.1            # share of industrial water not returned at the plant (ASSUMED; national abstraction and
+                              # discharge of industry differ by 0-7 % in 1980-1990)
+HOUSEHOLD_LOSS = 0.2          # share of household well water not returned through septic tanks and sewers
+
+
+def sector_history(years, early=None) -> pd.DataFrame:
+    """Volume of each sector relative to 2025, by year: columns ps_gw, ps_sw, ps_ret, ind_gw, ind_sw, ind_ret,
+    agr_gw, agr_sw, energy.
+
+    1998-2025: Povodí Moravy area, yearly water-management reports of the ministry (quoted).
+    1980-1997: the national course of the same sector, joined to the Povodí Moravy value of 1998.
+    1961-1979: linear rise from EARLY x the 1980 value (assumed; no figures were found).
+    """
+    early = dict(EARLY, **(early or {}))
+    a = pd.read_csv(USE_HIST / "abstractions_by_sector.csv")
+    dis = a[(a.sector == "industry") & (a.source_type == "discharge")].groupby(["area", "year"]).volume_mil_m3.sum().unstack("year")
+    a["sector"] = a.sector.replace({"public_supply": "ps", "industry": "ind", "other": "ind", "agriculture": "agr"})
+    a = a[a.sector.isin(["ps", "ind", "agr"]) & a.source_type.isin(["groundwater", "surface"])]
+    g = a.groupby(["area", "sector", "source_type", "year"]).volume_mil_m3.sum().unstack("year")
+    yy = np.arange(1961, 2026)
+    out = pd.DataFrame(index=yy, dtype=float)
+    vol = {}
+    for sec in ("ps", "ind", "agr"):
+        for src, tag in (("groundwater", "gw"), ("surface", "sw")):
+            pm = g.loc[("PM", sec, src)].dropna()
+            cz = g.loc[("CZ", sec, src)].dropna()
+            s = pd.Series(np.nan, index=yy)
+            s.loc[pm.index] = pm.values
+            first = int(pm.index.min())
+            k = float(pm.loc[first]) / float(cz.loc[first])
+            for y in cz.index[cz.index < first]:
+                s.loc[y] = k * float(cz.loc[y])
+            y80 = int(s.dropna().index.min())
+            s.loc[1961] = early[sec] * float(s.loc[y80])
+            vol[f"{sec}_{tag}"] = s.interpolate()
+    v = pd.DataFrame(vol)
+    v.attrs["note"] = "mil. m3 per year, Povodí Moravy area"
+    for c in v:
+        ref = float(v[c].loc[2025])
+        if c == "agr_sw":       # the 2025 edition moved irrigation users to another class; the 2024 volume matches the register
+            ref = float(v[c].loc[2024])
+        out[c] = v[c] / ref
+    out.loc[2025, "agr_sw"] = 1.0
+    # returns: sewage follows the water supplied; industrial discharges follow their own reported volumes
+    tot = v["ps_gw"] + v["ps_sw"]
+    out["ps_ret"] = tot / float(tot.loc[2025])
+    pm, czd = dis.loc["PM"].dropna(), dis.loc["CZ"].dropna()
+    s = pd.Series(np.nan, index=yy)
+    s.loc[pm.index] = pm.values
+    first = int(pm.index.min())
+    for y in czd.index[czd.index < first]:
+        s.loc[y] = float(pm.loc[first]) / float(czd.loc[first]) * float(czd.loc[y])
+    s.loc[1961] = early["ind"] * float(s.loc[int(s.dropna().index.min())])
+    v["ind_ret"] = s.interpolate()
+    out["ind_ret"] = v["ind_ret"] / float(v["ind_ret"].loc[2025])
+    out["energy"] = np.interp(yy, sorted(DUKOVANY), [DUKOVANY[y] for y in sorted(DUKOVANY)])
+    out = out.reindex(np.arange(min(yy.min(), int(np.min(years))), max(yy.max(), int(np.max(years))) + 1)).ffill().bfill()
+    out.attrs["volumes"] = v
+    return out.loc[np.asarray(years)]
+
+
+def unregistered(years, case="central") -> pd.DataFrame:
+    """Water lost through wells below the reporting threshold, mil. m3/yr in the Czech part of the basin:
+    columns 'flat' (household supply not returned) and 'summer' (garden, pool, small farms and firms).
+    case: 'central', 'low', 'high', or 'growth' = low values up to 1990 and high values in 2025 (largest
+    increase the estimates allow). All of it is ESTIMATED (data/human/wells/README_wells.md)."""
+    t = pd.read_csv(WELLS / "unregistered_scenarios.csv")
+    yrs = np.array(sorted(t.year.unique()))
+    def col(comp):
+        x = t[t.component.str.startswith(comp)].set_index("year").loc[yrs]
+        if case == "growth":
+            v = np.where(yrs <= 1990, x.low.values, np.where(yrs >= 2025, x.high.values, x.central.values))
+        else:
+            v = x[case].values
+        return np.interp(np.asarray(years, float), yrs, v)
+    return pd.DataFrame({"flat": HOUSEHOLD_LOSS * col("a_"), "summer": col("b_") + col("c_")}, index=np.asarray(years))
+
+
+def population(basin):
+    """(years, people per unit and year) from data/human/population, or None."""
+    f = HUM / "population" / "population_units.parquet"
+    if not f.exists():
+        return None
+    p = pd.read_parquet(f, columns=["uid", "year", "pop"]).pivot(index="uid", columns="year", values="pop")
+    p = p.reindex(np.arange(basin.n)).fillna(0.0)             # uid = position of the unit in the basin tables
+    return p.columns.values.astype(int), p.values.astype(float)
+
+
+def use_tables(basin, h, time, wells="central", early=None, sectors=True, move_people=True, verbose=False) -> dict:
+    """Water use year by year for route.run_route (h['hist']): today's use by sector (h['components'])
+    times the history of each sector, the distributed part of public supply following the population,
+    reservoir withdrawals taken from the river before the reservoir existed, and the wells below the
+    reporting threshold.
+
+    wells: None | 'central' | 'low' | 'high' | 'growth' (see unregistered)
+    sectors=False keeps the old single multiplier (USE_HISTORY) for the registered use.
+    """
+    comp, res = h["components"], h["res_table"]
+    yrs = np.unique(time.year)
+    yi = np.searchsorted(yrs, time.year)
+    n, ny = basin.n, len(yrs)
+    F = sector_history(yrs, early)
+    if not sectors:
+        old = np.interp(yrs + 0.5, sorted(USE_HISTORY), [USE_HISTORY[y] for y in sorted(USE_HISTORY)])
+        F = pd.DataFrame({c: old for c in F.columns}, index=yrs)
+    u = basin.units
+    cz = (u.foreign_frac.values < 0.5)
+    sub_of = np.where(u.subbasin.values == "Dyje", "Dyje", "Morava")
+    pop = population(basin) if move_people else None
+    if pop is not None:
+        py, pv = pop
+        pw = np.stack([np.interp(yrs, py, pv[i]) for i in range(n)], 1) * cz[None, :]          # (ny, n)
+    out = {k: np.zeros((ny, n, 12)) for k in ("sw_abs", "sw_ret", "gw_abs")}
+    out["res_draw"] = np.zeros((ny, len(res), 12))
+    key = {"gw_abs": "gw", "sw_abs": "sw", "sw_ret": "ret"}
+    for c in SECTORS:
+        for k in ("gw_abs", "sw_abs", "sw_ret"):
+            col = "energy" if c == "energy" else f"{c}_{key[k]}"
+            f = F[col].values if col in F else np.ones(ny)
+            if c == "energy":
+                f = np.ones(ny)                    # only the Dukovany withdrawal has a history (below)
+            if c == "ind" and sectors:
+                # industry took several times more water in the 1980s and returned it at the plant: the
+                # abstraction and the discharge of today stay in place and only the consumed share of the
+                # additional through-flow is taken
+                f = np.ones(ny) if k == "sw_ret" else 1.0 + IND_CONSUMED * (f - 1.0)
+            named = comp[c][k] - comp[c]["rest"][k]
+            out[k] += f[:, None, None] * named[None]
+            rest = comp[c]["rest"][k]
+            if c == "ps" and pop is not None:
+                # the part not tied to a named user moves with the people of each sub-basin
+                for s in ("Morava", "Dyje"):
+                    m = (sub_of == s) & cz
+                    tot = rest[m].sum(0)                                   # (12,)
+                    w = pw[:, m] / pw[:, m].sum(1, keepdims=True)
+                    idx = np.where(m)[0]
+                    out[k][:, idx, :] += f[:, None, None] * w[:, :, None] * tot[None, None, :]
+            else:
+                out[k] += f[:, None, None] * rest[None]
+        f = F["energy"].values if c == "energy" else (F[f"{c}_sw"].values if f"{c}_sw" in F else np.ones(ny))
+        out["res_draw"] += f[:, None, None] * comp[c]["res_draw"][None]
+    # a withdrawal from a reservoir that did not exist yet was a withdrawal from the river
+    for r, (uid, y0) in enumerate(zip(res.uid.values, res.year.values)):
+        before = yrs < int(y0)
+        if before.any() and out["res_draw"][:, r].any():
+            out["sw_abs"][before, int(uid)] += out["res_draw"][before, r]
+            out["res_draw"][before, r] = 0.0
+    if wells:
+        W = unregistered(yrs, wells)
+        base = (pw if pop is not None else (u.f_builtup.values * basin.area * cz)[None].repeat(ny, 0))
+        # wells are a matter of villages and suburbs: weight the people of each unit down where it is dense
+        dens = base / np.maximum(basin.area[None], 1e-6)
+        wt = base / (1.0 + dens / WELL_DENSITY) if pop is not None else base
+        wt = wt / wt.sum(1, keepdims=True)
+        rate = 1e6 / (365.25 * 86400.0)
+        mon = GARDEN_MONTHS * 365.25 / MONTH_DAYS                       # monthly rate relative to the yearly mean
+        out["gw_abs"] += wt[:, :, None] * (W.flat.values[:, None, None] * rate + W.summer.values[:, None, None] * rate * mon[None, None, :])
+    out["year_index"], out["years"] = yi, yrs
+    if verbose:
+        sec = 365.25 * 86400.0 / 1e6
+        mm = lambda a: (a * MONTH_DAYS / 365.25).sum((1, 2)) * sec
+        tab = pd.DataFrame({k: mm(out[k]) for k in ("gw_abs", "sw_abs", "res_draw", "sw_ret")}, index=yrs)
+        tab["net"] = tab.gw_abs + tab.sw_abs + tab.res_draw - tab.sw_ret
+        print(tab.loc[[y for y in (1961, 1970, 1980, 1985, 1990, 1995, 2000, 2010, 2015, 2020, 2025) if y in tab.index]].round(1).to_string())
+    return out
 
 
 def generic_rule(qnorm, qmin, target=None, hedge=None) -> dict:

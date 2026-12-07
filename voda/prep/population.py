@@ -1,22 +1,24 @@
 """Population history 1961-2025 per catchment unit (driver of a time-varying water-use term).
 
-Czech part (about 89 % of the basin population): MUNICIPALITY DATA from ČSÚ
+Czech part (about 91 % of the basin population): MUNICIPALITY DATA from ČSÚ
   * Historický lexikon obcí 1869-2011 (ČSÚ 2015, territory of 1 Jan 2016): census population of
     every municipality 1961, 1970, 1980, 1991, 2001, 2011.
-  * Census 2021, usually resident population per municipality (ČSÚ open data sldb2021_pohlavi.csv).
   * "Počet obyvatel v obcích" at 1 January 2014-2025 (ČSÚ yearly tables; 1 Jan 2021 in the
-    version re-based on the 2021 census).
+    version re-based on the 2021 census; 2014-2020 get the re-basing spread back linearly).
+  * Databáze demografických údajů za obce (31 Dec 1971-2025): district sums give the yearly shape
+    between the censuses (ddu_adjust).
+  * Census 2021 per municipality (sldb2021_pohlavi.csv): check only (usual residence; see muni_series).
   Municipalities are located by their point coordinates (33bcdd/souradnice-mest, GitHub, state
-  1 Jan 2018). The territory of a municipality is approximated by the Voronoi region of its point
-  (nearest point on a 3 arcsec grid, within Czechia). Inside that region the population is
-  spread like the GlobPOP 1 km grid (pattern of 1991/2001/2011/2021, blended in time), so a
-  municipality's people fall where its built-up area is, and every municipality keeps its census
-  total exactly.
+  1 Jan 2018). The territory of a municipality is approximated by a multiplicatively weighted
+  Voronoi region of its point, the weights calibrated so that each region gets the official area
+  (3 arcsec grid, within Czechia). Inside that region the population is spread like the GlobPOP
+  1 km grid (mean of its 1991/2001/2011/2021 patterns, fixed in time), so a municipality's people
+  fall where its houses are, and every municipality keeps its counted total exactly.
 
-Austrian and Slovak parts: GlobPOP v2 counts (30 arcsec, 1991-2022, Liu et al., Zenodo
-  10.5281/zenodo.11179644, CC BY 4.0); 1961-1980 carried back with the relative change of HYDE 3.3
-  (5 arcmin, Klein Goldewijk et al., mirror Zenodo 10.5281/zenodo.23208896, CC BY); 2023-2025 held
-  at 2022 (estimated).
+Austrian and Slovak parts: GlobPOP v2 counts (30 arcsec, Liu et al., Zenodo
+  10.5281/zenodo.11179644, CC BY 4.0): per-unit linear trend through the nine GlobPOP years
+  1990-2022; 1961-1980 carried back with the relative change of HYDE 3.3 (5 arcmin, Klein
+  Goldewijk et al., mirror Zenodo 10.5281/zenodo.23208896, CC BY); 2023-2025 held at 2022.
 
 Yearly values are annual means (value at mid-year), linear between data points.
 All downloads are under data/raw/population/ (see the README there and
@@ -45,7 +47,7 @@ FINE = 1 / 1200                       # 3 arcsec working grid
 BOX = (14.75, 48.5, 19.0, 50.5)       # lon0, lat0, lon1, lat1; units extent plus margin, on the 5' grid
 YEARS = np.arange(1961, 2026)
 GP_REF = [1991, 2001, 2011, 2021]     # GlobPOP patterns used inside municipalities
-GP_FOREIGN = [1991, 2001, 2011, 2021, 2022]
+GP_FOREIGN = [1990, 1991, 2000, 2001, 2010, 2011, 2020, 2021, 2022]
 HYDE_YEARS = [1961, 1970, 1980]
 COUNTRY_CODE = {"CZ": 1, "AT": 2, "SK": 3, "PL": 4}
 CENSUS_DATE = {1961: 1961 + 59 / 365, 1970: 1970 + 334 / 365, 1980: 1980 + 304 / 365,
@@ -97,7 +99,10 @@ def muni_series(m: pd.DataFrame) -> np.ndarray:
     out = np.full((len(m), len(YEARS)), np.nan)
     for i, r in enumerate(m.itertuples(index=False)):
         r = r._asdict()
-        pts = [(CENSUS_DATE[y], r[f"c{y}"]) for y in (1961, 1970, 1980, 1991, 2001, 2011, 2021)]
+        # census 2021 (usual residence) is NOT used as a point: at municipality level it differs
+        # from the register-based 1 Jan series it sits in (students, commuters: Olomouc 106 063 at
+        # the census vs 99 885 on 1 Jan 2021 and 99 496 on 1 Jan 2022); it is kept as a check.
+        pts = [(CENSUS_DATE[y], r[f"c{y}"]) for y in (1961, 1970, 1980, 1991, 2001, 2011)]
         # 1 Jan 2014-2020 rest on the 2011 census; spread the 2021 re-basing back linearly
         old21, new21 = r.get("j2021"), r.get("j2021n")
         f = new21 / old21 if (old21 and new21 and old21 > 0) else 1.0
@@ -117,6 +122,42 @@ def muni_series(m: pd.DataFrame) -> np.ndarray:
             t, v = zip(*pts)
             out[i] = np.interp(YEARS + 0.5, t, v)
     return out
+
+
+DDU_ANCHORS = [1971, 1980, 1991, 2001, 2011, 2014]
+
+
+def ddu_adjust(m: pd.DataFrame, P: np.ndarray) -> np.ndarray:
+    """Give the years between censuses the yearly shape of the district totals.
+
+    ČSÚ "Databáze demografických údajů za obce" (csu_ddu_obce/czXXXX.xlsx, one file per current
+    district) has every municipality's population at 31 Dec 1971-2025 on the territory of the
+    time. Summed per district, municipal boundary changes inside the district cancel. For each
+    district the ratio r(y) = DDU mid-year total / our interpolated total is normalised by its
+    value interpolated between the anchor years (censuses and 2014), so census years stay exact,
+    and the municipalities of the district are multiplied by it in the in-between years.
+    Districts without a file are left linear."""
+    years = pd.Index(YEARS)
+    P = P.copy()
+    for f in sorted(glob.glob(str(RAW / "csu_ddu_obce/cz0*.xlsx"))):
+        lau = Path(f).name[:6].upper()
+        sel = (m.lau1 == lau).values
+        if not sel.any():
+            continue
+        v = pd.read_excel(f, sheet_name=0)
+        v = v[pd.to_numeric(v["Rok"], errors="coerce").notna()]
+        rok = v["Rok"].astype(int)
+        end = pd.to_numeric(v["Stav 31.12."], errors="coerce").groupby(rok).sum()
+        start = pd.to_numeric(v["Stav 1.1."], errors="coerce").groupby(rok).sum()
+        mid = (start + end) / 2                     # Stav 1.1. of year y = territory of year y
+        ours = pd.Series(np.nansum(P[sel], axis=0), index=years)
+        r = (mid / ours).reindex(years)
+        anc = [y for y in DDU_ANCHORS if y in r.index and r[y] == r[y]]
+        base = np.interp(YEARS, anc, r[anc].values)
+        fac = (r.values / base)
+        between = (YEARS > anc[0]) & (YEARS < anc[-1]) & ~np.isin(YEARS, anc) & np.isfinite(fac)
+        P[np.ix_(sel, between)] *= fac[between][None, :]
+    return P
 
 
 # ---------------------------------------------------------------- rasters and overlaps
@@ -190,16 +231,16 @@ def weights():
     clat = np.arange(BOX[3] - cl / 2, BOX[1], -cl)
     CL, CA = np.meshgrid(clon, clat)
     cq = np.c_[CL.ravel() * k, CA.ravel()] * 111.32
-    okc = (cty[::5, ::5] == 1).ravel()
+    okc = np.isin(cty[::5, ::5], (0, 1, 4)).ravel()
     cq = cq[okc]
     inner = ((m.lon > BOX[0] + 0.3) & (m.lon < BOX[2] - 0.3) & (m.lat > BOX[1] + 0.2)
              & (m.lat < BOX[3] - 0.2)).values
     pix_km2 = (cl * 111.32) ** 2 * k
-    for it in range(8):
+    for it in range(20):
         best = np.concatenate([assign(cq[i:i + 100000], r)[1] for i in range(0, len(cq), 100000)])
         got = np.bincount(best, minlength=len(m)) * pix_km2
         adj = np.where(inner & (got > 0), np.sqrt(area / np.maximum(got, pix_km2)), 1.0)
-        r = r * np.clip(adj, 0.7, 1.4)
+        r = r * np.clip(adj, 0.8, 1.25) ** 0.8
     print("weighted Voronoi calibration: median area ratio", np.median((got / area)[inner]),
           "10-90 %", np.percentile((got / area)[inner], [10, 90]))
     del CL, CA, cq
@@ -261,6 +302,7 @@ def build():
 
     # ---------- Czech part: municipality totals spread by GlobPOP inside each Voronoi region
     P = muni_series(m)                              # (nm, years)
+    P = ddu_adjust(m, P)
     czg = g[g.muni >= 0]
     fz = czg.n.values / 100.0
     shares = {}                                     # ref year -> (pairs index, share of municipality)
@@ -279,31 +321,34 @@ def build():
         sh = np.where(tot[pm] > 0, pv / np.maximum(tot[pm], 1e-12), npx / np.maximum(totpx[pm], 1))
         shares[y] = sh
     in_basin = pu >= 0
+    # One fixed pattern inside each municipality: the mean of the 1991/2001/2011/2021 GlobPOP
+    # shares. GlobPOP's year-to-year pattern changes are mostly changes of its input mix (its
+    # 2021-2022 grids are much more concentrated than 2011), not real moves, so they are not
+    # used; all change over time comes from the municipality counts.
+    sh = np.mean([shares[y] for y in GP_REF], axis=0)
     cz = np.zeros((len(YEARS), nu))
-    for j, yr in enumerate(YEARS):
-        t = yr + 0.5
-        if t <= GP_REF[0]:
-            sh = shares[GP_REF[0]]
-        elif t >= GP_REF[-1]:
-            sh = shares[GP_REF[-1]]
-        else:
-            k = np.searchsorted(GP_REF, t) - 1
-            w = (t - GP_REF[k]) / (GP_REF[k + 1] - GP_REF[k])
-            sh = (1 - w) * shares[GP_REF[k]] + w * shares[GP_REF[k + 1]]
+    for j in range(len(YEARS)):
         val = np.nan_to_num(P[pm, j]) * sh
         cz[j] = np.bincount(pu[in_basin], weights=val[in_basin], minlength=nu)
-    # share of each municipality inside the basin (2021 pattern), for the municipality table
-    m["share_in_basin"] = np.bincount(pm[in_basin], weights=shares[2021][in_basin], minlength=nm)
+    # share of each municipality inside the basin, for the municipality table
+    m["share_in_basin"] = np.bincount(pm[in_basin], weights=sh[in_basin], minlength=nm)
 
-    # ---------- Austrian / Slovak part: GlobPOP, HYDE before 1991
+    # ---------- Austrian / Slovak part: GlobPOP trend 1990-2022, HYDE change before 1991
+    # GlobPOP's single years scatter by 5-10 % around a trend (input mix changes), so each unit
+    # gets a least-squares line through the nine GlobPOP years; held at its 2022 value after 2022.
     fg = g[(g.muni < 0) & (g.uid >= 0) & g.cty.isin([2, 3])]
     ff = fg.n.values / 100.0
-    anchors = {}
+    gp = []
     for y in GP_FOREIGN:
         a = _globpop(y)
         v = a[fg.gr.values, fg.gc.values] * ff
-        anchors[y] = np.stack([np.bincount(fg.uid.values, weights=v * (fg.cty.values == c), minlength=nu)
-                               for c in (2, 3)], axis=1)
+        gp.append(np.stack([np.bincount(fg.uid.values, weights=v * (fg.cty.values == c), minlength=nu)
+                            for c in (2, 3)], axis=1))
+    gp = np.stack(gp)                                           # (n_years, nu, 2)
+    ty = np.array(GP_FOREIGN, float) - 2006.0
+    A = np.c_[np.ones_like(ty), ty]
+    coef = np.linalg.lstsq(A, gp.reshape(len(ty), -1), rcond=None)[0].reshape(2, nu, 2)
+    fit = lambda year: np.clip(coef[0] + coef[1] * (min(year, 2022) - 2006.0), 0, None)
     h = xr.open_dataset(RAW / "hyde33/hyde33_population_bbox.nc").population.fillna(0.0)
     fh = g[g.uid >= 0]
     hcell = {}
@@ -311,14 +356,15 @@ def build():
         a = h.sel(year=y).values
         v = a[fh.hr.values, fh.hc.values] * fh.n.values / 10000.0
         hcell[y] = np.bincount(fh.uid.values, weights=v, minlength=nu)
+    anchors = {}
     for y in HYDE_YEARS:
         r = np.where(hcell[1991] > 0, hcell[y] / np.maximum(hcell[1991], 1e-9), 1.0)
-        anchors[y] = anchors[1991] * r[:, None]
-    for y in (2023, 2024, 2025, 2026):
-        anchors[y] = anchors[2022]
+        anchors[y] = fit(1991) * r[:, None]
+    for y in range(1991, 2027):
+        anchors[y] = fit(y)
     ay = sorted(anchors)
     cube = np.stack([anchors[y] for y in ay])
-    t_anchor = np.array([CENSUS_DATE.get(y, y + 0.5) if y <= 1980 else y + 0.5 for y in ay])
+    t_anchor = np.array([CENSUS_DATE[y] if y in HYDE_YEARS else y + 0.5 for y in ay])
     fo = np.empty((len(YEARS), nu, 2))
     for c in range(2):
         for i in range(nu):
@@ -328,35 +374,53 @@ def build():
     _write(units, m, yearly)
 
 
-def _classes(units, pop2021):
-    """Present-day settlement class from 2021 density: city core / suburban belt / rural."""
-    from scipy.spatial import cKDTree
+MAJOR_CITIES = ["Brno", "Olomouc", "Zlín", "Jihlava", "Prostějov", "Přerov"]   # >= 40 000 in 2021
+
+
+def _classes(units, pop2021, m):
+    """Settlement class of each unit from its 2021 density and position (see README):
+    city    density >= 1000 /km2 and within 12 km of the centre of a major city (MAJOR_CITIES)
+    town    density >= 1000 /km2 elsewhere (smaller towns)
+    suburb  not city/town, within 25 km of a major-city centre (commuter belt)
+    rural   the rest."""
     dens = pop2021 / units.area_km2.values
-    city = dens >= 1000
-    xy = units[["x", "y"]].values
-    d = cKDTree(xy[city]).query(xy)[0] / 1000
-    sub = ~city & ((d <= 12) | (dens >= 300))
-    return np.where(city, "city", np.where(sub, "suburban", "rural")), dens, d
+    c = m[m.name.isin(MAJOR_CITIES) & (m.share_in_basin > 0.5)]
+    kx = np.cos(np.radians(49.5)) * 111.32
+    d = np.sqrt(((units.lon.values[:, None] - c.lon.values[None]) * kx) ** 2
+                + ((units.lat.values[:, None] - c.lat.values[None]) * 111.32) ** 2)
+    dmin, near = d.min(axis=1), c.name.values[d.argmin(axis=1)]
+    dense = dens >= 1000
+    cls = np.where(dense & (dmin <= 12), "city", np.where(dense, "town",
+                   np.where(dmin <= 25, "suburb", "rural")))
+    return cls, dens, dmin, near
+
+
+def _status(y, cz_data):
+    if y in cz_data:
+        return "data"
+    if DDU_ANCHORS[0] < y < DDU_ANCHORS[-1]:
+        return "interp_district_yearly"
+    return "interpolated"
 
 
 def _write(units, m, yearly):
     OUT.mkdir(parents=True, exist_ok=True)
     pop = yearly.sum(axis=2)
     j21 = list(YEARS).index(2021)
-    cls, dens, dist = _classes(units, pop[j21])
-    cz_data = {1961, 1970, 1980, 1991, 2001, 2011} | set(range(2013, 2026))
+    cls, dens, dist, near = _classes(units, pop[j21], m)
+    cz_data = {1961, 1970, 1980, 1991, 2001, 2011, 2021} | set(range(2014, 2026))
     rows = []
     for j, y in enumerate(YEARS):
         rows.append(pd.DataFrame({
             "uid": units.uid.values, "year": y, "pop": pop[j], "pop_cz": yearly[j, :, 0],
             "pop_at": yearly[j, :, 1], "pop_sk": yearly[j, :, 2],
-            "cz_status": "data" if y in cz_data else "interpolated"}))
+            "cz_status": _status(y, cz_data)}))
     long = pd.concat(rows, ignore_index=True)
     long["cz_status"] = long.cz_status.astype("category")
     long.to_parquet(OUT / "population_units.parquet", index=False)
     pd.DataFrame({"uid": units.uid, "subbasin": units.subbasin, "area_km2": units.area_km2,
                   "pop_2021": pop[j21], "dens_2021": dens, "class_2021": cls,
-                  "dist_city_km": dist}).to_csv(OUT / "population_unit_classes.csv", index=False,
+                  "dist_major_city_km": dist, "nearest_major_city": near}).to_csv(OUT / "population_unit_classes.csv", index=False,
                                                  float_format="%.3f")
     m.to_csv(OUT / "municipality_population.csv", index=False)
 
@@ -365,14 +429,16 @@ def _write(units, m, yearly):
     for j, y in enumerate(YEARS):
         p = pop[j]
         summ.append({
-            "year": y, "cz_status": "data" if y in cz_data else "interpolated",
+            "year": y, "cz_status": _status(y, cz_data),
             "total": p.sum(),
             "morava": p[(sb == "Morava") | (sb == "Morava_dolni")].sum(),
             "dyje": p[sb == "Dyje"].sum(), "vah_tributaries": p[sb == "Váh"].sum(),
             "czech_part": yearly[j, :, 0].sum(), "austrian_part": yearly[j, :, 1].sum(),
             "slovak_part": yearly[j, :, 2].sum(),
-            "city": p[cls == "city"].sum(), "suburban": p[cls == "suburban"].sum(),
-            "rural": p[cls == "rural"].sum()})
+            "city": p[cls == "city"].sum(), "suburb": p[cls == "suburb"].sum(),
+            "town": p[cls == "town"].sum(), "rural": p[cls == "rural"].sum(),
+            **{f"{c}_city": p[(cls == "city") & (near == c)].sum() for c in ("Brno", "Olomouc", "Zlín")},
+            **{f"{c}_suburb": p[(cls == "suburb") & (near == c)].sum() for c in ("Brno", "Olomouc", "Zlín")}})
     summ = pd.DataFrame(summ)
     summ.round(0).to_csv(OUT / "population_summary.csv", index=False)
     print(summ[summ.year.isin([1961, 1970, 1980, 1991, 2001, 2011, 2021, 2025])].round(0).to_string())

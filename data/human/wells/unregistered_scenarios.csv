@@ -1,0 +1,13 @@
+year,component,low,central,high,unit,quality,note
+1961,a_household_not_on_mains,9,16,30,mil_m3_per_year,estimated,README_wells.md section (a); about 20 % of it is lost and the rest returns locally
+1990,a_household_not_on_mains,8,14,22,mil_m3_per_year,estimated,README_wells.md section (a)
+2010,a_household_not_on_mains,3.5,6,9,mil_m3_per_year,estimated,README_wells.md section (a)
+2025,a_household_not_on_mains,2.5,4.6,7,mil_m3_per_year,estimated,README_wells.md section (a)
+1961,b_garden_pool_small_livestock,0.8,2.0,5,mil_m3_per_year,estimated,README_wells.md section (b); not returned; summer
+1990,b_garden_pool_small_livestock,0.9,2.4,6,mil_m3_per_year,estimated,README_wells.md section (b)
+2010,b_garden_pool_small_livestock,1.4,3.2,7.5,mil_m3_per_year,estimated,README_wells.md section (b)
+2025,b_garden_pool_small_livestock,1.9,4.8,12,mil_m3_per_year,estimated,README_wells.md section (b)
+1961,c_small_commercial_wells,0.1,0.3,1,mil_m3_per_year,estimated,README_wells.md section (c); sensitivity range only; treated as not returned
+1990,c_small_commercial_wells,0.2,0.5,2,mil_m3_per_year,estimated,README_wells.md section (c)
+2010,c_small_commercial_wells,0.3,1,4,mil_m3_per_year,estimated,README_wells.md section (c)
+2025,c_small_commercial_wells,0.5,2,8,mil_m3_per_year,estimated,README_wells.md section (c)
