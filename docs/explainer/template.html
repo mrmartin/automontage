@@ -177,6 +177,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><a href="#match">Does it match</a></li>
     <li><a href="#past">The past</a></li>
     <li><a href="#crops">Crops, rapeseed</a></li>
+    <li><a href="#use">People, wells</a></li>
     <li><a href="#dams">Reservoir rules</a></li>
     <li><a href="#streams">Small streams</a></li>
     <li><a href="#future">The future</a></li>
@@ -209,12 +210,13 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
 
 <section id="minute">
   <p class="kicker">In one minute</p>
-  <h2>Six things the work shows</h2>
+  <h2>Seven things the work shows</h2>
   <div class="text">
   <ul>
-    <li><strong>The drying is climatic.</strong> Runs with and without reservoirs and water use fall alike (−21 % at the outlet). Water use takes 2.4 % of the outflow.</li>
+    <li><strong>The drying is climatic.</strong> Runs with and without reservoirs and water use fall alike (−21 % at the outlet). Water use takes 2.2 % of the outflow.</li>
     <li><strong>The model reproduces about 70 % of it.</strong> Mean flow −20 % against −28 % measured, low flow −24 % against −31 %. Read every change over time on this page as understated by a quarter to a third.</li>
     <li><strong>Rapeseed is not the cause.</strong> Crops moved their water use from August to April. Over the year, rapeseed changes basin runoff by −0.1 mm out of about 120.</li>
+    <li><strong>Neither are people and wells.</strong> The basin has as many people as in 1980, each household uses half the water of 1989, and registered abstraction halved. Water not returned to the rivers rose by 0.5 mm a year, of 11 mm that are missing. Private wells take a few per cent of summer low flow in small streams.</li>
     <li><strong>Reservoirs raise low flow up to threefold below the big dams,</strong> and they now follow their own rules in the model. The Morava above the Dyje has little storage and shows the decline most.</li>
     <li><strong>The future median looks mild, and is probably too optimistic.</strong> Climate models expect a little more rain; the last 15 years were drier than 97 % of their runs.</li>
     <li><strong>Only added water or added storage lifts low flow on the large rivers.</strong> Landscape and crop measures help the field and do not raise river flow.</li>
@@ -232,7 +234,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <div><b>225</b><span>river gauges with daily flow, plus 11 in Austria</span></div>
     <div><b>1,018</b><span>precipitation stations; 486 temperature, 510 snow</span></div>
     <div><b>1,124</b><span>boreholes and springs with levels and yields</span></div>
-    <div><b>39</b><span>reservoirs; 139 named water users; transfers</span></div>
+    <div><b>39</b><span>reservoirs; 139 named water users; use by sector and 6,258 municipalities' population by year</span></div>
     <div><b>19</b><span>crop groups by year 1961–2025; satellite leaf area 1982–2020</span></div>
     <div><b>68</b><span>climate-model runs to 2100, on two emission paths</span></div>
   </div>
@@ -295,7 +297,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
       <tr><td>Mean flow</td><td class="n">−28 %</td><td class="n">−20 %</td><td class="n">−19 %</td><td class="n">−21 %</td><td class="n">−22 %</td></tr>
       <tr><td>Low flow Q355</td><td class="n">−31 %</td><td class="n">−24 %</td><td class="n">−20 %</td><td class="n">−4 %</td><td class="n">−16 %</td></tr>
     </tbody></table></div>
-  <p class="text">The measured decline is nearly the same everywhere (−28 ± 8 %). That points to a basin-wide cause and away from local errors. With vegetation now tested, the first remaining candidate is evaporative demand: measured pan evaporation rose 11.6 %, the computed demand 8.1 %.</p>
+  <p class="text">The measured decline is nearly the same everywhere (−28 ± 8 %). That points to a basin-wide cause and away from local errors. With vegetation and water use now tested, the first remaining candidate is evaporative demand: measured pan evaporation rose 11.6 %, the computed demand 8.1 %.</p>
 </section>
 
 <section id="past">
@@ -360,8 +362,46 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   <div class="note"><p><strong>How sure is this?</strong> Crop coefficients come from the literature (FAO), not from measurements here. Regional crop statistics could not be reached, so every region follows the national trend. Satellites confirm the spring rise and do not confirm the August fall. Soil-moisture measurements under rapeseed and wheat in dry springs would be the direct test.</p></div>
 </section>
 
+<section id="use">
+  <p class="kicker">Experiment 2 · people, consumption, wells</p>
+  <h2>Do more people and more wells drain the basin?</h2>
+  <p class="text">The idea: more people, each using more water, and ever more wells take water out of the landscape faster, like a drain. The model had one assumed multiplier for all water use. It now follows the record: every sector's abstractions, the population of every municipality, and estimates for the wells too small to be registered.</p>
+  <div class="two">
+    <figure>
+      <h4>Registered abstraction halved after 1990</h4>
+      <p class="sub">Povodí Moravy area, mil. m³ a year. Not returned: whole basin, as in the model.</p>
+      <div class="legend" id="lg-useabs"></div>
+      <div class="chart" id="c-useabs"></div>
+      <figcaption>Reported figures from 1998; 1980–1997 follow the national course of each sector; before 1980 an assumed rise. The 1990 peak of water not returned is irrigation on the lower Dyje plus the Dukovany plant.</figcaption>
+    </figure>
+    <figure>
+      <h4>As many people as in 1980, half the water each</h4>
+      <p class="sub">Index, 1989 = 100. Household use is the Czech average, recorded from 1989.</p>
+      <div class="legend" id="lg-usepop"></div>
+      <div class="chart" id="c-usepop"></div>
+      <figcaption>2.79 million people in 1961, 3.01 million in 1980 and in 2021. A household used 171 litres per person per day in 1989 and 90 in 2025. People on public mains: 58 % in 1960, 96 % now.</figcaption>
+    </figure>
+  </div>
+  <figure>
+    <h4>What each history of water use does to the simulated drying</h4>
+    <p class="sub">Change of low flow Q355 from 1961–1990 to 2011–2025, %, median of 96 gauges. Mean flow is in the right-hand column.</p>
+    <div id="c-usetest"></div>
+    <figcaption>Mean flow does not react to any history. Low flow reacts to the private wells: 1.5 points in the central estimate, 5 in the extreme one (low estimates until 1990, high in 2025).</figcaption>
+  </figure>
+  <div class="text">
+  <ul>
+    <li><strong>The size does not fit.</strong> Water not returned to the rivers rose from 57 mil. m³ a year in 1961–1990 to 71 in 2011–2025. That is 0.5 mm; the model misses about 11 mm.</li>
+    <li><strong>Private wells:</strong> about 200,000 in use in 1990 and 240,000 now; the drilling boom after 2015 added 20–40 thousand. In 1961 they supplied four in ten people, and that water went back through septic tanks. What is lost is garden, pool and small-farm water: about 2.4 mil. m³ a year in 1990 and 4.8 now (range 2–12).</li>
+    <li><strong>On small streams the wells do show:</strong> 3 points of the low-flow decline at gauges under 150 km². The model takes the water from the stream in the month it is pumped, so this is an upper bound.</li>
+    <li><strong>Registered use works the other way at low flow.</strong> Sewage outfalls carried more water in the 1980s and held up low flow below towns. Irrigation took about three times today's volume around 1990.</li>
+    <li><strong>The decline does not follow people.</strong> Across the 96 gauges the measured decline is unrelated to population density upstream, population change, built-up share or groundwater pumped. The part the model misses is 9 points in the sparsest third of catchments and 6 in the densest.</li>
+  </ul>
+  </div>
+  <div class="note"><p><strong>How sure is this?</strong> Sector volumes from 1998 are reported figures; population is census counts. The well volumes are estimates from census counts and an assumed 10–20 m³ of outdoor use per well per year; no Czech study measures them. Well locations could not be reached, so a test on single suburban streams is still open. Sewers that drain groundwater move water from small streams to the outfall; that is not in the model.</p></div>
+</section>
+
 <section id="dams">
-  <p class="kicker">Experiment 2 · reservoir rules</p>
+  <p class="kicker">Experiment 3 · reservoir rules</p>
   <h2>Each dam run by its own rule</h2>
   <p class="text">The first version ran all 39 reservoirs by one generic rule. Now Vranov follows its published dispatch graph, 21 dams follow rules fitted to their measured outflow and storage, and 17 small ones keep the generic rule. Only Vranov's graph is public.</p>
   <div class="two">
@@ -473,6 +513,9 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <div><span class="chip kept">Kept</span></div><div><p class="what">Independent test fit on 1981–2010 only</p><p>Skill holds in unseen years (0.65 and 0.61). The low-flow decline drops to −16 %, so part of the improvement comes from the final fit having seen the drought.</p></div>
     <div><span class="chip kept">Kept · small</span></div><div><p class="what">Crop mix, yields, satellite leaf area, land cover</p><p>All together −2 mm of runoff a year. A first attempt counted spring greening twice (satellite on top of the model's own earlier season) and seemed to close the gap; corrected.</p></div>
     <div><span class="chip none">Ruled out</span></div><div><p class="what">Rapeseed held at its 1961–1980 share</p><p>Runoff changes by 0.1 mm a year. Seasonal shift only.</p></div>
+    <div><span class="chip kept">Kept · small</span></div><div><p class="what">Water use by sector, population by municipality, private wells</p><p>Replaces one assumed multiplier. Mean-flow decline unchanged at −20 %; low flow −24 %. Water not returned rose by 0.5 mm a year, of 11 mm missing.</p></div>
+    <div><span class="chip drop">Rejected</span></div><div><p class="what">Scaling industrial abstraction and discharge separately</p><p>Industry took five times more water in the 1980s and returned it at the plant. Scaled separately, the model took it from one stream and returned it to another, and small streams lost a third of their low flow in the past. Now only the consumed tenth is counted.</p></div>
+    <div><span class="chip none">Ruled out</span></div><div><p class="what">Decline following people</p><p>Measured decline at 96 gauges against population density, population change, built-up share and pumping upstream: no relation (rank correlations between −0.13 and +0.12).</p></div>
     <div><span class="chip drop">Rejected</span></div><div><p class="what">Vranov's dispatch graph taken literally</p><p>Releasing the tabulated amounts drained the simulated reservoir every summer. Measured outflow shows the table is a ceiling.</p></div>
     <div><span class="chip kept">Kept</span></div><div><p class="what">Releases scaled to the model's own inflow</p><p>Fitted rules applied unscaled made the big dams worse, because simulated inflow differs from measured by up to 24 %. Scaling lets the reservoir fill and empty as observed.</p></div>
     <div><span class="chip drop">Rejected</span></div><div><p class="what">Keeping the lowest-zone release unscaled</p><p>Tried to fix the low flow below Dalešice. It left Dalešice unchanged and made Vranov worse (low-flow ratio 1.06 → 1.28).</p></div>
@@ -514,7 +557,9 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <thead><tr><th>Wanted</th><th>Why not</th><th>What stands in</th></tr></thead>
     <tbody>
       <tr><td>Operating manuals of the dams</td><td>Not public, except Vranov's graph</td><td>Rules fitted to measured outflow and storage</td></tr>
-      <tr><td>Crop areas by district before 2000</td><td>Statistical offices blocked by the network policy of this environment</td><td>National trend, regional pattern of 2017–2024 held fixed</td></tr>
+      <tr><td>Crop areas by district before 2000</td><td>Czech statistical office opened on 7 December; not yet collected. Eurostat, Austrian and Slovak offices still blocked</td><td>National trend, regional pattern of 2017–2024 held fixed</td></tr>
+      <tr><td>Well locations with year and depth</td><td>Map service of the Czech Geological Survey blocked by the network policy</td><td>National counts; wells spread by population</td></tr>
+      <tr><td>Water use by sector before 1998, any figures before 1980</td><td>Report editions not found; none published</td><td>National course of each sector; assumed rise 1961–1979</td></tr>
       <tr><td>Slovak gauges and stations</td><td>Host not reachable</td><td>Gridded E-OBS climate; no Slovak flow data</td></tr>
       <tr><td>Streams abroad from OpenStreetMap</td><td>Connections reset</td><td>Streams derived from terrain</td></tr>
       <tr><td>Full abstraction register</td><td>Not downloadable</td><td>139 named users above 0.5 mil. m³ a year; rest spread over built-up land</td></tr>
@@ -530,7 +575,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <div><span class="chip open">1</span></div><div><p class="what">Regional recalibration</p><p>The west–east error in mean flow is also behind the low flow below Dalešice. A second calibration round with regional parameters is the next modelling step.</p></div>
     <div><span class="chip open">2</span></div><div><p class="what">Evaporative demand from full station records</p><p>Wind, humidity and sunshine from the stations would allow a Penman–Monteith calculation. It is the first remaining candidate for the missing drying.</p></div>
     <div><span class="chip open">3</span></div><div><p class="what">Request the operating manuals</p><p>Dalešice, Vír, Nové Mlýny, Brno and the water-supply reservoirs, from Povodí Moravy under act 106/1999 Sb. The titles are listed in <code>data/human/README_operation.md</code>. Written rules would replace fitted ones and make the storage measures concrete.</p></div>
-    <div><span class="chip open">4</span></div><div><p class="what">Open the statistical offices to the environment</p><p>ČSÚ, Eurostat, Statistik Austria and the Slovak office would give crop areas by district and replace the national-trend assumption.</p></div>
+    <div><span class="chip open">4</span></div><div><p class="what">Well locations, and crop areas by district</p><p>Opening <code>mapy.geology.cz</code> would give wells by year and catchment for a test on single suburban streams. The Czech statistical office is now open; crop areas by district can replace the national-trend assumption.</p></div>
     <div><span class="chip open">5</span></div><div><p class="what">Observations of drying streams, and regional climate projections</p><p>Drought-monitoring surveys to fit the small-stream rule; EURO-CORDEX or the Czech PERUN scenarios to see whether regional models reproduce the recent dry years.</p></div>
   </div>
   <h3>Where everything is</h3>
@@ -539,7 +584,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><code>docs/REPORT.md</code> results, <code>docs/METHODS.md</code> how it works, <code>docs/DATA.md</code> sources and licences.</li>
     <li><code>data/results/tables/</code> holds every number on this page; <code>data/results/reach_stats_hist.parquet</code> has all 55,611 reaches.</li>
   </ul></div>
-  <footer>Morava and Dyje basin water model. All figures are from the model run of 4 December 2026 with vegetation history and reservoir rules. Hover or tap the charts for values.</footer>
+  <footer>Morava and Dyje basin water model. All figures are from the model run of 7 December 2026 with vegetation history, reservoir rules and water-use history. Hover or tap the charts for values.</footer>
 </section>
 </div>
 
@@ -805,6 +850,34 @@ const vrS = [
 legend('lg-vranov', vrS.map((s, i) => ({name: s.name, color: s.color, kind: i === 0 ? 'dash' : ''})));
 lineChart('c-vranov', {x: MONL, y: [50, 105], yTicks: [50, 60, 70, 80, 90, 100], xTicks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], xFmt: m => m.slice(0, 1), series: vrS, h: 320,
   label: 'Vranov reservoir filling by month: graph target, measured and simulated', vFmt: v => v.toFixed(0) + ' %'});
+
+/* water use */
+(function () {
+  const U = D.use, ux = U.year;
+  const sA = [
+    {name: 'Public supply', short: 'public supply', color: 'var(--s1)', v: U.ps},
+    {name: 'Industry', short: 'industry', color: 'var(--s7)', v: U.ind},
+    {name: 'Agriculture', short: 'agriculture', color: 'var(--s3)', v: U.agr},
+    {name: 'Not returned to the rivers', short: 'not returned', color: 'var(--s2)', v: U.lost, w: 2.5}
+  ];
+  legend('lg-useabs', sA.map(s => ({name: s.name, color: s.color})));
+  lineChart('c-useabs', {x: ux, y: [0, 280], yTicks: [0, 50, 100, 150, 200, 250], xTicks: [0, 19, 39, 64], series: sA, h: 320,
+    label: 'Water abstracted by sector and water not returned, 1961 to 2025', vFmt: v => v.toFixed(0) + ' mil. m³'});
+  const p89 = U.pop[ux.indexOf(1989)], h89 = U.hh[ux.indexOf(1989)];
+  const sP = [
+    {name: 'Population of the basin', short: 'population', color: 'var(--s4)', v: U.pop.map(v => Math.round(v / p89 * 1000) / 10)},
+    {name: 'Household use per person', short: 'use per person', color: 'var(--s1)', v: U.hh.map(v => v == null ? null : Math.round(v / h89 * 1000) / 10)}
+  ];
+  legend('lg-usepop', sP.map(s => ({name: s.name, color: s.color})));
+  lineChart('c-usepop', {x: ux, y: [40, 110], yTicks: [40, 60, 80, 100], ref: 100, xTicks: [0, 19, 39, 64], series: sP, h: 320,
+    label: 'Population and household water use per person, index 1989 = 100', vFmt: v => v.toFixed(0)});
+  const lab = {obs: 'Measured', natural: 'No reservoirs, no water use', use_2025_throughout: "Today's use in every year", old_multiplier: 'One assumed multiplier (before)',
+    sectors_people: 'Reported volumes by sector, people moving', wells_central: '+ private wells, central (the model now)', wells_growth: '+ private wells, largest growth'};
+  const col = {obs: 'var(--ink)', natural: 'var(--ink-3)', use_2025_throughout: 'var(--ink-3)', old_multiplier: 'var(--o1)', sectors_people: 'var(--o2)', wells_central: 'var(--o3)', wells_growth: 'var(--o4)'};
+  rows('c-usetest', {d: [-36, 0], ticks: [-30, -20, -10, 0], tFmt: k => sgn(k, 0) + ' %', labW: '38%', valW: '136px',
+    rows: Object.keys(lab).map(k => { const r = U.test.find(q => q.k === k); return {label: lab[k], bar: r.q, color: col[k], val: sgn(r.q, 0) + ' % · mean ' + sgn(r.m, 0) + ' %',
+      tip: '<b>' + lab[k] + '</b><br>mean flow ' + sgn(r.m, 1) + ' %<br>summer flow ' + sgn(r.s, 1) + ' %<br>Q355 ' + sgn(r.q, 1) + ' %<br>Q355, gauges under 150 km²: ' + sgn(r.qs, 1) + ' %<br>Q355, gauges over 1000 km²: ' + sgn(r.qb, 1) + ' %'}; })});
+})();
 
 /* dams dumbbell */
 legend('lg-dams', [{name: 'Generic rule', color: 'var(--ink-3)', kind: 'dot'}, {name: 'New rules', color: 'var(--s1)', kind: 'dot'}]);
