@@ -108,6 +108,7 @@ def res_sim(qin, month, evap_mm, use_scale, par, target, zb, zq, zw, draw, v0, v
 @njit(cache=True)
 def route(order, down, area, runoff, kch, month, pet_w, prec,
           sw_abs, sw_ret, gw_abs, use_scale,
+          use_hist, hist_year, hist_sw_abs, hist_sw_ret, hist_gw_abs, hist_draw,
           res_unit, res_par, res_target, res_zb, res_zq, res_zw, res_tsw, res_draw, res_v0, res_t0,
           aq_unit, aq_par, aq_pump, aq_h0,
           links, q_out, res_v, res_rel, res_in, aq_h, link_q, unmet):
@@ -117,6 +118,9 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
     month (nt,) 0..11; pet_w, prec (nt,) basin-mean open-water PET and precipitation mm/d (reservoir surfaces)
     sw_abs, sw_ret, gw_abs (N,12) m3/s monthly surface abstraction, returns, groundwater pumping
     use_scale (nt,) multiplier of all water-use terms (historical development of demand)
+    use_hist: 1 = water use follows the yearly tables instead of the monthly ones times use_scale:
+        hist_year (nt,) index of the year of each day; hist_sw_abs, hist_sw_ret, hist_gw_abs (NY,N,12) m3/s;
+        hist_draw (NY,R,12) direct withdrawal from reservoirs
     res_t0 (R,) first time index at which the reservoir exists (pass-through before)
     res_unit (R,) unit index of each reservoir; res_par (R,N_RPAR); operating rule per rule period:
         res_target (R,NPER,12), res_zb (R,NPER,NZONE-1,12), res_zq (R,NPER,NZONE,12), res_zw (R,NPER,NZONE) (see above);
@@ -226,9 +230,17 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
                 aq_h[a, t] = H[a]
             # --- water use
             us = use_scale[t]
-            q += sw_ret[u, m] * us
+            if use_hist == 1:
+                hy = hist_year[t]
+                us = 1.0
+                q += hist_sw_ret[hy, u, m]
+                dem = hist_sw_abs[hy, u, m]
+                gdem = hist_gw_abs[hy, u, m]
+            else:
+                q += sw_ret[u, m] * us
+                dem = sw_abs[u, m] * us
+                gdem = gw_abs[u, m] * us
             # surface abstraction: limited by the flow at the intake (shortfall = unmet demand)
-            dem = sw_abs[u, m] * us
             if dem > q:
                 unmet[u] += (dem - q) * DT
                 q = 0.0
@@ -237,7 +249,7 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
             # groundwater pumping depletes base flow, but a stream never loses more than GW_CAP of
             # its (unpumped) flow to it: the aquifer bridges dry spells from storage and the cone of depression
             # is larger than one unit, so the rest is taken from the streams further down
-            dem = gw_abs[u, m] * us + debt[u]
+            dem = gdem + debt[u]
             take = min(dem, max(GW_CAP * (q + dep[u]) - dep[u], 0.0), q)   # cap on depletion summed along the river
             q -= take
             if down[u] >= 0:
@@ -279,7 +291,8 @@ def route(order, down, area, runoff, kch, month, pet_w, prec,
                     per += 1
                 qi = q + deliver_res[r]
                 v, rel, short = res_step(V[r], qi, m, pet_w[t] - prec[t], us, res_par[r], res_target[r, per],
-                                         res_zb[r, per], res_zq[r, per], res_zw[r, per], res_draw[r])
+                                         res_zb[r, per], res_zq[r, per], res_zw[r, per],
+                                         hist_draw[hist_year[t], r] if use_hist == 1 else res_draw[r])
                 unmet[u] += short
                 V[r] = v
                 res_v[r, t] = v
@@ -327,8 +340,16 @@ def run_route(order, down, area, runoff, kch, month, pet_w, prec, human):
     aq_h = np.zeros((len(h["aq_unit"]), nt), np.float32)
     link_q = np.zeros((len(h["links"]), nt), np.float32)
     unmet = np.zeros(n)
+    hist = h.get("hist")          # yearly water-use tables (human.use_tables); None = monthly tables times use_scale
+    if hist is not None:
+        hy, hsa, hsr, hga, hdr = (hist["year_index"].astype(np.int64), hist["sw_abs"], hist["sw_ret"], hist["gw_abs"], hist["res_draw"])
+        assert len(hy) == nt and hdr.shape[1] == len(h["res_unit"]) and hy.max() < hsa.shape[0]
+    else:
+        z = np.zeros((1, 1, 12))
+        hy, hsa, hsr, hga, hdr = np.zeros(nt, np.int64), z, z, z, np.zeros((1, max(len(h["res_unit"]), 1), 12))
     route(order, down, area.astype(np.float64), runoff, kch.astype(np.float64), month, pet_w.astype(np.float64),
-          prec.astype(np.float64), h["sw_abs"], h["sw_ret"], h["gw_abs"], h["use_scale"], h["res_unit"],
+          prec.astype(np.float64), h["sw_abs"], h["sw_ret"], h["gw_abs"], h["use_scale"],
+          1 if hist is not None else 0, hy, hsa, hsr, hga, hdr, h["res_unit"],
           h["res_par"], h["res_target"], h["res_zb"], h["res_zq"], h["res_zw"], h["res_tsw"], h["res_draw"], h["res_v0"],
           h["res_t0"], h["aq_unit"], h["aq_par"], h["aq_pump"], h["aq_h0"],
           h["links"], q_out, res_v, res_rel, res_in, aq_h, link_q, unmet)

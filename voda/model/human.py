@@ -193,6 +193,21 @@ def users(basin) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------- assembling
+SECTORS = ("ps", "ind", "energy", "agr")     # public supply and sewerage, industry and other, energy, agriculture
+
+
+def sector_of(x) -> str:
+    """Sector of a named user (major_users.csv row)."""
+    nm = x.name
+    if "Závlahy" in nm or "SPÚ" in nm or "Lesy ČR" in nm:
+        return "agr"
+    if "Dukovany" in nm or "Elektrárna" in nm or "Teplárna" in nm:
+        return "energy"
+    if x.kind == "VYP":
+        return "ps" if "ČOV" in nm else "ind"
+    return "ps" if x.purpose == "public_supply" else "ind"
+
+
 def use_history(time: pd.DatetimeIndex) -> np.ndarray:
     yrs = np.array(sorted(USE_HISTORY))
     return np.interp(time.year + (time.dayofyear - 1) / 365.25, yrs, [USE_HISTORY[y] for y in yrs])
@@ -334,58 +349,86 @@ def build(basin, tslice=None, with_reservoirs=True, with_use=True, with_links=Tr
 
     res_draw = np.zeros((len(res), 12))
     if with_use:
-        sw_abs, sw_ret, gw_abs = np.zeros((n, 12)), np.zeros((n, 12)), np.zeros((n, 12))
-        tot = pd.read_csv(HUM / "abstractions_morava_by_year.csv")
-        tot = tot[(tot.category == "all")].sort_values("year").groupby("sub_basin").last()
+        # every term is kept by sector, so that each sector can follow its own history (use_tables)
+        comp = {s: dict(sw_abs=np.zeros((n, 12)), sw_ret=np.zeros((n, 12)), gw_abs=np.zeros((n, 12)),
+                        res_draw=np.zeros((len(res), 12)), rest=dict(sw_abs=np.zeros((n, 12)), sw_ret=np.zeros((n, 12)), gw_abs=np.zeros((n, 12))))
+                for s in SECTORS}
+        KEY = {"POD": "gw_abs", "POV": "sw_abs", "VYP": "sw_ret"}
+        tot_all = pd.read_csv(HUM / "abstractions_morava_by_year.csv")
+        last = tot_all[tot_all.year == tot_all.year.max()].set_index(["sub_basin", "category"])
+        tot = tot_all[(tot_all.category == "all")].sort_values("year").groupby("sub_basin").last()
         placed = {(s, k): 0.0 for s in ("Morava", "Dyje") for k in ("POD", "POV", "VYP")}
+        placed_sec = {(s, k, c): 0.0 for s in ("Morava", "Dyje") for k in ("POD", "POV", "VYP") for c in SECTORS}
         irrig = 0.0
         ridx = {int(uu): i for i, uu in enumerate(res.uid)}
         for x in us.itertuples():
             row = x._asdict()
             rate = monthly_rate(row)
+            sec = sector_of(x)
             if x.kind2 == "TRANSFER":
                 placed[(x.sub_basin, x.kind)] += x.year_tis_m3 / 1e3
+                placed_sec[(x.sub_basin, x.kind, sec)] += x.year_tis_m3 / 1e3
                 continue
             if x.uid < 0:
                 continue                                       # stays in the distributed remainder
             placed[(x.sub_basin, x.kind)] += x.year_tis_m3 / 1e3
+            placed_sec[(x.sub_basin, x.kind, sec)] += x.year_tis_m3 / 1e3
             if x.kind2 == "RES":
-                res_draw[ridx[x.uid]] += rate
+                comp[sec]["res_draw"][ridx[x.uid]] += rate
             elif x.kind == "POD":
                 w = _capture(basin, x.uid, getattr(x, "hgr", np.nan))
-                gw_abs[w[0]] += w[1][:, None] * rate[None]
+                comp[sec]["gw_abs"][w[0]] += w[1][:, None] * rate[None]
             elif x.kind == "POV":
-                sw_abs[x.uid] += rate
-                if "Závlahy" in x.name or "SPÚ" in x.name:
+                comp[sec]["sw_abs"][x.uid] += rate
+                if sec == "agr":
                     irrig += x.year_tis_m3 / 1e3
             else:
-                sw_ret[x.uid] += rate
+                comp[sec]["sw_ret"][x.uid] += rate
         # Dukovany: net consumption from Mohelno
         duk = us[us.name.str.contains("JE Dukovany")]
         if len(duk) and "Mohelno" in set(res.name):
             net = sum((1 if x.kind == "POV" else -1) * monthly_rate(x._asdict()) for x in duk.itertuples())
-            res_draw[ridx[int(res.uid[res.name == "Mohelno"].iloc[0])]] += np.clip(net, 0, None)
+            comp["energy"]["res_draw"][ridx[int(res.uid[res.name == "Mohelno"].iloc[0])]] += np.clip(net, 0, None)
         # irrigation taken from Nové Mlýny (SPÚ COO) is consumptive too
         irrig += us[(us.kind2 == "RES") & us.name.str.contains("SPÚ")].year_tis_m3.sum() / 1e3
-        # remainder of the sub-basin totals spread over built-up land
+        # remainder of the sub-basin totals spread over built-up land, split between the sectors in
+        # proportion to what the sector totals leave after the named users
+        CAT = {"ps": ("public_water_supply", "public_sewerage"), "ind": ("industry", "other"), "energy": ("energy",), "agr": ("agriculture",)}
         for s in ("Morava", "Dyje"):
             w = built * (sub_of == s)
             w = w / w.sum()
-            for k, arr, col in (("POD", gw_abs, "pod_mil_m3"), ("POV", sw_abs, "pov_mil_m3"), ("VYP", sw_ret, "vyp_mil_m3")):
+            for k, col in (("POD", "pod_mil_m3"), ("POV", "pov_mil_m3"), ("VYP", "vyp_mil_m3")):
                 rest = max(float(tot.loc[s, col]) - placed[(s, k)], 0.0)
-                arr += (w * rest * 1e6 / (365.25 * 86400.0))[:, None]
+                left = {c: max(sum(float(last.loc[(s, cat), col]) for cat in CAT[c] if (s, cat) in last.index) - placed_sec[(s, k, c)], 0.0)
+                        for c in SECTORS}
+                tl = sum(left.values())
+                for c in SECTORS:
+                    share = left[c] / tl if tl > 0 else (1.0 if c == "ps" else 0.0)
+                    comp[c]["rest"][KEY[k]] += (w * rest * share * 1e6 / (365.25 * 86400.0))[:, None]
                 if verbose:
-                    print(f"{s} {k}: total {tot.loc[s, col]:.1f} mil m3, named {placed[(s, k)]:.1f}, spread {rest:.1f}")
+                    print(f"{s} {k}: total {tot.loc[s, col]:.1f} mil m3, named {placed[(s, k)]:.1f}, spread {rest:.1f}",
+                          {c: round(rest * left[c] / tl, 1) if tl > 0 else 0 for c in SECTORS})
+        for c in SECTORS:
+            for k in ("sw_abs", "sw_ret", "gw_abs"):
+                comp[c][k] += comp[c]["rest"][k]
+        sw_abs, sw_ret, gw_abs = (sum(comp[c][k] for c in SECTORS) for k in ("sw_abs", "sw_ret", "gw_abs"))
+        res_draw = sum(comp[c]["res_draw"] for c in SECTORS)
         sec = 365.25 * 86400.0 / 1e6
         mean = lambda a: float((a * MONTH_DAYS / 365.25).sum()) * sec
         a_tot = mean(gw_abs) + mean(sw_abs) + mean(res_draw) - (mean(res_draw[ridx[int(res.uid[res.name == "Mohelno"].iloc[0])]]) if "Mohelno" in set(res.name) else 0.0)
         f = RETURN_FRAC * (a_tot - irrig) / mean(sw_ret)
-        sw_ret *= f
+        sw_ret = sw_ret * f
+        for c in SECTORS:
+            comp[c]["sw_ret"] *= f
+            comp[c]["rest"]["sw_ret"] *= f
         h.update(sw_abs=sw_abs, sw_ret=sw_ret, gw_abs=gw_abs)
+        h["components"] = comp
         h["use_summary"] = dict(abstraction_mil_m3=a_tot, irrigation_mil_m3=irrig, returns_mil_m3=mean(sw_ret),
                                 discharge_scale=f, consumptive_mil_m3=a_tot - mean(sw_ret))
         if verbose:
             print("use summary:", {k: round(v, 2) for k, v in h["use_summary"].items()})
+            for c in SECTORS:
+                print(f"  {c}: gw {mean(comp[c]['gw_abs']):.1f}  sw {mean(comp[c]['sw_abs']):.1f}  reservoir {mean(comp[c]['res_draw']):.1f}  returns {mean(comp[c]['sw_ret']):.1f} mil m3/yr")
         h["use_scale"] = use_history(time)
 
     if with_reservoirs and len(res):
