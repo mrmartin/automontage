@@ -699,6 +699,52 @@ def fig_rules():
     _save(fig, "reservoir_rules")
 
 
+def fig_use():
+    """History of water use and what it does to the simulated drying."""
+    plt = _plt()
+    tot = pd.read_csv(TAB / "use_history_totals.csv", index_col=0)
+    test = pd.read_csv(TAB / "use_history_test.csv", index_col=0)
+    ps = pd.read_csv(ROOT / "data/human/use_history/public_supply.csv")
+    ps = ps[ps.area == "CZ"].pivot_table(index="year", columns="variable", values="value")
+    pop = pd.read_csv(ROOT / "data/human/population/population_summary.csv").set_index("year")
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4.2), gridspec_kw=dict(width_ratios=[1.15, 1, 1]))
+    ax = axes[0]
+    parts = [("public supply", tot.pm_ps_gw + tot.pm_ps_sw, C1), ("industry", tot.pm_ind_gw + tot.pm_ind_sw, GREY),
+             ("agriculture", tot.pm_agr_gw + tot.pm_agr_sw, C3)]
+    ax.stackplot(tot.index, [p[1].values for p in parts], colors=[p[2] for p in parts], edgecolor="white", linewidth=1.0)
+    ax.plot(tot.index, tot.not_returned, color=C2)
+    ax.axvspan(1961, 1980, color="white", alpha=0.45, lw=0)
+    ax.text(1963, 20, "no figures\nbefore 1980:\nassumed", fontsize=7.5, color=INK2, va="bottom")
+    for lab, y, col in (("public supply", 150, "white"), ("industry", 222, INK), ("not returned to the rivers", 96, C2), ("agriculture", 362, "#008a6e")):
+        ax.text({"industry": 1981, "agriculture": 1992}.get(lab, 1998), y, lab, fontsize=8, color=col)
+    ax.set_xlim(1961, 2025); ax.set_ylabel("mil. m³ per year")
+    ax.set_title("Water abstracted in the Povodí Moravy area")
+    ax.grid(visible=False)
+    ax = axes[1]
+    ax.plot(ps.index, ps.specific_use_households_l_cd, color=C1)
+    ax.plot(pop.index, 100 * pop.total / pop.total.loc[1989] * ps.specific_use_households_l_cd.loc[1989] / 100, color=C4)
+    ax.set_ylim(0, 200); ax.set_xlim(1961, 2025)
+    ax.text(1998, 118, "household use,\nlitres per person per day", fontsize=8, color=C1)
+    ax.text(1962, 180, "population of the basin (scaled: 1989 = 171)", fontsize=8, color="#a87200")
+    ax.set_title("People and what each of them uses")
+    ax = axes[2]
+    rows = [("measured", "obs", INK), ("no reservoirs, no use", "natural", GREY), ("today's use in every year", "use_2025_throughout", GREY),
+            ("one assumed multiplier (before)", "old_multiplier", SEQ[2]), ("reported volumes by sector", "sectors_people", SEQ[3]),
+            ("+ private wells, central (now)", "wells_central", SEQ[5]), ("+ private wells, largest growth", "wells_growth", SEQ[6])]
+    y = np.arange(len(rows))[::-1]
+    for off, col, hatch in ((0.2, "mean_flow", None), (-0.2, "q355", "///")):
+        ax.barh(y + off, [test.loc[k, col] for _, k, _ in rows], height=0.36, color=[c for _, _, c in rows],
+                edgecolor="white", hatch=hatch, linewidth=0.5)
+        for yy, (_, k, _) in zip(y, rows):
+            ax.text(test.loc[k, col] - 0.6, yy + off, f"{test.loc[k, col]:.0f}", ha="right", va="center", fontsize=7.5, color=INK2)
+    ax.set_yticks(y); ax.set_yticklabels([r[0] for r in rows], fontsize=8)
+    ax.set_xlim(-38, 0); ax.set_xlabel("change 1961-1990 to 2011-2025, %, median of 96 gauges")
+    ax.set_title("Mean flow (plain) and low flow Q355 (hatched)")
+    ax.grid(axis="y", visible=False)
+    fig.tight_layout()
+    _save(fig, "use_history")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:] or [n for n in dir() if n.startswith("fig_")]
     for n in a:

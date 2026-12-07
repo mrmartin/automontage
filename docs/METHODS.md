@@ -159,8 +159,35 @@ reservoirs, abstractions and returns, transfers, optional alluvial-aquifer boxes
   30 % of its unpumped flow to wells; the remainder is taken from the streams further down.
   The 30 % is an assumption checked at the Svitava gauges below the Březová well field
   (0.85 m³/s for Brno): published mean flow at Rozhraní 0.69 m³/s, simulated 0.76.
-* History: one assumed multiplier on all use (rising to 1.8 x today around 1990, falling
-  to today's level by 2002, flat since, as the 2002-2024 totals show).
+* History of use, 1961-2025 (`human.use_tables`; sources in `data/human/use_history/`,
+  `data/human/population/`, `data/human/wells/`). Today's use is kept by sector and each
+  sector follows its own volumes:
+  * 1998-2025: abstractions of the Povodí Moravy area by sector, from the yearly
+    water-management reports of the ministry. 1980-1997: the national course of the same
+    sector, joined to the 1998 value. 1961-1979: no figures were found; each sector rises
+    linearly from a share of its 1980 volume in 1961 (public supply 0.5, industry 0.6,
+    agriculture 0.15; assumed, and varied in the test).
+  * Public supply: abstraction and sewage returns scale together (88 % returned). The part
+    not tied to a named user moves with the population of each unit (census counts of every
+    municipality 1961-2021, yearly counts 2014-2025).
+  * Industry took several times more water in the 1980s and returned it at the plant.
+    Today's abstractions and discharges stay in place, and only 10 % of the additional
+    through-flow is taken as consumed (assumed; national abstraction and discharge of
+    industry differ by 0-7 % in 1980-1990).
+  * Agriculture: irrigation is not returned. Before 1998 it follows the national volume,
+    which puts about 48 mil. m³ a year in the area in 1989 against 17 today.
+  * Energy: the Dukovany withdrawal from Mohelno starts in 1985 and is complete in 1987.
+  * A withdrawal from a reservoir is taken from the river in the years before the
+    reservoir existed.
+  * Wells below the reporting threshold: household supply of people not on mains (20 % of
+    it lost, the rest returned through septic tanks) and garden, pool and small-farm use
+    (lost, pumped in May-September). Volumes are estimates with a low, central and high
+    case (`data/human/wells/unregistered_scenarios.csv`); the central case is in the model.
+    They are spread over the units by population, weighted towards villages and suburbs
+    (weight halved at 300 people per km²), and taken from the stream in the month of
+    pumping, which overstates their effect on summer flow.
+  * The test of these histories against the gauges is `python -m voda.model.usetest`
+    (tables `use_history_*.csv`). Future runs and measures keep today's use.
 * Transfers: Hodonín power plant (Morava -> Teplý járek -> Kyjovka, 60 mil. m³/yr).
 * Not represented: use in Austria and Slovakia, small feeders (Hubenov, Svitavský náhon,
   Malá Bečva), hydropower peaking, fishpond management.
@@ -317,7 +344,8 @@ available in this environment, so the groundwater model has not been run.
    keep a generic rule. Low flow of the Jihlava below Dalešice and of the Svratka at
    Židlochovice is 30 % too low. The
    simulated inflow to the big dams is peakier than the measured one.
-3. Water use before 2002 and outside Czechia is assumed or missing.
+3. Water use before 1980 is an assumed rise, 1980-1997 follows national sector totals, and
+   use outside Czechia is missing. Private wells are estimates; their locations are unknown.
 4. The drainage map shows built systems; many are 40-60 years old and partly out of order,
    so the effect of closing drains is an upper estimate.
 5. Headwater drying follows a general scaling rule, not local observations.

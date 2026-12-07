@@ -17,13 +17,19 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
   land in 1961, 13 % now) and winter wheat moved cropland water use from August to April,
   but the yearly total hardly changed: rapeseed -0.1 mm of runoff a year, all vegetation
   changes together -2 mm, of about 11 mm that are missing.
+* **Water use is not the missing part either.** Population, use per person, every sector's
+  abstractions and private wells now follow their history. The basin has 3.0 million people,
+  as in 1980; a household uses 90 litres per person per day against 171 in 1989; registered
+  abstraction halved after 1990. Water not returned to the rivers rose from 57 to 71 mil. m³
+  a year between 1961-1990 and 2011-2025, which is 0.5 mm of the 11 mm that are missing.
+  Private wells take a few per cent of summer low flow in small streams.
 * **Reservoirs now follow their own rules**: Vranov its published dispatch graph, 21
   others rules fitted to measured outflow and storage. Flow below dams improved at 14 of
   23 gauges and got worse at 1; low flow of the Jihlava below Dalešice is 30 % too low.
 * **The past.** Precipitation barely changed (-2 %); evaporative demand rose 10 % with
   +1.7 °C. Runoff is the small remainder of the two: it fell by 20 % in the model and by
   about 28 % at the gauges.
-  Reservoirs raise low flow below the big dams up to threefold; water use takes 2.4 % of
+  Reservoirs raise low flow below the big dams up to threefold; water use takes 2.2 % of
   the outflow. The Morava above the Dyje has little storage and shows the decline most.
 * **Small streams.** Second-order streams dry for more than a month a year: 34 % of their
   length in 1961-1990, 50 % in 2015-2019. Stream length dry for more than half the year
@@ -124,6 +130,7 @@ What is still wrong:
   ±3-4 points of runoff. A different shape of groundwater recession made no difference.
   Crops, forests and land cover were the main suspect; they are now in the model and
   explain little (next section).
+  Water use was the second suspect; it explains about a twentieth (section after next).
 * **What is still open.** Evaporative demand rising faster than computed (measured pan
   evaporation +11.6 %, model +8.1 %), and the precipitation records. The observed decline is
   nearly the same everywhere (-28 ± 8 %), which points to a basin-wide cause of this kind
@@ -183,6 +190,92 @@ Effect on basin runoff in 2011-2025 (about 120 mm a year):
   region were only available for recent years, so every region follows the national trend.
   Field measurements of soil moisture under rapeseed and wheat in dry springs would be the
   direct test.
+
+### Do more people, more consumption and more wells explain it?
+
+The idea: more people, each using more water, and ever more wells act like a drain that
+takes water out of the landscape faster. Before this test the model had one assumed
+multiplier for all water use. It now follows the record.
+
+![water use history](fig/use_history.png)
+
+What the sources say:
+
+* **People.** 2.79 million lived in the basin in 1961, 3.01 million in 1980 and 3.01 million
+  in 2021 (3.08 million in 2025, after the arrival of refugees from Ukraine). The growth
+  ended around 1980. Since 1991 city centres lost 4 % and the suburban belts gained 4 %; the
+  belt around Brno gained 17 % in 2001-2021. Source: census counts of every municipality.
+* **Use per person** fell by half. Households used 171 litres per person per day in 1989,
+  107 in 2000 and 90 in 2025 (Czech average; the Moravian regions are the same within a few
+  litres). The share of people on public mains rose from 58 % (1960) to 82 % (1989) and 96 %.
+* **Registered abstraction** in the Povodí Moravy area, mil. m³ a year:
+
+  | | 1980 | 1989 | 1998 | 2010 | 2025 |
+  |---|---|---|---|---|---|
+  | public supply | 218 | 262 | 189 | 148 | 145 |
+  | industry | 76 | 70 | 40 | 24 | 20 |
+  | agriculture | 23 | 48 | 3 | 15 | 17 |
+
+  1998-2025 are reported figures. 1980-1997 follow the national course of each sector, joined
+  to the 1998 value. Before 1980 no figures were found; a linear rise from half the 1980
+  level is assumed. Industry returned nearly all of its water at the plant. The Dukovany
+  plant has evaporated about 30 mil. m³ a year since 1987.
+* **Wells below the reporting threshold** (under 6,000 m³ a year). About 200,000 were in
+  use in 1990 and about 240,000 in 2025; the drilling boom after 2015 added 20-40
+  thousand. In 1961 they supplied four in ten people; that water went back through septic
+  tanks. What is lost is garden, pool and small-farm water: estimated at 2.4 mil. m³ a year
+  in 1990 and 4.8 in 2025 (range 2-12). These are estimates from census counts and an
+  assumed 10-20 m³ per well per year; no Czech study measures them.
+
+In the model: each sector follows its volumes, the part of public supply not tied to a
+named user moves with the people of each catchment, and the private wells are spread over
+villages and suburbs and pump in May-September.
+
+Water not returned to the rivers, whole basin: 57 mil. m³ a year in 1961-1990, 68 in
+1991-2010, 71 in 2011-2025. The peak was 1990 (124), when irrigation on the lower Dyje and
+Dukovany ran together. The increase between the two periods of comparison is 13 mil. m³,
+or 0.5 mm, against about 11 mm that the model misses.
+
+Change 1961-1990 to 2011-2025, median of 96 gauges:
+
+| water use in the model | mean flow | low flow Q355 | Q355, 41 gauges under 150 km² |
+|---|---|---|---|
+| measured | -28 % | -31 % | -32 % |
+| no reservoirs, no use | -20 % | -28 % | -28 % |
+| today's use in every year | -21 % | -22 % | -26 % |
+| one assumed multiplier (before) | -20 % | -24 % | -24 % |
+| reported volumes by sector, people moving | -20 % | -22 % | -22 % |
+| + private wells, central estimate (the model now) | -20 % | -24 % | -25 % |
+| + private wells, largest growth the estimates allow | -20 % | -27 % | -27 % |
+
+* **Mean flow does not react.** All histories give -20 % to -21 %.
+* **Low flow reacts a little, through the wells.** Private wells deepen the decline of Q355
+  by 1.5 points at the median and by 3 points on small streams; in the extreme case (low
+  estimates until 1990, high in 2025) by 5 points. This is an upper bound in timing: the
+  model takes the water from the stream in the month it is pumped, while a real well draws
+  on storage and spreads the effect over the year.
+* **Registered use works the other way at low flow.** Sewage outfalls carried more water in
+  the 1980s and held up low flows below towns; with less water supplied, that support
+  shrank. Irrigation took about three times today's volume from the lower Dyje around 1990.
+* **The decline does not follow people.** Across the 96 gauges the measured decline is
+  unrelated to population density upstream (rank correlation -0.06), population change
+  (+0.12), built-up share (-0.13) and groundwater pumped (-0.05). The part the model misses
+  is no larger in densely settled catchments: 9 points of mean flow in the sparsest third
+  of catchments, 6 points in the densest. One weak sign in favour: where net use rose more,
+  measured low flow fell slightly more (-0.20, at the edge of significance).
+* **Monitoring boreholes** near built-up areas do not fall faster than remote ones (median
+  -0.08 against -0.14 m per decade in 2010-2025). The network avoids pumping sites, so
+  local drawdown is not excluded.
+
+So the mechanism exists and is now in the model, but it is twenty times too small for the
+missing decline of mean flow. It matters for low flow in small streams near villages and
+suburbs, by a few per cent.
+
+Not tested: well locations (the map service of the Czech Geological Survey was not
+reachable), which would allow a test on single suburban streams; sewers that drain
+groundwater (rain and groundwater made up 30 % of treated sewage in 1989 and about 49 % in
+2020-2023), which moves water from small streams to the outfall without removing it from
+the basin; irrigation before 1998 by region (the national course is used).
 
 ### Reservoir rules from documents and measurements
 
@@ -252,21 +345,21 @@ Basin averages, simulated (mm per year; temperature in °C):
 * Driest years by runoff: 2018 (75 mm), then 1973, 1990 and 2022 (80). The 2015-2019
   sequence stands out by length, not by a single record year.
 * The decline is climatic, not caused by water use: natural and actual runs fall alike
-  (outlet mean flow -21 % in both).
+  (outlet mean flow -21 % and -22 %). The history of water use is examined in section 2.
 
 Flow at the main profiles (m³/s; simulated actual, observed in brackets):
 
 | profile | mean 1961-1990 | mean 2011-2025 | Q355 1961-1990 | Q355 2011-2025 |
 |---|---|---|---|---|
-| Morava, Olomouc | 27.6 (28.4) | 20.7 (21.2) | 5.8 (6.5) | 4.2 (4.3) |
-| Morava, Kroměříž | 52.8 (52.9) | 40.1 (39.7) | 9.0 (11.0) | 6.5 (8.1) |
-| Morava, Strážnice | 62.7 (61.2) | 48.4 (44.7) | 9.8 (12.8) | 7.4 (7.8) |
-| Bečva, Dluhonice | 18.3 (16.9) | 14.6 (14.2) | 1.4 (2.2) | 1.1 (1.8) |
-| Svratka, Židlochovice | 16.3 (15.4) | 12.6 (12.3) | 3.9 (4.6) | 2.9 (4.1) |
-| Jihlava, Ivančice | 9.5 (11.1) | 7.3 (7.5) | 1.7 (2.4) | 1.5 (2.2) |
-| Dyje, Znojmo | 8.3 (10.2) | 6.9 (7.4) | 2.8 (3.5) | 2.9 (2.8) |
-| Dyje, Ladná | 37.5 | 29.6 (28.5) | 8.9 | 8.4 (8.4) |
-| Morava + Dyje, outlet | 106.0 | 83.2 | 20.7 | 17.4 |
+| Morava, Olomouc | 27.5 (28.4) | 20.7 (21.2) | 5.7 (6.5) | 4.2 (4.3) |
+| Morava, Kroměříž | 52.6 (52.9) | 40.0 (39.7) | 8.9 (11.0) | 6.4 (8.1) |
+| Morava, Strážnice | 62.4 (61.2) | 48.3 (44.7) | 9.7 (12.8) | 7.3 (7.8) |
+| Bečva, Dluhonice | 18.1 (16.9) | 14.6 (14.2) | 1.3 (2.2) | 1.1 (1.8) |
+| Svratka, Židlochovice | 16.2 (15.4) | 12.5 (12.3) | 3.8 (4.6) | 2.9 (4.1) |
+| Jihlava, Ivančice | 10.0 (11.1) | 7.3 (7.5) | 1.7 (2.4) | 1.5 (2.2) |
+| Dyje, Znojmo | 8.3 (10.2) | 6.9 (7.4) | 2.9 (3.5) | 2.9 (2.8) |
+| Dyje, Ladná | 37.7 | 29.6 (28.5) | 8.8 | 8.4 (8.4) |
+| Morava + Dyje, outlet | 105.9 | 83.1 | 20.5 | 17.1 |
 
 (The upper Dyje is too dry in the model before 1990. The Austrian precipitation records
 of that time look too low against Czech stations nearby.)
@@ -278,9 +371,9 @@ of that time look too low against Czech stations nearby.)
 
 * Reservoirs raise low flow below the big dams, up to threefold: Q355 of the Dyje at Znojmo
   1.0 -> 2.9 m³/s, Svratka at Židlochovice 2.0 -> 3.2, Dyje at Ladná 4.8 -> 8.5. At the
-  outlet 13.8 -> 18.6 m³/s. On the Jihlava at Ivančice the model gives 1.2 -> 1.5, which is
+  outlet 13.8 -> 18.5 m³/s. On the Jihlava at Ivančice the model gives 1.2 -> 1.5, which is
   too little (observed 2.4; see the reservoir rules above).
-* Water use takes 2.5 m³/s of mean flow at the outlet (2.4 %). Locally it matters more: the
+* Water use takes 2.3 m³/s of mean flow at the outlet (2.2 %). Locally it matters more: the
   Svitava at Bílovice loses 14 % of its mean flow to Brno's wells at Březová.
 * The Morava above the Dyje has little storage; its low flow is close to natural and that
   is where the decline shows most.
@@ -474,7 +567,7 @@ baseline itself, because the model's bias affects both sides of each comparison.
 
 Estimated or missing, with the stand-in used (details in [DATA.md](DATA.md)): reservoir
 operating manuals (rules fitted to measured outflow and storage, generic rule for 17
-reservoirs), crop areas by region before 2000 (national trend), water use before 2002 and abroad (assumed history),
+reservoirs), crop areas by region before 2000 (national trend), water use before 1980 (assumed rise), 1980-1997 (national course of each sector) and abroad (none), private wells (estimated from census counts),
 streams abroad from OpenStreetMap (derived from terrain), Slovak gauges (none), per-user
 abstraction register (named users above 0.5 mil. m³ a year, rest spread). The groundwater
 model input for MODFLOW 6 is written (`data/results/mf6/` after running
@@ -485,7 +578,7 @@ model input for MODFLOW 6 is written (`data/results/mf6/` after running
 1. **Evaporative demand.** Measured pan evaporation rose faster than the computed demand
    (+11.6 % against +8.1 %). Wind, humidity and sunshine records of the stations would
    allow a full Penman-Monteith calculation in place of the present one. With vegetation
-   ruled out, this is the first candidate for the missing part of the drying.
+   and water use ruled out, this is the first candidate for the missing part of the drying.
 2. **The operating manuals** of Dalešice, Vír, Nové Mlýny, Brno and the water-supply
    reservoirs, by a request to Povodí Moravy under act 106/1999 Sb. They would replace
    fitted rules by written ones and make the storage measures concrete. Also: crop areas
@@ -499,4 +592,6 @@ model input for MODFLOW 6 is written (`data/results/mf6/` after running
    PERUN) beside the global models, to see whether they reproduce the recent dry years.
 6. **Running the groundwater model** for the Cretaceous and Neogene basins, where the
    simple storage fails (Svitava).
-7. **The full abstraction register** and Austrian and Slovak water use.
+7. **Well locations and the full abstraction register.** The borehole database of the
+   Czech Geological Survey (map service not reachable from here) would give wells by year
+   and catchment, for a test on single suburban streams. Also Austrian and Slovak water use.
