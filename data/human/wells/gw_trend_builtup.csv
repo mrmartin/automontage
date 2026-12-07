@@ -1,0 +1,13 @@
+period,builtup_class,n,median_slope_m_per_decade,median_rel_slope,spearman_builtup_vs_slope,p_slope,spearman_builtup_vs_rel_slope,p_rel,source,quality
+1981-2025,<3%,58,-0.03388849318836609,-0.015420410789069512,,,,,ČHMÚ borehole levels (data/interim/obs/gw_monthly.parquet); built-up share from data/model/unit_attrs.parquet,derived
+1981-2025,3-8%,193,-0.015345764160156249,0.002375007572030661,,,,,ČHMÚ borehole levels (data/interim/obs/gw_monthly.parquet); built-up share from data/model/unit_attrs.parquet,derived
+1981-2025,>8%,137,-0.01730545707370924,-0.0004444951596467399,,,,,ČHMÚ borehole levels (data/interim/obs/gw_monthly.parquet); built-up share from data/model/unit_attrs.parquet,derived
+2000-2025,<3%,59,-0.08186848958333333,-0.016050900952598035,,,,,ČHMÚ borehole levels (data/interim/obs/gw_monthly.parquet); built-up share from data/model/unit_attrs.parquet,derived
+2000-2025,3-8%,214,-0.06178908877902561,-0.0010208856491815445,,,,,ČHMÚ borehole levels (data/interim/obs/gw_monthly.parquet); built-up share from data/model/unit_attrs.parquet,derived
+2000-2025,>8%,129,-0.039295014880952384,0.007763343321363879,,,,,ČHMÚ borehole levels (data/interim/obs/gw_monthly.parquet); built-up share from data/model/unit_attrs.parquet,derived
+2010-2025,<3%,78,-0.1402857946971106,0.006673146807958205,,,,,ČHMÚ borehole levels (data/interim/obs/gw_monthly.parquet); built-up share from data/model/unit_attrs.parquet,derived
+2010-2025,3-8%,259,-0.14933268229166669,-0.021546681722005245,,,,,ČHMÚ borehole levels (data/interim/obs/gw_monthly.parquet); built-up share from data/model/unit_attrs.parquet,derived
+2010-2025,>8%,149,-0.07890537806919642,0.03616460164388019,,,,,ČHMÚ borehole levels (data/interim/obs/gw_monthly.parquet); built-up share from data/model/unit_attrs.parquet,derived
+1981-2025,all,388,,,0.01270791552661406,0.8029590744122423,0.007164272258575735,0.8881335778912524,ČHMÚ borehole levels (data/interim/obs/gw_monthly.parquet); built-up share from data/model/unit_attrs.parquet,derived
+2000-2025,all,402,,,0.0754921737678403,0.1307739130321089,0.03305400806712525,0.5087099787022453,ČHMÚ borehole levels (data/interim/obs/gw_monthly.parquet); built-up share from data/model/unit_attrs.parquet,derived
+2010-2025,all,486,,,0.08898271408884308,0.049937466032441084,0.06878440150463681,0.1299575528818429,ČHMÚ borehole levels (data/interim/obs/gw_monthly.parquet); built-up share from data/model/unit_attrs.parquet,derived
