@@ -132,6 +132,35 @@ def evaluate(b, sims: dict) -> pd.DataFrame:
     return pd.DataFrame(rows).set_index("case")
 
 
+def blocks(sim=None, name="gap_blocks.csv") -> pd.DataFrame:
+    """Measured against modelled flow in five-year blocks, relative to 1961-1990 (%), for the year and
+    the four seasons; median of the gauges with long records. sim: daily series at gauges (default: the
+    historical run of the model as it is, data/results/hist_gauges_daily_actual.parquet)."""
+    b = Basin("2020-01-01", "2020-12-31")
+    sim = pd.read_parquet(project.RES / "hist_gauges_daily_actual.parquet").loc["1961-01-01":] if sim is None else sim
+    obs = V.load_obs_q("1961-01-01", "2025-12-31")
+    g = b.gauges.drop_duplicates("id").set_index("id")
+    skip = V._artificial(b.gauges)
+    ids = [i for i in obs.columns if i in g.index and i in sim and i not in skip
+           and obs[i].loc["1961":"1990"].notna().sum() >= 25 * 365 and obs[i].loc["1991":"2025"].notna().sum() >= 30 * 365]
+    o = obs[ids]
+    s = sim[ids].reindex(o.index).where(o.notna().values)
+    out = {}
+    for nm, ms in dict(year=range(1, 13), winter=(12, 1, 2), spring=(3, 4, 5), summer=(6, 7, 8), autumn=(9, 10, 11)).items():
+        m = np.isin(o.index.month, list(ms))
+        blk = ((o.index.year - 1961) // 5)[m]
+        r = o[m].groupby(blk).mean() / s[m].groupby(blk).mean()
+        r = r / r.iloc[:6].mean()
+        out[nm] = 100 * (r.median(axis=1) - 1)
+    t = pd.DataFrame(out)
+    t.index = [f"{1961 + 5 * k}-{min(1965 + 5 * k, 2025)}" for k in t.index]
+    t.index.name = "years"
+    t.attrs["n"] = len(ids)
+    if name:
+        t.round(1).to_csv(TAB / name)
+    return t
+
+
 def main(cases):
     import time
     b = Basin("1960-01-01", "2025-12-31")
@@ -152,4 +181,7 @@ def main(cases):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or DEFAULT_CASES)
+    if sys.argv[1:] == ["blocks"]:
+        print(blocks().round(1).to_string())
+    else:
+        main(sys.argv[1:] or DEFAULT_CASES)
