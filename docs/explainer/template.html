@@ -433,8 +433,52 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   <div class="note"><p><strong>How sure is this?</strong> The clear-cut signal is strong and survives the placebo test. The areas of the forestry institute were counted from rendered map tiles (about ±10 %) and agree with the satellite record (5.5 % of the basin). Stock and age are national figures. Not obtained: forest maps by stand and year, the forest-health maps of 1984–2017, forest drainage.</p></div>
 </section>
 
+<section id="demand">
+  <p class="kicker">Experiment 4 · evaporation</p>
+  <h2>Three corrections closed most of the gap</h2>
+  <p class="text">The forest test pointed at evaporation, so every input of the evaporation formula was checked against what the stations measured. Two things in the model were wrong and one was missing. All three are now in, and the model was fitted again.</p>
+  <div class="two">
+    <figure>
+      <h4>The sun got stronger than the sunshine hours say</h4>
+      <p class="sub">Measured solar radiation ÷ radiation estimated from sunshine hours. 11 stations, one before 1984.</p>
+      <div class="legend" id="lg-rad"></div>
+      <div class="chart" id="c-rad"></div>
+      <figcaption>The model estimated radiation from sunshine hours with one fixed formula. Against measured radiation that formula ran 3 % low in summer until the 1990s and 2 % high since. Part is cleaner air, part is the new sunshine recorders of about 2000. Evaporative demand now rises 12 % from 1961–1990 to 2011–2025; before it rose 10 %.</figcaption>
+    </figure>
+    <figure>
+      <h4>Step by step towards the measured drying</h4>
+      <p class="sub">Change of mean flow, 1961–1990 to 2011–2025, median of 96 gauges, %. Low flow Q355 at the right.</p>
+      <div id="c-gapsteps"></div>
+      <figcaption>The first five model rows use the old fit, so each step shows one change alone. The last row is the model after fitting again.</figcaption>
+    </figure>
+  </div>
+  <div class="text">
+  <ul>
+    <li><strong>Radiation.</strong> Measured radiation now corrects the sunshine formula year by year. Humidity, wind and sunshine are also interpolated as departures from each station's normal, so a station that opens or closes no longer shifts the field.</li>
+    <li><strong>Snow.</strong> The model let snow-covered ground evaporate at the full rate. It now evaporates at a quarter of it. Winters with snow lost too much water in the model; with 40 fewer snow days today, that error had shrunk, which made the model's past too dry and its trend too flat. The quarter is an assumption, not a fit.</li>
+    <li><strong>Clear-cuts.</strong> Cut forest evaporates 45 % less and recovers over 15 years. The number 45 was set so that the pattern of Experiment 3 disappears, and it does: rank correlation <span id="t-cutrho"></span>.</li>
+  </ul>
+  </div>
+  <div class="two">
+    <figure>
+      <h4>What is still missing, by five years</h4>
+      <p class="sub">Measured ÷ modelled flow against 1961–1990, median of 94 gauges, %. Below zero: the rivers dried more than the model.</p>
+      <div class="legend" id="lg-blocks"></div>
+      <div class="chart" id="c-blocks"></div>
+      <figcaption>Two things remain. A step in 1991, 4–10 % until 2010 and strongest in winter and spring. And the years 2021–2025, 12 % short.</figcaption>
+    </figure>
+    <figure>
+      <h4>Snow on the ground: the model follows the stations</h4>
+      <p class="sub">Days a year with snow cover, by elevation. 37 stations against the model at the same places.</p>
+      <div id="c-snow"></div>
+      <figcaption>Snow days fell by 35–50 % at every elevation. The model was not fitted to these.</figcaption>
+    </figure>
+  </div>
+  <div class="note"><p><strong>How sure is this?</strong> The model now gives <span id="t-now"></span> of the measured drying, also in the test fit that never saw 2011–2025. Three cautions. Evaporation pans (7 stations) rose 12.5 %; the old demand gives 11 % at the same places and days, the new one 15 %, so the pans do not decide between them. Measured wind fell 18 % after about 2003; if that is the instruments and not the air, demand rose another 3 points and the gap would close fully. And the step of 1991 looks like a change in measuring (rain gauges, rating curves, a single radiation station before 1984), which no process in the model can supply.</p></div>
+</section>
+
 <section id="dams">
-  <p class="kicker">Experiment 4 · reservoir rules</p>
+  <p class="kicker">Experiment 5 · reservoir rules</p>
   <h2>Each dam run by its own rule</h2>
   <p class="text">The first version ran all 39 reservoirs by one generic rule. Now Vranov follows its published dispatch graph, 21 dams follow rules fitted to their measured outflow and storage, and 17 small ones keep the generic rule. Only Vranov's graph is public.</p>
   <div class="two">
@@ -927,6 +971,33 @@ lineChart('c-vranov', {x: MONL, y: [50, 105], yTicks: [50, 60, 70, 80, 90, 100],
     R.push({label: 'least forested', bar: r.lo, color: 'var(--o2)', val: sgn(r.lo, 0) + ' mm', tip: '<b>' + r.p + '</b><br>least forested third: ' + sgn(r.lo, 1) + ' mm a year<br>middle third: ' + sgn(r.mid, 1) + ' mm'});
     R.push({label: 'most forested', bar: r.hi, color: 'var(--s4)', val: sgn(r.hi, 0) + ' mm', tip: '<b>' + r.p + '</b><br>most forested third: ' + sgn(r.hi, 1) + ' mm a year<br>rank correlation of the gap in per cent with forest share: ' + sgn(r.rho, 2)}); });
   rows('c-fgap', {d: [-45, 0], ticks: [-40, -30, -20, -10, 0], tFmt: k => sgn(k, 0), labW: '30%', valW: '64px', rows: R});
+})();
+
+/* demand, snow, clear-cuts */
+(function () {
+  const E = D.demand, F = D.forest;
+  const rS = [{name: 'April–September', short: 'Apr–Sep', color: 'var(--s2)', v: E.rad.warm}, {name: 'October–March', short: 'Oct–Mar', color: 'var(--s1)', v: E.rad.cold}];
+  legend('lg-rad', rS.map(s => ({name: s.name, color: s.color})));
+  lineChart('c-rad', {x: E.rad.year, y: [0.85, 1.05], yTicks: [0.85, 0.9, 0.95, 1.0, 1.05], ref: 1.0, yFmt: v => v.toFixed(2), xTicks: [0, 19, 39, 59], series: rS, h: 320,
+    label: 'Ratio of measured to estimated solar radiation by year', vFmt: v => v.toFixed(3), tipHead: y => y + ' · ' + E.rad.n[E.rad.year.indexOf(y)] + ' stations'});
+  const G = k => E.gap.find(r => r.k === k);
+  const steps = [['measured', 'Measured', 'var(--ink)'], ['v1', 'Model before', 'var(--ink-3)'], ['v1+cut', '+ clear-cuts only', 'var(--o2)'], ['B', '+ radiation only', 'var(--o1)'], ['B+snow', '+ radiation and snow', 'var(--o3)'], ['B+snow+cut', '+ all three', 'var(--o4)']];
+  const R = steps.map(([k, lab, col]) => { const r = G(k); return {label: lab, bar: r.m, color: col, val: sgn(r.m, 0) + ' % · Q355 ' + sgn(r.q, 0) + ' %',
+    tip: '<b>' + lab + '</b><br>mean flow ' + sgn(r.m, 1) + ' %<br>summer flow ' + sgn(r.s, 1) + ' %<br>low flow Q355 ' + sgn(r.q, 1) + ' %'}; });
+  R.push({label: 'All three, fitted again (the model now)', bar: E.now.m, color: 'var(--s1)', val: sgn(E.now.m, 0) + ' % · Q355 ' + sgn(E.now.q, 0) + ' %',
+    tip: '<b>The model now</b><br>mean flow ' + sgn(E.now.m, 1) + ' %, measured ' + sgn(E.now.mo, 1) + ' %<br>low flow Q355 ' + sgn(E.now.q, 1) + ' %, measured ' + sgn(E.now.qo, 1) + ' %'});
+  rows('c-gapsteps', {d: [-32, 0], ticks: [-30, -20, -10, 0], tFmt: k => sgn(k, 0), labW: '38%', valW: '136px', rows: R});
+  $('#t-cutrho').textContent = sgn(F.rho.summer[0], 2) + ' before, ' + sgn(F.after.rho.summer[0], 2) + ' now';
+  $('#t-now').textContent = Math.round(E.now.m / E.now.mo * 100) + ' % of the measured drop in mean flow and ' + Math.round(E.now.q / E.now.qo * 100) + ' % of the drop in low flow';
+  const B = E.blocks, bS = [{name: 'Before the corrections', short: 'before', color: 'var(--ink-3)', v: B.before, dots: true}, {name: 'Now', short: 'now', color: 'var(--s1)', v: B.after, dots: true}];
+  legend('lg-blocks', bS.map(s => ({name: s.name, color: s.color})));
+  lineChart('c-blocks', {x: B.years.map(y => +y.slice(0, 4)), y: [-20, 10], yTicks: [-20, -10, 0, 10], ref: 0, yFmt: v => sgn(v, 0), xTicks: [0, 2, 4, 6, 8, 10, 12], series: bS, h: 320,
+    label: 'Measured over modelled flow relative to 1961-1990 by five-year block', tipHead: y => y + '–' + (y + 4), vFmt: v => sgn(v, 1) + ' %'});
+  const S = [];
+  E.snow.forEach(r => { S.push({group: r.b + ' · ' + r.n + ' stations'});
+    S.push({label: '1961–1990', bar: r.o1, color: 'var(--ink-3)', pts: [{v: r.m1, color: 'var(--s1)'}], val: r.o1 + ' · model ' + r.m1, tip: '<b>' + r.b + ', 1961–1990</b><br>stations: ' + r.o1 + ' days<br>model: ' + r.m1 + ' days'});
+    S.push({label: '2011–2025', bar: r.o2, color: 'var(--ink-3)', pts: [{v: r.m2, color: 'var(--s1)'}], val: r.o2 + ' · model ' + r.m2, tip: '<b>' + r.b + ', 2011–2025</b><br>stations: ' + r.o2 + ' days<br>model: ' + r.m2 + ' days'}); });
+  rows('c-snow', {d: [0, 120], ticks: [0, 30, 60, 90, 120], tFmt: k => k, labW: '26%', valW: '112px', rows: S});
 })();
 
 /* dams dumbbell */

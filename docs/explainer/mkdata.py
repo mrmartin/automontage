@@ -48,6 +48,35 @@ D['measures']=M
 bal=pd.read_csv(T+'measures_basin_balance.csv'); D['mbal']={a.measure:[a.d_aet_mm,a.d_runoff_mm,a.d_recharge_mm] for a in bal.itertuples()}
 v=pd.read_csv(T+'validation_summary.csv'); D['kge']=[dict(p=a.period,c=bool(a.calibrated),n=int(a.n),k=round(a.kge,3)) for a in v.itertuples()]
 h=pd.read_csv(T+'hist_profiles.csv'); D['prof']=[dict(n=a.profile,r=a.river,p=a.period,qn=a.q_mean_natural,qa=a.q_mean_actual,ln=a.q355_natural,la=a.q355_actual,qo=(None if pd.isna(a.q_mean_observed) else a.q_mean_observed),lo=(None if pd.isna(a.q355_observed) else a.q355_observed)) for a in h.itertuples()]
+# --- water use, forest, demand: series kept from the previous payload, tests refreshed from the tables
+old=json.load(open('docs/explainer/data.json'))
+U=old['use']; ut=pd.read_csv(T+'use_history_test.csv')
+U['test']=[dict(k=a.case,m=round(a.mean_flow,1),s=round(a.summer_flow,1),q=round(a.q355,1),qs=round(a.q355_under_150km2,1),qb=round(a.q355_over_1000km2,1)) for a in ut.itertuples()]
+D['use']=U
+def cut_table(f):
+    c=pd.read_csv(T+f).set_index(['periods','measure']); real='2003-2017 to 2019-2025'; pl='placebo: 1991-2004 to 2005-2017'
+    q=lambda m,i,p=real: round(float(c.loc[(p,m),f'quartile_{i}']),1)
+    return dict(cut=[dict(q=lab,mean=q('mean_vs_model',i),summer=q('summer_vs_model',i),q355=q('q355_vs_model',i),placebo=q('summer_vs_model',i,pl)) for i,lab in zip(range(1,5),['2 %','4.5 %','9 %','17 %'])],
+                rho={m:[round(float(c.loc[(real,m+'_vs_model'),'rho']),2),round(float(c.loc[(real,m+'_vs_model'),'rho_controlled']),2)] for m in ['mean','summer','q355']})
+def gap_table(f):
+    g=pd.read_csv(T+f); g=g[g.period.isin(['1991-2002','2003-2017','2019-2025'])]
+    return [dict(p=a.period.replace('-','–'),pts=round(a.gap_points,1),mm=round(a.gap_mm,1),lo=round(a.mm_forest_third_1,1),mid=round(a.mm_forest_third_2,1),hi=round(a.mm_forest_third_3,1),rho=round(a.rho_forest,2)) for a in g.itertuples()]
+F=cut_table('forest_cut_test_before.csv'); F['gap']=gap_table('forest_gap_periods_before.csv')
+F['after']=cut_table('forest_cut_test.csv'); F['gap_after']=gap_table('forest_gap_periods.csv')
+D['forest']=F
+rf=pd.read_csv('data/model/radiation_factor.csv'); rf=rf[(rf.year>=1961)&(rf.year<=2025)]
+gt=pd.read_csv(T+'gap_test.csv').set_index('case')
+gb=pd.read_csv(T+'gap_blocks.csv'); g0=pd.read_csv(T+'gap_blocks_before.csv')
+sn=pd.read_csv(T+'snow_days.csv'); pan=pd.read_csv(T+'demand_pan.csv'); di=pd.read_csv(T+'demand_inputs.csv')
+cg=pd.read_csv(T+'validation_change_gauges.csv').dropna(subset=['dq_obs','dq_actual'])
+D['demand']=dict(
+    rad=dict(year=rf.year.tolist(),warm=rf.warm.round(3).tolist(),cold=rf.cold.round(3).tolist(),n=rf.warm_stations.astype(int).tolist()),
+    gap=[dict(k=k,m=round(float(gt.loc[k,'mean_2011-2025']),1),s=round(float(gt.loc[k,'summer_2011-2025']),1),q=round(float(gt.loc[k,'q355_2011-2025']),1)) for k in gt.index],
+    now=dict(m=round(float(pc(cg.dq_actual).median()),1),q=round(float(pc(cg.dq355_actual.dropna()).median()),1),mo=round(float(pc(cg.dq_obs).median()),1),qo=round(float(pc(cg.dq355_obs.dropna()).median()),1)),
+    blocks=dict(years=gb.years.tolist(),before=g0.year.tolist(),after=gb.year.tolist(),winter=gb.winter.tolist(),spring=gb.spring.tolist(),summer=gb.summer.tolist(),autumn=gb.autumn.tolist()),
+    snow=[dict(b=a.band,n=int(a.stations),o1=round(a.obs_1961_1990),m1=round(a.model_1961_1990),o2=round(a.obs_2011_2025),m2=round(a.model_2011_2025)) for a in sn.itertuples()],
+    pan={c:round(float(pan[c].mean()),1) for c in ['pan','before','interpolation','now','now_wind_constant']},
+    inputs=di.round(2).where(di.notna(),None).to_dict('records'))
 s=json.dumps(D,ensure_ascii=False,separators=(',',':'))
 open('docs/explainer/data.json','w').write(s); print(len(s))
 print(len(D['change']), D['change'][0]); print(D['vranov']); print(D['kc']['factor']['1960s']); print(D['measures']['danube_4']); print(D['future'][1]); print(fq.columns.tolist())
