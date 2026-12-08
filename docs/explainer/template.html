@@ -180,6 +180,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><a href="#use">People, wells</a></li>
     <li><a href="#forest">Forest</a></li>
     <li><a href="#demand">Evaporation, snow</a></li>
+    <li><a href="#aquifer">Deep groundwater</a></li>
     <li><a href="#dams">Reservoir rules</a></li>
     <li><a href="#streams">Small streams</a></li>
     <li><a href="#future">The future</a></li>
@@ -212,12 +213,13 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
 
 <section id="minute">
   <p class="kicker">In one minute</p>
-  <h2>Nine things the work shows</h2>
+  <h2>Ten things the work shows</h2>
   <div class="text">
   <ul>
     <li><strong>The drying is climatic.</strong> Runs with and without reservoirs and water use fall alike (−26 % and −27 % at the outlet). Water use takes 2.2 % of the outflow.</li>
     <li><strong>The model now reproduces about 90 % of it.</strong> Mean flow −25 % against −28 % measured, low flow −28 % against −31 %. Until this round it was 70 %.</li>
     <li><strong>Three corrections closed most of the gap.</strong> The sun grew stronger than sunshine hours say. Snow-covered ground evaporated too much in the model. And the bark-beetle clear-cuts were missing.</li>
+    <li><strong>Deep groundwater is not the rest.</strong> A groundwater model of the whole basin leaves the decline of mean flow unchanged and makes the decline of low flow smaller. Boreholes had recovered by 2021–2025 while the rivers were still 12 % short.</li>
     <li><strong>Rapeseed is not the cause.</strong> Crops moved their water use from August to April. Over the year, rapeseed changes basin runoff by −0.1 mm out of about 120.</li>
     <li><strong>Neither are people and wells.</strong> The basin has as many people as in 1980, each household uses half the water of 1989, and registered abstraction halved. Water not returned to the rivers rose by 0.5 mm a year; runoff fell by 39 mm. Private wells take a few per cent of summer low flow in small streams.</li>
     <li><strong>The bark-beetle clear-cuts are measurable, and they add water.</strong> Where much of a catchment was cut in 2018–2023, summer flow rose 16 % against the model. That is about +4 % of basin flow now, and it fades as the forest regrows.</li>
@@ -479,8 +481,37 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   <div class="note"><p><strong>How sure is this?</strong> The model now reproduces <span id="t-now"></span>. The test fit that never saw 2011–2025 gives nearly the same (−24 % and −27 %). Three cautions. Evaporation pans (median of 7 stations) rose 12.5 %; the old demand gives 11 % at the same places and days, the new one 15 %, so the pans do not decide between them. Measured wind fell 18 % after about 2003; if that is the instruments and not the air, demand rose another 3 points and the gap would close fully. And the step of 1991 looks like a change in measuring (rain gauges, rating curves, a single radiation station before 1984), which no process in the model can supply.</p></div>
 </section>
 
+<section id="aquifer">
+  <p class="kicker">Experiment 5 · deep groundwater</p>
+  <h2>Deep groundwater does not explain the rest</h2>
+  <p class="text">The model's slowest groundwater store empties in about 320 days. Real aquifers might remember dry years far longer and keep the rivers low afterwards. To test that, a groundwater solver (MODFLOW 6) was installed and a model of the whole basin built: 101,522 cells of 500 m, monthly from 1961 to 2025, fed by the recharge the river model sends deep, and draining to every mapped stream. Its outflow replaced the slow store and went through the river model again.</p>
+  <div class="two">
+    <figure>
+      <h4>Most groundwater forgets within a year</h4>
+      <p class="sub">Memory of 454 boreholes and 60 springs, months. Bar: median. Line: middle half of the records.</p>
+      <div id="c-aqmem"></div>
+      <figcaption>Each record was matched with the recharge of its catchment passed through one store. 18 % of the records remember two years or more: springs more than boreholes, and the Cretaceous around the Svitava.</figcaption>
+    </figure>
+    <figure>
+      <h4>Nine aquifers, slow to fast: low flow moves the wrong way</h4>
+      <p class="sub">Change of low flow Q355, 1961–1990 to 2011–2025, %. Mean flow at the right. T: how easily water moves, S: how much the rock stores.</p>
+      <div id="c-aqtest"></div>
+      <figcaption>No run changes the decline of mean flow. Every run makes the decline of low flow smaller: an aquifer that remembers the wet decades holds up low flow in the dry ones.</figcaption>
+    </figure>
+  </div>
+  <div class="text">
+  <ul>
+    <li><strong>The water is not missing in the ground.</strong> Measured groundwater levels were back to normal in 2021–2025, as in the model (<span id="t-aqblk"></span> standard deviations). The rivers stayed 12 % below the model in those years.</li>
+    <li><strong>No step in 1991 underground.</strong> After 1991 measured levels sit slightly above the model, not below. The river step has no counterpart in the groundwater, which fits a change in measuring.</li>
+    <li><strong>The gaps stay.</strong> 1991–1995: −6 to −8 % in the nine runs (−6 % without the aquifer). 2021–2025: −11 % (−12 %).</li>
+    <li><strong>Where it helps: the Svitava.</strong> Low flow at Bílovice was <span id="t-aqbil"></span>. Brno's water comes from this aquifer, and it deserves its own model.</li>
+  </ul>
+  </div>
+  <div class="note"><p><strong>How sure is this?</strong> The rock properties are textbook ranges, not measurements, so the nine runs span a hundredfold range of aquifer response and the conclusion holds in all of them. Simulated levels follow the boreholes about as well as the simple store (rank correlation 0.41–0.56) with half the measured swing. Most boreholes stand in floodplains and follow the river. The aquifer raises low flow too much on the lower Morava and Dyje, so it is not adopted in the model.</p></div>
+</section>
+
 <section id="dams">
-  <p class="kicker">Experiment 5 · reservoir rules</p>
+  <p class="kicker">Experiment 6 · reservoir rules</p>
   <h2>Each dam run by its own rule</h2>
   <p class="text">The first version ran all 39 reservoirs by one generic rule. Now Vranov follows its published dispatch graph, 21 dams follow rules fitted to their measured outflow and storage, and 17 small ones keep the generic rule. Only Vranov's graph is public.</p>
   <div class="two">
@@ -610,7 +641,8 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <div><span class="chip drop">Rejected</span></div><div><p class="what">Keeping the lowest-zone release unscaled</p><p>Tried to fix the low flow below Dalešice. It left Dalešice unchanged and made Vranov worse (low-flow ratio 1.06 → 1.28).</p></div>
     <div><span class="chip fix">Fix</span></div><div><p class="what">Release floor from the measured record</p><p>Removed the artefact that made future low flow at Ladná fall by 39 %. Fit quality unchanged.</p></div>
     <div><span class="chip fix">Fix</span></div><div><p class="what">Measures made to act on fitted rules</p><p>Transfers are passed on in every storage zone; in the three cascades the upper dam follows changed withdrawals from the lower one.</p></div>
-    <div><span class="chip open">Open</span></div><div><p class="what">Groundwater model for the deep aquifers</p><p>The input for MODFLOW 6 is written, but the solver could not be installed in this environment, so it has not been run.</p></div>
+    <div><span class="chip none">Ruled out</span></div><div><p class="what">Deep groundwater as the missing part</p><p>MODFLOW 6 installed and run for the whole basin, nine runs from slow to fast aquifers. Mean-flow decline stays at −24 to −26 %, low-flow decline shrinks to −21 to −27 %. Boreholes and springs mostly follow the last 4 months of recharge.</p></div>
+    <div><span class="chip open">Found · open</span></div><div><p class="what">The aquifer under the Svitava</p><p>With the aquifer, low flow at Bílovice rises from 0.45 to 0.64–0.88 m³/s (measured 1.19). Not adopted, because the same aquifer gives the lower Morava and Dyje too much low flow.</p></div>
   </div>
 </section>
 
@@ -673,7 +705,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><code>docs/REPORT.md</code> results, <code>docs/METHODS.md</code> how it works, <code>docs/DATA.md</code> sources and licences.</li>
     <li><code>data/results/tables/</code> holds every number on this page; <code>data/results/reach_stats_hist.parquet</code> has all 55,611 reaches.</li>
   </ul></div>
-  <footer>Morava and Dyje basin water model. All figures are from the model run of 8 December 2026, after the corrections to evaporative demand, snow and clear-cuts and a new fit. The forest test and the reservoir-rule comparison use the model of 7 December and say so. Hover or tap the charts for values.</footer>
+  <footer>Morava and Dyje basin water model. All figures are from the model run of 8 December 2026, after the corrections to evaporative demand, snow and clear-cuts and a new fit. The forest test and the reservoir-rule comparison use the model of 7 December and say so. Groundwater test of 8 December. Hover or tap the charts for values.</footer>
 </section>
 </div>
 
@@ -1007,6 +1039,26 @@ lineChart('c-vranov', {x: MONL, y: [50, 105], yTicks: [50, 60, 70, 80, 90, 100],
     S.push({label: '1961–1990', bar: r.o1, color: 'var(--ink-3)', pts: [{v: r.m1, color: 'var(--s1)'}], val: r.o1 + ' · model ' + r.m1, tip: '<b>' + r.b + ', 1961–1990</b><br>stations: ' + r.o1 + ' days<br>model: ' + r.m1 + ' days'});
     S.push({label: '2011–2025', bar: r.o2, color: 'var(--ink-3)', pts: [{v: r.m2, color: 'var(--s1)'}], val: r.o2 + ' · model ' + r.m2, tip: '<b>' + r.b + ', 2011–2025</b><br>stations: ' + r.o2 + ' days<br>model: ' + r.m2 + ' days'}); });
   rows('c-snow', {d: [0, 120], ticks: [0, 30, 60, 90, 120], tFmt: k => k, labW: '26%', valW: '112px', rows: S});
+})();
+
+/* aquifer */
+(function () {
+  const A = D.aq, KN = {bore: 'Boreholes', spring: 'Springs'}, RN = {crystalline: 'crystalline', flysch: 'flysch', neogene: 'Neogene, gravels', culm: 'Culm', cretaceous_perm: 'Cretaceous'};
+  const R = [];
+  ['bore', 'spring'].forEach(k => { R.push({group: KN[k]});
+    A.mem.filter(r => r.k === k).forEach(r => R.push({label: RN[r.r] + ' (' + r.n + ')', bar: Math.min(r.t, 120), wh: [r.lo, Math.min(r.hi, 120)], val: r.t + ' mo',
+      tip: '<b>' + KN[k] + ', ' + RN[r.r] + '</b><br>' + r.n + ' records<br>median ' + r.t + ' months<br>middle half ' + r.lo + '–' + r.hi + ' months<br>' + r.long + ' % remember two years or more'})); });
+  rows('c-aqmem', {d: [0, 120], ticks: [0, 24, 48, 72, 96, 120], tFmt: k => k, labW: '34%', valW: '64px', rows: R});
+  const T = [];
+  const f = x => x >= 1 ? '×' + Math.round(x) : '÷' + Math.round(1 / x);
+  A.test.forEach(r => { const lab = r.k === 'measured' ? 'Measured' : r.k === 'model' ? 'Model (simple stores)' : 'T ' + f(r.tx) + ', S ' + f(r.sx);
+    T.push({label: lab, bar: r.q, color: r.k === 'measured' ? 'var(--ink)' : r.k === 'model' ? 'var(--ink-3)' : 'var(--s1)', val: sgn(r.q, 0) + ' % · mean ' + sgn(r.m, 0) + ' %',
+      tip: '<b>' + lab + '</b><br>low flow Q355 ' + sgn(r.q, 1) + ' %<br>mean flow ' + sgn(r.m, 1) + ' %' + (r.g91 == null ? '' : '<br>gap 1991–1995: ' + sgn(r.g91, 1) + ' %<br>gap 2021–2025: ' + sgn(r.g21, 1) + ' %') + (r.rho == null ? '' : '<br>boreholes, rank correlation ' + r.rho.toFixed(2))}); });
+  rows('c-aqtest', {d: [-32, 0], ticks: [-30, -15, 0], tFmt: k => sgn(k, 0), labW: '38%', valW: '136px', rows: T});
+  const i = A.blocks.years.indexOf('2021-2025');
+  $('#t-aqblk').textContent = sgn(A.blocks.obs[i], 2) + ' measured, ' + sgn(A.blocks.model[i], 2) + ' model, in';
+  const b = A.gauges.find(r => r.g.startsWith('Bílovice') && r.p === '2011-2025');
+  $('#t-aqbil').textContent = b.m.toFixed(2) + ' m³/s against ' + b.o.toFixed(2) + ' measured; with the aquifer it is ' + b.lo.toFixed(2) + '–' + b.hi.toFixed(2);
 })();
 
 /* dams dumbbell */

@@ -77,6 +77,13 @@ D['demand']=dict(
     snow=[dict(b=a.band,n=int(a.stations),o1=round(a.obs_1961_1990),m1=round(a.model_1961_1990),o2=round(a.obs_2011_2025),m2=round(a.model_2011_2025)) for a in sn.itertuples()],
     pan={c:round(float(pan[c].median()),1) for c in ['pan','before','interpolation','now','now_wind_constant']},
     inputs=di.round(2).where(di.notna(),None).to_dict('records'))
+am=pd.read_csv(T+'aq_memory.csv'); ab=pd.read_csv(T+'aq_memory_blocks.csv'); at=pd.read_csv(T+'aq_test.csv').rename(columns={'Unnamed: 0':'case'}); ag=pd.read_csv(T+'aq_test_gauges.csv')
+runs=[c for c in ag.columns if c.startswith('t')]
+D['aq']=dict(mem=[dict(k=a.kind,r=a.rock,n=int(a.n),t=a.tau_median,lo=a.tau_q25,hi=a.tau_q75,long=round(100*a.share_2y_or_more)) for a in am.itertuples()],
+    blocks=dict(years=ab.years.tolist(),obs=ab.measured.tolist(),model=ab.model.tolist()),
+    test=[dict(k=a.case,tx=(None if pd.isna(a.transmissivity_x) else round(a.transmissivity_x,2)),sx=(None if pd.isna(a.storage_x) else round(a.storage_x,2)),m=round(a.mean_flow_change,1),q=round(a.q355_change,1),
+               g91=(None if pd.isna(a._10) else round(a._10,1)),g21=(None if pd.isna(a._16) else round(a._16,1)),rho=(None if pd.isna(a.boreholes_rho) else round(a.boreholes_rho,2))) for a in at.itertuples()],
+    gauges=[dict(g=a.gauge,p=a.period,o=a.measured,m=a.model,lo=float(min(getattr(a,c) for c in runs)),hi=float(max(getattr(a,c) for c in runs))) for a in ag.itertuples()])
 s=json.dumps(D,ensure_ascii=False,separators=(',',':'))
 open('docs/explainer/data.json','w').write(s); print(len(s))
 print(len(D['change']), D['change'][0]); print(D['vranov']); print(D['kc']['factor']['1960s']); print(D['measures']['danube_4']); print(D['future'][1]); print(fq.columns.tolist())

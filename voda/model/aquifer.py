@@ -379,5 +379,57 @@ def stage2(*tags):
     print(out[cols].round(3).to_string())
 
 
+CASES = {"t1s1": (1, 1), "t03s1": (1 / 3, 1), "t3s1": (3, 1), "t1s3": (1, 3), "t1s03": (1, 1 / 3), "t03s3": (1 / 3, 3),
+         "t3s03": (3, 1 / 3), "t01s3": (0.1, 3), "t10s03": (10, 1 / 3)}
+KEY = ["Bílovice nad Svitavou", "Letovice", "Dluhonice", "Strážnice", "Židlochovice", "Ivančice", "Ladná"]
+
+
+def summary():
+    """One table of all solver runs (aq_test.csv) and low flow at key gauges (aq_test_gauges.csv)."""
+    from . import validate as V
+    rows = {}
+    for f in sorted(RUNS.glob("stage2_*.csv")):
+        t = pd.read_csv(f).set_index("case")
+        for c, r in t.iterrows():
+            rows[c] = r
+    t = pd.DataFrame(rows).T
+    keep = {"mean_2011-2025": "mean_flow_change", "summer_2011-2025": "summer_flow_change", "q355_2011-2025": "q355_change",
+            "kge_cal": "kge_1981_2010", "kge_early": "kge_1962_1980", "kge_late": "kge_2011_2025"}
+    keep.update({c: "gap_" + c[4:] for c in t.columns if c.startswith("blk_")})
+    out = t[list(keep)].rename(columns=keep).astype(float)
+    out.insert(0, "storage_x", [CASES.get(c, (np.nan, np.nan))[1] for c in out.index])
+    out.insert(0, "transmissivity_x", [CASES.get(c, (np.nan, np.nan))[0] for c in out.index])
+    for c in out.index:
+        f = RUNS / f"{c}_wells.parquet"
+        if f.exists():
+            w = pd.read_parquet(f)
+            out.loc[c, "boreholes_rho"] = w.rho.median(); out.loc[c, "boreholes_sd_ratio"] = (w.sd_sim / w.sd_obs).median()
+            out.loc[c, "boreholes_n"] = len(w)
+    order = ["measured", "model"] + [c for c in CASES if c in out.index]
+    out = out.loc[order].round(3)
+    out.to_csv(TAB / "aq_test.csv")
+    b = Basin("2020-01-01", "2020-12-31"); g = b.gauges.drop_duplicates("id").set_index("id")
+    obs = V.load_obs_q(START, "2025-12-31")
+    sims = {"model": pd.read_parquet(project.RES / "hist_gauges_daily_actual.parquet").loc[START:]}
+    sims.update({c: pd.read_parquet(RUNS / f"{c}_gauges.parquet") for c in CASES if (RUNS / f"{c}_gauges.parquet").exists()})
+    q = lambda x: float(np.nanquantile(x, 1 - 355 / 365.25))      # noqa: E731
+    rr = []
+    for nm in KEY:
+        ids = [i for i in g.index[g.name == nm] if i in obs.columns and i in sims["model"].columns]
+        if not ids:
+            continue
+        i = ids[0]
+        for a, e in (("1961", "1990"), ("2011", "2025")):
+            o = obs[i].loc[a:e]; ok = o.notna().values
+            if ok.sum() < 3650:
+                continue
+            r = dict(gauge=nm, river=g.river[i], period=f"{a}-{e}", measured=q(o))
+            r.update({c: q(s_[i].loc[a:e].where(ok)) for c, s_ in sims.items()})
+            rr.append(r)
+    kg = pd.DataFrame(rr).round(2)
+    kg.to_csv(TAB / "aq_test_gauges.csv", index=False)
+    print(out.T.to_string()); print(kg.to_string())
+
+
 if __name__ == "__main__":
-    {"dump": dump, "grid": grid, "memory": memory, "stage1": stage1, "stage2": stage2}[sys.argv[1]](*sys.argv[2:])
+    {"dump": dump, "grid": grid, "memory": memory, "stage1": stage1, "stage2": stage2, "summary": summary}[sys.argv[1]](*sys.argv[2:])

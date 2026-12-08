@@ -18,6 +18,11 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
   evaporation switched off under snow (23-35 fewer snow days a year), and the bark-beetle
   clear-cuts, which work the other way. What is left appears as a step in 1991 and looks
   like a change in measurement rather than in climate; it is not yet found.
+* **Deep groundwater is not the missing part either.** A groundwater model of the whole
+  basin (MODFLOW 6, nine runs over a hundredfold range of aquifer response) leaves the decline
+  of mean flow at 24-26 % and makes the decline of low flow smaller, not larger. Boreholes and
+  springs mostly follow the last 4 months of recharge and were back to normal in 2021-2025,
+  when the rivers were still 12 % short. Where it helps is the low flow of the Svitava.
 * **Crops and vegetation are not the missing part.** The model now follows the crop mix
   and yields of every year, satellite leaf area and land cover. Rapeseed (1 % of arable
   land in 1961, 13 % now) and winter wheat moved cropland water use from August to April,
@@ -520,6 +525,65 @@ relative to 1961-1990 (median of 94 gauges):
 * 2021-2025 is 12 % short. These years are few and include the drought of 2022; the
   clear-cut factor is also at its largest there, so a part may be that it is set too high.
 
+### Does deep groundwater explain the rest?
+
+The surface model keeps groundwater in two stores per catchment; the slower one empties with a
+time constant of about 320 days everywhere. Real aquifers could remember longer: after a run
+of dry years they would keep base flow low for years, and the model would forget. MODFLOW 6
+is now installed (`tools/install_mf6.sh`) and was used to test this (`voda/model/aquifer.py`).
+
+**What boreholes and springs say** (`aq_memory.csv`, `aq_memory_blocks.csv`). 454 boreholes
+and 60 springs with long records were compared with the model's recharge passed through one
+store with a time constant between a month and 13 years.
+
+* The typical record follows the recharge of the last 4 months (half lie between 2 and 12).
+  18 % remember two years or more: springs more often than boreholes, and the Cretaceous
+  around the Svitava (median 6 months, upper quarter 4 years).
+* Measured levels and the model's storage move together in five-year blocks (in standard
+  deviations of 1971-1990): 2016-2020 -0.94 against -0.95, 2021-2025 -0.06 against -0.03.
+  Groundwater was back to normal in 2021-2025. The rivers stayed 12 % below the model, so
+  that water is not missing in the ground.
+* After 1991 measured levels sit slightly above the model (+0.17 in 1991-2000), not below.
+  The step of 1991 in the rivers has no counterpart in the groundwater.
+
+**The aquifer model.** One layer on a 500 m grid over the whole basin (101,522 cells), monthly
+from 1961 to 2025. It receives the share of recharge that the surface model sends to its slow
+store (32 mm a year). Water leaves to the streams of the 1:10 000 network inside each cell, at
+their bed level, and at the ground surface. Transmissivity and storage are set by rock group
+from textbook ranges (crystalline 5 m²/day and 1 %, flysch 2 and 0.8 %, Neogene 30 and 5 %,
+Cretaceous 150 and 3 %, Quaternary gravel 500 and 12 %). The outflow replaces the slow store
+and the result is routed again with reservoirs and water use. Nine runs span a hundredfold
+range of how fast the aquifers respond (`aq_test.csv`).
+
+| | Measured | Model | Nine aquifer runs |
+|---|---|---|---|
+| Mean flow, 1961-1990 to 2011-2025 | -28 % | -25 % | -24 to -26 % |
+| Low flow Q355 | -31 % | -28 % | -21 to -27 % |
+| Gap 1991-1995 | | -6 % | -6 to -8 % |
+| Gap 2016-2020 | | +3 % | -4 to +2 % |
+| Gap 2021-2025 | | -12 % | -11 % |
+| Median KGE 1981-2010 | | 0.68 | 0.66 to 0.69 |
+
+* **Deep groundwater does not explain the rest.** No run changes the decline of mean flow.
+  Every run makes the decline of low flow smaller, because an aquifer that remembers wet
+  decades holds up low flow in dry ones. That moves the model away from the measurements.
+* The gap of 2021-2025 shrinks by one point, the gap of 1991-1995 grows by up to two. The
+  drought years 2016-2020 fit better in most runs.
+* Simulated heads follow the boreholes about as well as the simple store does (rank
+  correlation 0.41-0.56 against 0.53) with half the measured swing or less. The boreholes
+  prefer the runs with small storage, that is the fast ones. They do not pin the rock
+  properties, so the result rests on the range, not on one fitted run.
+* **Where it does help: the Svitava.** Low flow at Bílovice was 0.45 m³/s against 1.19
+  measured; the aquifer runs give 0.64-0.88 (`aq_test_gauges.csv`). The Bečva and the Svratka
+  improve too. The Morava at Strážnice and the Dyje at Ladná get too much low flow (8.8-12.7
+  against 7.8 measured at Strážnice), so the aquifer is not adopted in the model as it stands.
+
+Limits: one layer, no confined deep aquifers under the Neogene clays, no pumping in the
+aquifer model (it stays in the river model), most boreholes stand in floodplains and follow
+the river. The conclusion is about the basin as a whole. For a single structure, such as the
+Cretaceous of the Svitava with Brno's wells at Březová, a local model with real rock data
+would be the next step, and the tools are now in place.
+
 ### Reservoir rules from documents and measurements
 
 ![reservoir rules](fig/reservoir_rules.png)
@@ -826,8 +890,8 @@ operating manuals (rules fitted to measured outflow and storage, generic rule fo
 reservoirs), crop areas by region before 2000 (national trend), water use before 1980 (assumed rise), 1980-1997 (national course of each sector) and abroad (none), private wells (estimated from census counts),
 streams abroad from OpenStreetMap (derived from terrain), Slovak gauges (none), per-user
 abstraction register (named users above 0.5 mil. m³ a year, rest spread). The groundwater
-model input for MODFLOW 6 is written (`data/results/mf6/` after running
-`voda.model.mf6_export`), but the solver could not be installed here, so it has not been run.
+model in MODFLOW 6 runs for the whole basin with rock properties from textbook ranges
+(`voda.model.aquifer`); measured transmissivities and storage were not available.
 
 ## 8. What would improve it most
 

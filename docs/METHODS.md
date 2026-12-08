@@ -352,14 +352,33 @@ assumptions made here, not the operator's. Measures are run under the observed c
 and under six climate-model runs chosen to span the ensemble (driest to wettest change in
 low flow).
 
-## 9. Coupling to MODFLOW
+## 9. Groundwater model (MODFLOW 6)
 
-The groundwater side is conceptual (stores per unit). The run outputs what a groundwater
-model needs: recharge per unit and day, base flow, and the stream network with flows.
-`voda/model/mf6_export.py` writes these for a chosen hydrogeological region as inputs for
-FloPy/MODFLOW 6 (recharge array, stream segments with stage, wells). Tested on region 1652:
-the input files are written (144 x 183 cells of 250 m); the MODFLOW solver itself was not
-available in this environment, so the groundwater model has not been run.
+The groundwater side of the surface model is conceptual (two linear stores per unit).
+MODFLOW 6 (6.8.2, installed by `tools/install_mf6.sh` from conda-forge) is coupled to it in
+`voda/model/aquifer.py`:
+
+* **Grid.** 500 m cells in EPSG:3035 over all units (377 x 556, 101,522 active), one layer,
+  confined form (constant transmissivity), monthly stress periods 1961-2025 after a steady
+  state with the mean recharge of 1961-1990.
+* **Recharge.** The share of the surface model's recharge that goes to its slow store
+  (`fslow`, 13-70 % by rock group), per unit and month, with the volume per unit kept.
+* **Outflow.** Drains at the bed level of the streams inside each cell (58 % of cells), with
+  conductance 12 T L²/A (a hillslope draining to a stream of length L in a cell of area A),
+  and a drain at ground level in every cell.
+* **Properties.** Transmissivity and storage coefficient by rock group, mixed with Quaternary
+  gravel by its share in the unit. Starting values from textbook ranges; runs multiply
+  transmissivity by 0.1-10 and storage by 1/3-3.
+* **Coupling back.** The slow store's outflow is rebuilt from the recharge and replaced by
+  the aquifer's outflow per unit (spread evenly within the month); the result is routed again
+  with reservoirs and water use (`Basin.run(generated=...)`) and compared with the gauges
+  like any other run. One-way: the aquifer does not change recharge or evaporation.
+* **Checks.** Water balance (32.1 mm a year in, 32.7 out, the difference is storage released);
+  simulated heads against 454 boreholes (monthly anomalies); `python -m voda.model.aquifer
+  memory` compares boreholes and springs with the recharge directly.
+
+One run takes 3-8 minutes. `voda/model/mf6_export.py` still writes input for a single
+hydrogeological region at finer resolution.
 
 ## 10. Main limitations
 
