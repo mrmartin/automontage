@@ -220,12 +220,48 @@ def radiation_factor(index=None) -> pd.DataFrame:
     return np.where(warm, f.warm.reindex(index.year).values, f.cold.reindex(index.year).values).astype(np.float32)
 
 
+def wind_correction(index):
+    """Yearly factor on the interpolated wind (data/model/wind_factor.csv, from voda.model.windtest): from 1991
+    the field follows the professional stations, because most of the fall at the volunteer climate stations
+    comes from changes of site, instrument and observing practice. 1.0 if the table is missing."""
+    f = MODEL / "wind_factor.csv"
+    if not f.exists():
+        return np.ones(len(index), np.float32)
+    t = pd.read_csv(f, index_col="year").factor
+    t = t.reindex(range(index.year.min(), index.year.max() + 1)).bfill().ffill()
+    return t.reindex(index.year).values.astype(np.float32)
+
+
+def adopt_wind():
+    """Put the corrected wind and its demand into forcing.nc without interpolating everything again:
+    F <- uncorrected field (data/cache/met_F.npy) x wind_correction, PET <- data/cache/pet_D.npy
+    (voda.model.windtest demand). Same result as main()."""
+    import os
+    import xarray as xr
+    CACHE = ROOT / "data/cache"
+    ds = xr.open_dataset(MODEL / "forcing.nc").load()
+    ds.close()
+    index = pd.DatetimeIndex(ds.time.values)
+    F = np.load(CACHE / "met_F.npy")
+    assert F.shape == ds.F.shape
+    ds["F"] = (("unit", "time"), F * wind_correction(index)[None, :])
+    ds["PET"] = (("unit", "time"), np.load(CACHE / "pet_D.npy"))
+    ds.attrs["wind"] = "F scaled by data/model/wind_factor.csv from 1991 (professional stations); PET computed with it"
+    enc = {v: dict(zlib=True, complevel=4, dtype="float32") for v in ds.data_vars}
+    ds.to_netcdf(MODEL / "forcing.tmp.nc", encoding=enc)
+    os.replace(MODEL / "forcing.tmp.nc", MODEL / "forcing.nc")
+    w = pd.read_parquet(MODEL / "units.parquet").sort_values("uid").area_km2.values
+    yr = pd.Series((ds.PET.values * (w / w.sum())[:, None]).sum(0), index=index).groupby(index.year).sum()
+    print("PET mm 1961-1990", round(float(yr.loc[1961:1990].mean())), "2011-2025", round(float(yr.loc[2011:2025].mean())))
+
+
 def pet_variants(which=("A", "B", "C")):
     """Evaporative demand rebuilt from the station records, written to data/cache/pet_<variant>.npy (unit, time).
 
     A: humidity as anomalies and wind and sunshine as ratios to the station normals (as temperature and
        precipitation), so that stations entering and leaving do not move the field
-    B: A + radiation scaled by the measured-radiation factor of the year            <- the model
+    B: A + radiation scaled by the measured-radiation factor of the year            <- the model until 8 Dec 2026;
+       since then B with the wind of wind_correction() (variant D, voda.model.windtest demand)
     C: B + wind held at its 1961-1990 monthly mean (what if the measured drop of wind is instrumental)
     """
     import xarray as xr
@@ -290,6 +326,8 @@ def main():
     res["TMI"] = np.minimum(res["TMI"], res["T"])
     if "H" in res:
         res["H"] = np.clip(res["H"], 20, 100)
+    if "F" in res:
+        res["F"] = res["F"] * wind_correction(index)[None, :]
     rf = radiation_factor(index)[None, :] if "SSV" in res else None
     doy = index.dayofyear.values
     pet = np.empty_like(res["T"])
@@ -317,5 +355,7 @@ if __name__ == "__main__":
     import sys
     if len(sys.argv) > 1 and sys.argv[1] == "pet":
         pet_variants()
+    elif len(sys.argv) > 1 and sys.argv[1] == "adopt_wind":
+        adopt_wind()
     else:
         main()
