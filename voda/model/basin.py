@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import os
+
 import numpy as np
 import pandas as pd
 
@@ -68,6 +70,10 @@ class Basin:
             self.P = np.ascontiguousarray(ds.P.values, np.float32)
             self.T = np.ascontiguousarray(ds["T"].values, np.float32)
             self.PET = np.ascontiguousarray(ds.PET.values, np.float32)
+            alt = os.environ.get("VODA_PET")          # test another evaporative demand: (unit, day from 1960) array
+            if alt:
+                t0 = (pd.Timestamp(start) - pd.Timestamp("1960-01-01")).days
+                self.PET = np.ascontiguousarray(np.load(alt, mmap_mode="r")[:, t0:t0 + self.PET.shape[1]], np.float32)
             ds.close()
         self.gauges = pd.read_parquet(MODEL / "gauges.parquet")
         self.gauges = self.gauges[self.gauges.uid >= 0].reset_index(drop=True)
