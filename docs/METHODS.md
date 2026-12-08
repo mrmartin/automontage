@@ -398,8 +398,9 @@ hydrogeological region at finer resolution.
    together with the reservoir rules (1 point of mean flow, 4 of low flow); a non-linear
    groundwater store (no effect); evaporative demand from measured radiation, evaporation
    under snow and the clear-cuts (now in the model). Still open: radiation before 1984
-   rests on one station; measured wind fell by 18 % after about 2003, and whether that is
-   real or instrumental changes the rise of demand by about 3 points; the step of 1991
+   rests on one station; measured wind fell by 17 %, mostly not for real (tested against
+   ERA5 and the professional stations; correcting it raises the rise of demand from 12 to
+   14 %; not yet adopted); the step of 1991
    (rain gauges, rating curves). Consequence: projected declines are probably understated
    by about a tenth.
 2. Reservoir rules are documented for Vranov only (and one line for Brno). Twenty more are

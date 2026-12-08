@@ -181,6 +181,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><a href="#forest">Forest</a></li>
     <li><a href="#demand">Evaporation, snow</a></li>
     <li><a href="#aquifer">Deep groundwater</a></li>
+    <li><a href="#wind">Wind</a></li>
     <li><a href="#dams">Reservoir rules</a></li>
     <li><a href="#streams">Small streams</a></li>
     <li><a href="#future">The future</a></li>
@@ -213,12 +214,13 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
 
 <section id="minute">
   <p class="kicker">In one minute</p>
-  <h2>Ten things the work shows</h2>
+  <h2>Eleven things the work shows</h2>
   <div class="text">
   <ul>
     <li><strong>The drying is climatic.</strong> Runs with and without reservoirs and water use fall alike (−26 % and −27 % at the outlet). Water use takes 2.2 % of the outflow.</li>
     <li><strong>The model now reproduces about 90 % of it.</strong> Mean flow −25 % against −28 % measured, low flow −28 % against −31 %. Until this round it was 70 %.</li>
     <li><strong>Three corrections closed most of the gap.</strong> The sun grew stronger than sunshine hours say. Snow-covered ground evaporated too much in the model. And the bark-beetle clear-cuts were missing.</li>
+    <li><strong>Wind is probably the last piece of the trend.</strong> The fall of measured wind (−17 %) comes from volunteer stations and their changes of site and instrument; professional stations show −8 %, the reanalysis −2 %. With that corrected, the model gives −26 % and −32 % against −28 % and −31 % measured. Tested, not yet adopted.</li>
     <li><strong>Deep groundwater is not the rest.</strong> A groundwater model of the whole basin leaves the decline of mean flow unchanged and makes the decline of low flow smaller. Boreholes had recovered by 2021–2025 while the rivers were still 12 % short.</li>
     <li><strong>Rapeseed is not the cause.</strong> Crops moved their water use from August to April. Over the year, rapeseed changes basin runoff by −0.1 mm out of about 120.</li>
     <li><strong>Neither are people and wells.</strong> The basin has as many people as in 1980, each household uses half the water of 1989, and registered abstraction halved. Water not returned to the rivers rose by 0.5 mm a year; runoff fell by 39 mm. Private wells take a few per cent of summer low flow in small streams.</li>
@@ -478,7 +480,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
       <figcaption>Snow days fell by 35–50 % at every elevation. The model was not fitted to these.</figcaption>
     </figure>
   </div>
-  <div class="note"><p><strong>How sure is this?</strong> The model now reproduces <span id="t-now"></span>. The test fit that never saw 2011–2025 gives nearly the same (−24 % and −27 %). Three cautions. Evaporation pans (median of 7 stations) rose 12.5 %; the old demand gives 11 % at the same places and days, the new one 15 %, so the pans do not decide between them. Measured wind fell 18 % after about 2003; if that is the instruments and not the air, demand rose another 3 points and the gap would close fully. And the step of 1991 looks like a change in measuring (rain gauges, rating curves, a single radiation station before 1984), which no process in the model can supply.</p></div>
+  <div class="note"><p><strong>How sure is this?</strong> The model now reproduces <span id="t-now"></span>. The test fit that never saw 2011–2025 gives nearly the same (−24 % and −27 %). Three cautions. Evaporation pans (median of 7 stations) rose 12.5 %; the old demand gives 11 % at the same places and days, the new one 15 %, so the pans do not decide between them. Measured wind fell 17 %; that fall is mostly not real (<a href="#wind">experiment 6</a>), and correcting it adds 2 points of demand and closes the yearly gap. And the step of 1991 looks like a change in measuring (rain gauges, rating curves, a single radiation station before 1984), which no process in the model can supply.</p></div>
 </section>
 
 <section id="aquifer">
@@ -510,8 +512,36 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   <div class="note"><p><strong>How sure is this?</strong> The rock properties are textbook ranges, not measurements, so the nine runs span a hundredfold range of aquifer response and the conclusion holds in all of them. Simulated levels follow the boreholes about as well as the simple store (rank correlation 0.41–0.56) with half the measured swing. Most boreholes stand in floodplains and follow the river. The aquifer raises low flow too much on the lower Morava and Dyje, so it is not adopted in the model.</p></div>
 </section>
 
+<section id="wind">
+  <p class="kicker">Experiment 6 · wind</p>
+  <h2>Most of the fall in wind is in the measuring</h2>
+  <p class="text">Wind carries moist air away, so less wind means less evaporation. The stations show wind falling by 17 % since the 1990s, and the model believed them. That fall held demand down and was the last open piece of the evaporation side. It was checked against a record that no anemometer can disturb: the ERA5 reanalysis, which builds wind from air pressure and upper-air soundings.</p>
+  <div class="two">
+    <figure>
+      <h4>Three records of the same wind</h4>
+      <p class="sub">Yearly wind speed, 1961–1990 = 100, five-year means. Median of the stations in each group; reanalysis at the same places.</p>
+      <div class="legend" id="lg-wind"></div>
+      <div class="chart" id="c-wind"></div>
+      <figcaption>The 11 professional stations had anemometers on a mast throughout. At many of the 41 volunteer climate stations wind was estimated or read from simple instruments until automation, and the daily mean came from three readings.</figcaption>
+    </figure>
+    <figure>
+      <h4>Where the fall sits</h4>
+      <p class="sub">Change of wind speed, 1961–1990 to 2011–2025, %. Median station of each group.</p>
+      <div id="c-windg"></div>
+      <figcaption>45 of the 52 stations moved at least once, typically by 600 m. At 46, one sudden step describes the record better than a trend. The windiest, most exposed sites changed least.</figcaption>
+    </figure>
+  </div>
+  <figure>
+    <h4>The model with the wind of the professional stations</h4>
+    <p class="sub">Change of low flow Q355, 1961–1990 to 2011–2025, %, median of 96 gauges. Mean flow at the right.</p>
+    <div id="c-windt"></div>
+    <figcaption id="cap-windt"></figcaption>
+  </figure>
+  <div class="note"><p><strong>How sure is this?</strong> Two independent records agree that most of the fall is not real. Some real decline is likely: trees and buildings grew around stations and in the landscape, and the reanalysis cannot see that. So the correction follows the professional stations (their joint series: −6 %), not the reanalysis (−2 %). The published Czech studies (Brázdil and others, 2017 and 2019) could not be read from here; their summaries say raw wind trends are strongly overstated by relocations and automation.</p><p><strong>What the rivers say.</strong> The yearly and low-flow declines now match the measurements, also in the test fit that never saw 2011–2025 (−25 % and −29 %; before −24 % and −27 %). Two things do not improve. Summer flow falls by 38 % in the model against 31 % measured, with either wind. And the day-to-day fit in 2011–2025 is a little lower after fitting again (0.59 against 0.61). So the rivers do not contradict the correction, and they do not prove it. This is a test: the model on the rest of this page still uses the uncorrected wind.</p></div>
+</section>
+
 <section id="dams">
-  <p class="kicker">Experiment 6 · reservoir rules</p>
+  <p class="kicker">Experiment 7 · reservoir rules</p>
   <h2>Each dam run by its own rule</h2>
   <p class="text">The first version ran all 39 reservoirs by one generic rule. Now Vranov follows its published dispatch graph, 21 dams follow rules fitted to their measured outflow and storage, and 17 small ones keep the generic rule. Only Vranov's graph is public.</p>
   <div class="two">
@@ -634,7 +664,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <div><span class="chip kept">Kept · small</span></div><div><p class="what">Humidity, wind and sunshine as departures from station normals</p><p>Stations opening and closing no longer shift the field. Alone: mean-flow decline −20 → −22 %.</p></div>
     <div><span class="chip kept">Kept</span></div><div><p class="what">Snow-covered ground evaporates at a quarter of demand</p><p>An assumed value, not fitted. Mean-flow decline −20 → −23 % alone. Simulated snow days match 37 stations in both periods.</p></div>
     <div><span class="chip kept">Kept</span></div><div><p class="what">Fitting again with all three</p><p>Fit improves in every period (0.68 → 0.69, 0.61 → 0.62 in 2011–2025). Decline −25 % mean, −28 % low flow against −28 % and −31 % measured.</p></div>
-    <div><span class="chip open">Open</span></div><div><p class="what">Wind held at its 1961–1990 level</p><p>Measured wind fell 18 % after about 2003. If that is the instruments, demand rose 15 % and not 12 %, and the model would give −26 % and −31 %: the gap closed. Not adopted, because nothing shows the fall is false, and evaporation pans do not decide.</p></div>
+    <div><span class="chip open">Found · open</span></div><div><p class="what">Wind following the professional stations</p><p>The 17 % fall of measured wind sits in the volunteer climate stations (−31 %); professional stations show −8 %, the reanalysis −2 %. With wind corrected, demand rises 14 % and not 12 %, and the model gives −26 % and −32 % (measured −28 % and −31 %). Not yet in the model: adopting it means running everything again.</p></div>
     <div><span class="chip none">Ruled out</span></div><div><p class="what">Decline following people</p><p>Measured decline at 96 gauges against population density, population change, built-up share and pumping upstream: no relation (rank correlations between −0.13 and +0.12).</p></div>
     <div><span class="chip drop">Rejected</span></div><div><p class="what">Vranov's dispatch graph taken literally</p><p>Releasing the tabulated amounts drained the simulated reservoir every summer. Measured outflow shows the table is a ceiling.</p></div>
     <div><span class="chip kept">Kept</span></div><div><p class="what">Releases scaled to the model's own inflow</p><p>Fitted rules applied unscaled made the big dams worse, because simulated inflow differs from measured by up to 24 %. Scaling lets the reservoir fill and empty as observed.</p></div>
@@ -694,7 +724,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   <h2>What would improve it most</h2>
   <div class="log">
     <div><span class="chip open">1</span></div><div><p class="what">Regional recalibration</p><p>The west–east error in mean flow is also behind the low flow below Dalešice. A second calibration round with regional parameters is the next modelling step.</p></div>
-    <div><span class="chip open">2</span></div><div><p class="what">Wind, and the step of 1991</p><p>Station histories (new anemometers, moved masts, new rain gauges, new rating curves) would show whether the fall in wind is real and whether the step of 1991 is a change in measuring. Wind decides the last 3 points of demand.</p></div>
+    <div><span class="chip open">2</span></div><div><p class="what">Adopt the corrected wind; then the step of 1991</p><p>Putting the corrected wind into the model changes every number once more, including the future (demand 2 points higher today). The step of 1991 is untouched by wind. Station histories of rain gauges and rating curves would show whether it is a change in measuring.</p></div>
     <div><span class="chip open">3</span></div><div><p class="what">Request the operating manuals</p><p>Dalešice, Vír, Nové Mlýny, Brno and the water-supply reservoirs, from Povodí Moravy under act 106/1999 Sb. The titles are listed in <code>data/human/README_operation.md</code>. Written rules would replace fitted ones and make the storage measures concrete.</p></div>
     <div><span class="chip open">4</span></div><div><p class="what">A second radiation record before 1984</p><p>Only Hradec Králové measured radiation before 1984, and the whole early correction rests on it. A long Austrian or Slovak record would confirm or shift the dimmer decades.</p></div>
     <div><span class="chip open">5</span></div><div><p class="what">Observations of drying streams, and regional climate projections</p><p>Drought-monitoring surveys to fit the small-stream rule; EURO-CORDEX or the Czech PERUN scenarios to see whether regional models reproduce the recent dry years.</p></div>
@@ -705,7 +735,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><code>docs/REPORT.md</code> results, <code>docs/METHODS.md</code> how it works, <code>docs/DATA.md</code> sources and licences.</li>
     <li><code>data/results/tables/</code> holds every number on this page; <code>data/results/reach_stats_hist.parquet</code> has all 55,611 reaches.</li>
   </ul></div>
-  <footer>Morava and Dyje basin water model. All figures are from the model run of 8 December 2026, after the corrections to evaporative demand, snow and clear-cuts and a new fit. The forest test and the reservoir-rule comparison use the model of 7 December and say so. Groundwater test of 8 December. Hover or tap the charts for values.</footer>
+  <footer>Morava and Dyje basin water model. All figures are from the model run of 8 December 2026, after the corrections to evaporative demand, snow and clear-cuts and a new fit. The forest test and the reservoir-rule comparison use the model of 7 December and say so. Groundwater and wind tests of 8 December. Hover or tap the charts for values.</footer>
 </section>
 </div>
 
@@ -1059,6 +1089,26 @@ lineChart('c-vranov', {x: MONL, y: [50, 105], yTicks: [50, 60, 70, 80, 90, 100],
   $('#t-aqblk').textContent = sgn(A.blocks.obs[i], 2) + ' measured, ' + sgn(A.blocks.model[i], 2) + ' model, in';
   const b = A.gauges.find(r => r.g.startsWith('Bílovice') && r.p === '2011-2025');
   $('#t-aqbil').textContent = b.m.toFixed(2) + ' m³/s against ' + b.o.toFixed(2) + ' measured; with the aquifer it is ' + b.lo.toFixed(2) + '–' + b.hi.toFixed(2);
+})();
+
+/* wind */
+(function () {
+  const W = D.wind;
+  const S = [{name: 'Reanalysis (ERA5)', short: 'reanalysis', color: 'var(--ink-3)', v: W.era5}, {name: '11 professional stations', short: 'professional', color: 'var(--s1)', v: W.pro}, {name: 'All 52 stations (the model so far)', short: 'all stations', color: 'var(--s2)', v: W.all}];
+  legend('lg-wind', S.map(s => ({name: s.name, color: s.color})));
+  lineChart('c-wind', {x: W.year, y: [75, 110], yTicks: [80, 90, 100, 110], ref: 100, xTicks: [0, 20, 40, 60].filter(i => i < W.year.length), series: S, h: 320,
+    label: 'Wind speed of stations and reanalysis, index 1961-1990 = 100', vFmt: v => v.toFixed(0)});
+  const GN = {'professional (synoptic)': 'Professional stations', 'climatological': 'Volunteer climate stations', 'calmest quarter': 'Calmest quarter of sites', 'middle half': 'Middle half', 'windiest quarter': 'Windiest quarter', 'moved at least once': 'Moved at least once', 'never moved': 'Never moved', 'all long-record stations': 'All stations'};
+  const R = [{label: 'Reanalysis at the stations', bar: W.groups[0].e, color: 'var(--ink-3)', val: sgn(W.groups[0].e, 0) + ' %'}];
+  W.groups.forEach(r => R.push({label: GN[r.g] + ' (' + r.n + ')', bar: r.c, wh: [r.lo, Math.min(r.hi, 0)], val: sgn(r.c, 0) + ' %',
+    tip: '<b>' + GN[r.g] + '</b><br>' + r.n + ' stations<br>median ' + sgn(r.c, 1) + ' %<br>middle half ' + sgn(r.lo, 1) + ' to ' + sgn(r.hi, 1) + ' %<br>series that single steps cannot move: ' + sgn(r.fd, 1) + ' %<br>reanalysis at the same places: ' + sgn(r.e, 1) + ' %'}));
+  rows('c-windg', {d: [-45, 0], ticks: [-40, -20, 0], tFmt: k => sgn(k, 0), labW: '44%', valW: '56px', rows: R});
+  const LN = {'measured': 'Measured', 'model now': 'Model now', 'corrected wind, same parameters': 'Corrected wind, same parameters', 'corrected wind, wind split': 'Corrected wind, test fit (never saw 2011–25)', 'corrected wind, wind final': 'Corrected wind, fitted again'};
+  const T = W.test.map(r => ({label: LN[r.k] || r.k, bar: r.q, color: r.k === 'measured' ? 'var(--ink)' : r.k === 'model now' ? 'var(--ink-3)' : 'var(--s1)', val: sgn(r.q, 0) + ' % · mean ' + sgn(r.m, 0) + ' %',
+    tip: '<b>' + (LN[r.k] || r.k) + '</b><br>low flow Q355 ' + sgn(r.q, 1) + ' %<br>mean flow ' + sgn(r.m, 1) + ' %<br>summer flow ' + sgn(r.s, 1) + ' %' + (r.kc == null ? '' : '<br>fit 1981–2010: ' + r.kc.toFixed(2) + ', 2011–2025: ' + r.kl.toFixed(2) + '<br>gap 1991–1995: ' + sgn(r.g91, 1) + ' %<br>gap 2021–2025: ' + sgn(r.g21, 1) + ' %')}));
+  rows('c-windt', {d: [-36, 0], ticks: [-30, 0], tFmt: k => sgn(k, 0), labW: '44%', valW: '136px', rows: T});
+  const a = W.test.find(r => r.k === 'model now'), b = W.test[W.test.length - 1];
+  $('#cap-windt').textContent = 'Evaporative demand then rises 14 % instead of 12 %. The shortfall of 2021–2025 goes from ' + sgn(a.g21, 0) + ' % to ' + sgn(b.g21, 0) + ' %; the step of 1991 stays (' + sgn(a.g91, 0) + ' % and ' + sgn(b.g91, 0) + ' %). Hover the bars for the fit.';
 })();
 
 /* dams dumbbell */

@@ -18,6 +18,12 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
   evaporation switched off under snow (23-35 fewer snow days a year), and the bark-beetle
   clear-cuts, which work the other way. What is left appears as a step in 1991 and looks
   like a change in measurement rather than in climate; it is not yet found.
+* **Most of the measured fall in wind is not real, and correcting it closes the yearly gap
+  (tested, not yet in the model).** Station wind fell by 17 %. The fall sits in the 41
+  volunteer climate stations (-31 %); the 11 professional stations show -8 % and the ERA5
+  reanalysis -2 %. With wind following the professional stations, evaporative demand rose
+  14 % and not 12 %, and the model gives -26 % mean flow and -32 % low flow (measured -28 %
+  and -31 %). All other numbers in this report still use the uncorrected wind.
 * **Deep groundwater is not the missing part either.** A groundwater model of the whole
   basin (MODFLOW 6, nine runs over a hundredfold range of aquifer response) leaves the decline
   of mean flow at 24-26 % and makes the decline of low flow smaller, not larger. Boreholes and
@@ -153,7 +159,8 @@ What is still wrong:
   explain little (next section).
   Water use was the second suspect; it explains about a twentieth (section after next).
 * **What is still open.** Evaporative demand is now computed with measured radiation (see
-  below). Open are the step of 1991, the wind records and the precipitation records. The
+  below). Wind is tested and is probably the last part of the trend (section "Is the fall in
+  wind real?"). Open are the step of 1991 and the precipitation records. The
   observed decline is nearly the same everywhere (-28 ± 8 %), which points to a basin-wide
   cause of this kind and not to local errors. There is also a regional pattern in the mean
   flow itself: the model has 5-7 % too little water west of Brno and about 17 % too much in
@@ -442,9 +449,9 @@ directly. Measured radiation as a share of the formula's value, April-September:
 * Humidity, wind and sunshine are now interpolated as departures from each station's
   normal, like temperature. This matters little: humidity in the model field falls by 5.2 %,
   at the long-record stations by 6.1 % (`demand_inputs.csv`).
-* **Wind is the open point.** Measured wind fell by 18 % after about 2003 (52 long-record
-  stations). If real, the numbers stand. If it is partly the change of instruments at
-  automation, demand rose by 15 %, not 12 %.
+* **Wind was the open point** and has since been tested (section "Is the fall in wind
+  real?" below): most of the 17 % fall of measured wind is not real, and with it corrected
+  demand rose by 14 %, not 12 %.
 * Measured pan evaporation cannot settle it: at the 7 stations with long records it rose
   12.5 % (May-September, 1971-1990 to 2011-2025), between the old calculation (11.0 %) and
   the new one (15.3 %) at the same places and days. Single stations range from 3 % to 27 %.
@@ -524,6 +531,66 @@ relative to 1961-1990 (median of 94 gauges):
   flow gauges, the single radiation station before 1984.
 * 2021-2025 is 12 % short. These years are few and include the drought of 2022; the
   clear-cut factor is also at its largest there, so a part may be that it is set too high.
+
+### Is the fall in wind real?
+
+Less wind means less evaporation. In the model, wind comes from station records, and these
+fall by 17 % between 1961-1990 and 2011-2025. This held the rise of evaporative demand at
+12 %. The fall was checked in three ways (`voda/model/windtest.py`).
+
+**1. Against the reanalysis.** ERA5 builds near-surface wind from air pressure, soundings
+and satellites; it does not use the anemometers on land. At the places and days of the 52
+long-record stations it gives -2 %.
+
+**2. By kind of station** (`wind_groups.csv`; median station, 1961-1990 to 2011-2025):
+
+| group | stations | change | middle half | change that single steps cannot make | ERA5 at the same places |
+|---|---|---|---|---|---|
+| all | 52 | -17 % | -36 to -4 % | -20 % | -2 % |
+| professional (synoptic) | 11 | -8 % | -9 to 0 % | +1 % | -2 % |
+| volunteer climate stations | 41 | -31 % | -41 to -5 % | -22 % | -2 % |
+| calmest quarter of sites | 13 | -3 % | -34 to +13 % | | -3 % |
+| middle half | 26 | -32 % | -37 to -16 % | | -2 % |
+| windiest quarter | 13 | -9 % | -14 to -6 % | | -1 % |
+
+* The professional stations had anemometers on a mast throughout. At volunteer stations
+  wind was long estimated or read from simple instruments three times a day, until
+  automation around 2000-2010.
+* 45 of the 52 stations moved at least once (median 630 m). At 46, one sudden step
+  describes the record better than a straight line.
+* The joint series of the professional stations is 6 % lower in 2011-2025 than in
+  1961-1990. A real decline of that size is plausible: trees and buildings grew, around
+  stations and in the landscape, and ERA5 cannot see that.
+* Published work on Czech wind (Brázdil and others, 2017 and 2019) could not be read from
+  here (host blocked); its abstracts say raw trends are strongly overstated by relocations
+  and automation and that a smaller decline remains after homogenisation. That agrees.
+
+**3. In the model.** Wind was scaled, year by year from 1991, so that the model field
+follows the professional stations (`data/model/wind_factor.csv`; +11 % in 2010, +13 to
++16 % after). Demand then rises from 633 to 724 mm (+14 %) instead of 710 mm (+12 %).
+Change 1961-1990 to 2011-2025, median of 96 gauges (`wind_test.csv`):
+
+| | mean flow | summer flow | low flow Q355 | KGE 1981-2010 | KGE 2011-2025 | gap 1991-1995 | gap 2021-2025 |
+|---|---|---|---|---|---|---|---|
+| measured | -27.7 % | -30.7 % | -31.4 % | | | | |
+| model now | -24.7 % | -37.6 % | -27.8 % | 0.68 | 0.61 | -6 % | -12 % |
+| corrected wind, same parameters | -26.5 % | -38.8 % | -31.5 % | 0.68 | 0.61 | -6 % | -10 % |
+| corrected wind, test fit on 1981-2010 only | -25.1 % | -37.6 % | -29.5 % | 0.67 | 0.60 | -6 % | -11 % |
+| corrected wind, fitted again | -26.4 % | -39.1 % | -31.8 % | 0.67 | 0.59 | -5 % | -10 % |
+
+* The decline of mean and low flow now matches the measurements. The test fit, which
+  never saw 2011-2025, moves from -24 % and -27 % to -25 % and -29 %.
+* The rivers do not prove the correction. Summer flow falls more in the model than
+  measured (38 % against 31 %) with either wind, so the model puts too much of the decline
+  into summer and too little into the rest of the year. The fit to daily flow in 2011-2025
+  is slightly lower after fitting again (0.59 against 0.61). And measured flow in 2011-2020
+  becomes 3-5 % higher than modelled, while in 2021-2025 it stays 10 % lower.
+* The step of 1991 is untouched.
+
+**Conclusion.** Two independent records say most of the fall is not real, so the corrected
+wind is the better input. It is not yet adopted: that needs a new fit and a full rerun of
+history, future and measures. Expect about 2 points more drying in the past, and somewhat
+drier futures, because today's demand is the starting point of the projections.
 
 ### Does deep groundwater explain the rest?
 
@@ -911,9 +978,10 @@ model in MODFLOW 6 runs for the whole basin with rock properties from textbook r
    PERUN) beside the global models, to see whether they reproduce the recent dry years.
 6. **Running the groundwater model** for the Cretaceous and Neogene basins, where the
    simple storage fails (Svitava).
-7. **Wind, and the step of 1991.** Whether the 18 % drop of measured wind is real decides
-   3 points of evaporative demand; station histories (instrument changes) from ČHMÚ would
-   settle it. The remaining shortfall of 1991-2010 should be checked against rain-gauge
-   and flow-gauge histories.
+7. **Adopting the corrected wind, and the step of 1991.** The corrected wind is tested
+   but not in the model; adopting it means one more full rerun. Station histories
+   (instrument changes) from ČHMÚ would replace the correction by a homogenised record.
+   The remaining shortfall of 1991-2010 should be checked against rain-gauge and
+   flow-gauge histories.
 8. **The full abstraction register**, well yields from the borehole database of the Czech
    Geological Survey, and Austrian and Slovak water use.

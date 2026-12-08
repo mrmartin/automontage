@@ -84,6 +84,11 @@ D['aq']=dict(mem=[dict(k=a.kind,r=a.rock,n=int(a.n),t=a.tau_median,lo=a.tau_q25,
     test=[dict(k=a.case,tx=(None if pd.isna(a.transmissivity_x) else round(a.transmissivity_x,2)),sx=(None if pd.isna(a.storage_x) else round(a.storage_x,2)),m=round(a.mean_flow_change,1),q=round(a.q355_change,1),
                g91=(None if pd.isna(a._10) else round(a._10,1)),g21=(None if pd.isna(a._16) else round(a._16,1)),rho=(None if pd.isna(a.boreholes_rho) else round(a.boreholes_rho,2))) for a in at.itertuples()],
     gauges=[dict(g=a.gauge,p=a.period,o=a.measured,m=a.model,lo=float(min(getattr(a,c) for c in runs)),hi=float(max(getattr(a,c) for c in runs))) for a in ag.itertuples()])
+wf=pd.read_csv('data/model/wind_factor.csv').dropna(subset=['professional']); wg=pd.read_csv(T+'wind_groups.csv'); wt=pd.read_csv(T+'wind_test.csv')
+D['wind']=dict(year=wf.year.tolist(),pro=(100*wf.professional).round(1).tolist(),all=(100*wf.all_stations).round(1).tolist(),era5=(100*wf.era5).round(1).tolist(),
+    groups=[dict(g=a.group,n=int(a.n),c=round(a.change_median,1),lo=round(a.change_q25,1),hi=round(a.change_q75,1),fd=round(a.change_step_robust,1),e=round(a.era5_change,1)) for a in wg.itertuples()],
+    test=[dict(k=a.case,m=round(a.mean_flow_change,1),q=round(a.q355_change,1),s=round(a.summer_flow_change,1),kc=(None if pd.isna(a.kge_1981_2010) else round(a.kge_1981_2010,3)),kl=(None if pd.isna(a.kge_2011_2025) else round(a.kge_2011_2025,3)),
+               g91=(None if pd.isna(a._8) else round(a._8,1)),g21=(None if pd.isna(a._14) else round(a._14,1))) for a in wt.itertuples()])
 s=json.dumps(D,ensure_ascii=False,separators=(',',':'))
 open('docs/explainer/data.json','w').write(s); print(len(s))
 print(len(D['change']), D['change'][0]); print(D['vranov']); print(D['kc']['factor']['1960s']); print(D['measures']['danube_4']); print(D['future'][1]); print(fq.columns.tolist())
