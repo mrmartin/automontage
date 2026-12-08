@@ -161,6 +161,36 @@ def blocks(sim=None, name="gap_blocks.csv") -> pd.DataFrame:
     return t
 
 
+def months(sim=None, name="gap_months.csv") -> pd.DataFrame:
+    """Change of mean flow by calendar month, 1961-1990 to 2011-2025 (%), measured and modelled, median of
+    the gauges with long records; and the same for the natural run (no reservoirs, no water use)."""
+    b = Basin("2020-01-01", "2020-12-31")
+    sims = dict(model=pd.read_parquet(project.RES / "hist_gauges_daily_actual.parquet").loc["1961-01-01":] if sim is None else sim)
+    if sim is None:
+        sims["model_natural"] = pd.read_parquet(project.RES / "hist_gauges_daily_natural.parquet").loc["1961-01-01":]
+    obs = V.load_obs_q("1961-01-01", "2025-12-31")
+    g = b.gauges.drop_duplicates("id").set_index("id")
+    skip = V._artificial(b.gauges)
+    ids = [i for i in obs.columns if i in g.index and i in sims["model"] and i not in skip
+           and obs[i].loc["1961":"1990"].notna().sum() >= 25 * 365 and obs[i].loc["2011":"2025"].notna().sum() >= 12 * 365]
+    o = obs[ids]
+    ch = lambda x: 100 * (x.loc["2011":"2025"].groupby(x.loc["2011":"2025"].index.month).mean()      # noqa: E731
+                          / x.loc["1961":"1990"].groupby(x.loc["1961":"1990"].index.month).mean() - 1)
+    t = pd.DataFrame(dict(measured=ch(o).median(axis=1)))
+    for k, s in sims.items():
+        t[k] = ch(s[ids].reindex(o.index).where(o.notna().values)).median(axis=1)
+    t["gap"] = (ch(o) - ch(sims["model"][ids].reindex(o.index).where(o.notna().values))).median(axis=1)
+    sh = lambda x: 100 * x.loc["1961":"1990"].groupby(x.loc["1961":"1990"].index.month).mean().div(      # noqa: E731
+        x.loc["1961":"1990"].groupby(x.loc["1961":"1990"].index.month).mean().sum())
+    t["share_measured_1961_1990"] = sh(o).median(axis=1)
+    t["share_model_1961_1990"] = sh(sims["model"][ids].reindex(o.index).where(o.notna().values)).median(axis=1)
+    t.index.name = "month"
+    t.attrs["n"] = len(ids)
+    if name:
+        t.round(1).to_csv(TAB / name)
+    return t
+
+
 def main(cases):
     import time
     b = Basin("1960-01-01", "2025-12-31")
@@ -183,5 +213,7 @@ def main(cases):
 if __name__ == "__main__":
     if sys.argv[1:] == ["blocks"]:
         print(blocks().round(1).to_string())
+    elif sys.argv[1:] == ["months"]:
+        print(months().round(1).to_string())
     else:
         main(sys.argv[1:] or DEFAULT_CASES)
