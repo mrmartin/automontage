@@ -19,6 +19,9 @@ and results (`data/results/`).
 | flow characteristics | ČHMÚ | published Qa and M-day flows 1991-2020 | CC BY 4.0 |
 | groundwater | ČHMÚ | 1,124 boreholes and springs in the domain, levels and yields (595 with records long enough for comparison) | CC BY 4.0 |
 | climate stations | ČHMÚ | stations in and around the domain with data: 1,018 precipitation, 486 temperature, 510 snow, 337 humidity, 403 wind, 201 sunshine; also radiation and pan evaporation | CC BY 4.0 |
+| measured global radiation | ČHMÚ open data, daily element RGLB_D | 11 stations with a pyranometer and a sunshine recorder, Hradec Králové from 1964, the others from 1984; measured radiation against the sunshine formula by year and half-year scales the radiation of the evaporative demand (`voda/prep/forcing.py`, `radiation_factor`; `data/model/radiation_factor.csv`) | CC BY 4.0 |
+| pan evaporation | ČHMÚ open data, element VY | 7 stations with long records, May-September; change 1971-1990 to 2011-2025 checked against the demand at the same places and days (`voda/model/demandtest.py`, `demand_pan.csv`); a check, not a model input | CC BY 4.0 |
+| snow depth | ČHMÚ open data, element SCE | 37 stations with long records and a model unit nearby at the same altitude; days with snow on the ground (1 cm or more) in 1961-1990 and 2011-2025 against the model's snow days (`voda/model/demandtest.py`, `snow_days.csv`) | CC BY 4.0 |
 | catchments, HGR | ČHMÚ GIS geopackages | 4th-order catchments with topology, dams, gauges, hydrogeological regions | CC BY 4.0 |
 | streams, canals, reservoirs | VÚV DIBAVOD, HEIS | A02 streams 1:10 000, A04 drainage canals, A05 reservoirs, U_TOKJ | VÚV terms (free use with attribution) |
 | Austrian gauges and stations | eHYD (ehyd.gv.at) | 11 discharge gauges, precipitation and temperature stations | **redistribution restricted**: the downloader is published, not the data |

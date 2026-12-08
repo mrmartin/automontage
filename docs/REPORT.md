@@ -6,8 +6,8 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
 ## Summary
 
 * **The model works for mean flows and, on larger rivers, for low flows.** Daily flow at 118
-  calibration gauges: median KGE 0.68 (0.61-0.65 in years withheld from a test fit);
-  0.76-0.86 on the main rivers. Published mean flows are matched within 30 % at 90 % of
+  calibration gauges: median KGE 0.69 (0.62-0.68 in years withheld from a test fit);
+  0.76-0.87 on the main rivers. Published mean flows are matched within 30 % at 87 % of
   gauges.
 * **It reproduces about 90 % of the drying that was measured.** Between 1961-1990 and
   2011-2025 mean flow fell by 28 % (model 25 %) and low flow by 31 % (model 28 %). A test
@@ -22,43 +22,45 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
   and yields of every year, satellite leaf area and land cover. Rapeseed (1 % of arable
   land in 1961, 13 % now) and winter wheat moved cropland water use from August to April,
   but the yearly total hardly changed: rapeseed -0.1 mm of runoff a year, all vegetation
-  changes together -2 mm, of about 11 mm that are missing.
+  changes together -2 mm, against about 12 mm that the model then missed.
 * **Water use is not the missing part either.** Population, use per person, every sector's
   abstractions and private wells now follow their history. The basin has 3.0 million people,
   as in 1980; a household uses 90 litres per person per day against 171 in 1989; registered
   abstraction halved after 1990. Water not returned to the rivers rose from 57 to 71 mil. m³
-  a year between 1961-1990 and 2011-2025, which is 0.5 mm of the 11 mm that are missing.
-  Private wells take a few per cent of summer low flow in small streams.
+  a year between 1961-1990 and 2011-2025, which is 0.5 mm of the 12 mm that the model then
+  missed. Private wells take a few per cent of summer low flow in small streams.
 * **Forest: the bark-beetle clear-cuts are measurable, and they add water.** Where a large
   share of a catchment was cut in 2018-2023, measured summer flow rose 16 % against the
   earlier model; where little was cut it fell 7 %. For the whole basin that is about +4 %
   of mean flow in 2019-2025. It is in the model now and fades by 2036 as the stands regrow.
 * **Reservoirs now follow their own rules**: Vranov its published dispatch graph, 21
   others rules fitted to measured outflow and storage. Flow below dams improved at 14 of
-  23 gauges and got worse at 1; low flow of the Jihlava below Dalešice is 30 % too low.
-* **The past.** Precipitation barely changed (-2 %); evaporative demand rose 10 % with
-  +1.7 °C. Runoff is the small remainder of the two: it fell by 20 % in the model and by
+  23 gauges and got worse at 1; low flow of the Jihlava below Dalešice is over a third too
+  low.
+* **The past.** Precipitation barely changed (-2 %); evaporative demand rose 12 % with
+  +1.7 °C. Runoff is the small remainder of the two: it fell by 24 % in the model and by
   about 28 % at the gauges.
-  Reservoirs raise low flow below the big dams up to threefold; water use takes 2.2 % of
-  the outflow. The Morava above the Dyje has little storage and shows the decline most.
-* **Small streams.** Second-order streams dry for more than a month a year: 34 % of their
-  length in 1961-1990, 50 % in 2015-2019. Stream length dry for more than half the year
-  nearly doubled to 8,200 km.
-* **The future, 68 climate-model runs.** Mean flow hardly changes at the ensemble median
-  (0 % by 2041-2070 on the middle path, -7 % on the high-emission path), because the
-  models expect a little more rain. Low flow falls in most runs: Q355 of the Morava at
-  Strážnice -15 % (middle) and -27 % (high), range -47 % to +7 %.
+  Reservoirs raise low flow below the big dams more than threefold; water use takes 2.2 %
+  of the outflow. The Morava above the Dyje has little storage and shows the decline most.
+* **Small streams.** Second-order streams dry for more than a month a year: 27 % of their
+  length in 1961-1990, 48 % in 2015-2019. Stream length dry for more than half the year
+  more than doubled, from 3,600 to 8,200 km.
+* **The future, 68 climate-model runs.** Mean flow falls at the ensemble median, though
+  the models expect a little more rain: runoff -6 % by 2041-2070 on the middle path and
+  -14 % on the high-emission path. Low flow falls in most runs: Q355 of the Morava at
+  Strážnice -23 % (middle) and -35 % (high), range -54 % to 0 %.
 * **The climate models did not see the last 15 years coming.** 2011-2025 had 5 % less
   precipitation than 1981-2010; only 3 % of model runs are that dry in those years. If
-  precipitation stays where it is now, runoff in 2041-2070 is 15-18 % below 1981-2010, not
-  0 to -7 %. The ensemble median should be read as the optimistic half.
+  precipitation stays where it is now, runoff in 2041-2070 is 23-27 % below 1981-2010, not
+  6-14 %. The ensemble median should be read as the optimistic half.
 * **Measures.** Only added water or added storage changes low flow on the large rivers: a
   Danube transfer (+2 or +4 m³/s on the lower Dyje, as much as is brought in) or reservoirs
   on all 28 protected sites (+4 m³/s on the Morava, an upper bound). Six new reservoirs
-  help their own streams several-fold and the outlet by 1 %. Landscape measures keep water
-  in the soil for crops; they do not raise river low flows and they lower mean flow by up
-  to 3 %. Replacing half the rapeseed with clover and alfalfa lowers mean flow by 1.4 %.
-  Saving 20 % of water use adds 1 % to low flow.
+  help their own streams several-fold and the outlet by less than 1 %. Landscape measures
+  keep water in the soil for crops; they do not raise river low flows and they lower mean
+  flow by up to 3 %. Replacing half the rapeseed with clover and alfalfa lowers mean flow
+  by 1.4 %. Mixed forest on the beetle clearings (assumed to evaporate 12 % less there)
+  raises it by 1.5 %. Saving 20 % of water use adds 1 % to low flow.
 
 ## 1. What was built
 
@@ -79,19 +81,19 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
 
 | test | result |
 |---|---|
-| daily flow, 118 calibration gauges, 1981-2010 | median KGE 0.68 |
-| same gauges, 1962-1980 and 2011-2025 | 0.65, 0.61 |
-| independent test: fit on 1981-2010 only, then the unseen years 1962-1980 and 2011-2025 | 0.70 in the fitted years; 0.65 and 0.61 unseen |
-| gauges never used in calibration (48-75, mostly below reservoirs) | 0.64, 0.63, 0.53 |
-| main profiles (Morava at Olomouc, Kroměříž, Strážnice; Svratka at Židlochovice; Dyje at Ladná) | KGE 0.76-0.86 in every period |
-| published mean flow 1991-2020, 134 gauges | median ratio 1.05; 90 % of gauges within 30 % |
-| published low flow Q355 1991-2020 | median ratio 0.95; 45 % within 30 %, 74 % within a factor of 2 |
-| Q355, catchments above 300 km² | median ratio 0.93; 61 % within 30 %, 90 % within a factor of 2 |
-| ČHMÚ naturalised monthly flow, 165 stations | median KGE 0.78 |
-| groundwater: simulated storage against borehole level (544) and spring yield (51) | median rank correlation 0.57 and 0.58 |
+| daily flow, 118 calibration gauges, 1981-2010 | median KGE 0.69 |
+| same gauges, 1962-1980 and 2011-2025 | 0.68, 0.62 |
+| independent test: fit on 1981-2010 only, then the unseen years 1962-1980 and 2011-2025 | 0.69 in the fitted years; 0.68 and 0.62 unseen |
+| gauges never used in calibration (48-75, mostly below reservoirs) | 0.67, 0.63, 0.55 |
+| main profiles (Morava at Olomouc, Kroměříž, Strážnice; Svratka at Židlochovice; Dyje at Ladná) | KGE 0.76-0.87 in every period |
+| published mean flow 1991-2020, 134 gauges | median ratio 1.07; 87 % of gauges within 30 % |
+| published low flow Q355 1991-2020 | median ratio 0.96; 55 % within 30 %, 78 % within a factor of 2 |
+| Q355, 41 catchments above 300 km² | median ratio 0.92; 66 % within 30 %, 98 % within a factor of 2 |
+| ČHMÚ naturalised monthly flow, 165 stations | median KGE 0.79 |
+| groundwater: simulated storage against borehole level (544) and spring yield (51) | median rank correlation 0.54 and 0.59 |
 | snow water equivalent, 113 stations | r = 0.89 |
 | evaporation share of precipitation, Dyje | 87 % (Povodí Moravy study: 86 %) |
-| days with almost no flow (below 5 % of the mean), 77 gauges under 150 km², 2015-2019 | simulated 8.3 %, observed 7.3 % |
+| days with almost no flow (below 5 % of the mean), 77 gauges under 150 km², 2015-2019 | simulated 7.8 %, observed 7.3 % |
 
 (KGE: 1 is perfect, above 0.5 is usually called good for daily flow. Q355: the flow
 exceeded 355 days a year, the legal low-flow reference.)
@@ -102,20 +104,21 @@ exceeded 355 days a year, the legal low-flow reference.)
 
 Reading: mean flows and their year-to-year course are reliable from about 100 km² up. Low
 flows are reliable on the larger rivers and uncertain on small catchments (individual
-streams can be off by a factor of two either way). Two rivers have low flows that are
+streams can be off by a factor of two either way). One river has low flow that is
 clearly too low in the model: the Svitava (Q355 at Bílovice 0.54 against 1.23 m³/s; its
-deep chalk aquifer is not represented) and the Bečva (1.1 against 1.8 m³/s at Dluhonice).
+deep chalk aquifer is not represented). The Bečva is a fifth short (1.4 against 1.8 m³/s
+at Dluhonice).
 
-### The main weakness: the model reproduces about 70 % of the observed drying
+### Change over time: the model reproduces about 90 % of the observed drying
 
 ![change test](fig/valid_change.png)
 
 At 96 gauges with long records, between 1961-1990 and 2011-2025 (median change):
 
-| | observed | model | before vegetation history and reservoir rules | first version of the model |
-|---|---|---|---|---|
-| mean flow | -28 % | -20 % | -19 % | -21 % |
-| low flow Q355 | -31 % | -24 % | -20 % | -4 % |
+| | observed | model | before demand, snow and clear-cuts | before vegetation history and reservoir rules | first version of the model |
+|---|---|---|---|---|---|
+| mean flow | -28 % | -25 % | -20 % | -19 % | -21 % |
+| low flow Q355 | -31 % | -28 % | -24 % | -20 % | -4 % |
 
 The first version had dry years that were not dry enough: yearly minimum flows were
 60-80 % too high in 1992, 2003, 2018 and 2022. The cause was a missing process. Trees and
@@ -124,16 +127,19 @@ would otherwise feed the stream. With this process switched on (it takes up to 7
 base flow on 3 % of the land, more on river gravels) and with the yearly minima added to the
 calibration target, the low-flow decline went from -4 % to -20 %, and simulated minimum
 flows in 2015-2024 came within 1-8 % of the observed ones (before: 26-33 % too high). The
-vegetation history and the reservoir rules described below moved it further to -24 %.
+vegetation history and the reservoir rules described below moved it further to -24 %,
+and the changes to evaporative demand, snow and clear-cuts to -28 %.
 
 What is still wrong:
 
-* **Drift.** Compared with observations, simulated mean flow is 1-11 % too low before 1990
-  and 5-7 % too high in 2015-2024. Minimum flows are 15-31 % too low before 1990 and right
-  since 2015.
+* **Drift.** Compared with observations, simulated mean flow is between 8 % too low and
+  5 % too high in the five-year blocks before 1990, and 3-7 % too high in 2015-2024.
+  Minimum flows are 1-26 % too low before 1990, about right in 2015-2019 and 17 % too high
+  in 2020-2024.
 * **Independent test.** A fit that never saw the years after 2010 gives a Q355 decline of
-  -16 % (mean flow -22 %). So part of the improvement in low flows comes from having seen
-  the drought.
+  -27 % (mean flow -24 %), nearly the same as the final fit. So the decline does not come
+  from having seen the drought. (Before the demand, snow and clear-cut changes this test
+  gave -16 %.)
 * **What was checked.** Precipitation input: the model field follows the stations (change at
   48 long-record stations: stations -1.6 %, model -2.2 %), but the stations disagree among
   themselves (-17 % to +14 %), so the basin change is known to about ±1.5 points, which is
@@ -141,11 +147,12 @@ What is still wrong:
   Crops, forests and land cover were the main suspect; they are now in the model and
   explain little (next section).
   Water use was the second suspect; it explains about a twentieth (section after next).
-* **What is still open.** Evaporative demand rising faster than computed (measured pan
-  evaporation +11.6 %, model +8.1 %), and the precipitation records. The observed decline is
-  nearly the same everywhere (-28 ± 8 %), which points to a basin-wide cause of this kind
-  and not to local errors. There is also a regional pattern in the mean flow itself: the
-  model has 7-9 % too little water west of Brno and 12 % too much in the east (1981-2010).
+* **What is still open.** Evaporative demand is now computed with measured radiation (see
+  below). Open are the step of 1991, the wind records and the precipitation records. The
+  observed decline is nearly the same everywhere (-28 ± 8 %), which points to a basin-wide
+  cause of this kind and not to local errors. There is also a regional pattern in the mean
+  flow itself: the model has 5-7 % too little water west of Brno and about 17 % too much in
+  the east (1981-2010).
 
 ### Do crops and vegetation explain the missing drying?
 
@@ -183,7 +190,8 @@ Effect on basin runoff in 2011-2025 (about 120 mm a year):
 | greener forest and grassland | -2.2 mm |
 | land cover | 0 (it lowers runoff of 1961-1990 by 1.4 mm) |
 | **all together** | **-2.0 mm** |
-| still missing against the gauges | about -11 mm |
+| still missing against the gauges, model before demand, snow and clear-cuts | about -12 mm |
+| still missing now | about -2 mm |
 
 * **Rapeseed changes the season, not the yearly total.** It takes about 2 mm more water
   in March-May and 3 mm less in June-August (basin average). After its harvest in July the
@@ -195,7 +203,8 @@ Effect on basin runoff in 2011-2025 (about 120 mm a year):
   in a wet spring is lost to the rivers.
 * **The decline at the gauges**, with vegetation and the new reservoir rules together,
   moved from -19 % to -20 % for mean flow and from -20 % to -24 % for low flow, against
-  -28 % and -31 % observed. Vegetation is not the missing part.
+  -28 % and -31 % observed. Vegetation is not the missing part. (The later changes to
+  demand, snow and clear-cuts brought it to -25 % and -28 %.)
 * **Limits.** Crop coefficients are from the literature, not measured here. Crop areas by
   region were only available for recent years, so every region follows the national trend.
   Field measurements of soil moisture under rapeseed and wheat in dry springs would be the
@@ -244,24 +253,29 @@ villages and suburbs and pump in May-September.
 Water not returned to the rivers, whole basin: 57 mil. m³ a year in 1961-1990, 68 in
 1991-2010, 71 in 2011-2025. The peak was 1990 (124), when irrigation on the lower Dyje and
 Dukovany ran together. The increase between the two periods of comparison is 13 mil. m³,
-or 0.5 mm, against about 11 mm that the model misses.
+or 0.5 mm, against about 12 mm that the model missed before the demand, snow and clear-cut
+changes.
 
-Change 1961-1990 to 2011-2025, median of 96 gauges:
+Change 1961-1990 to 2011-2025, median of 96 gauges (refitted model; in brackets the model
+before the demand, snow and clear-cut changes, with which this test was first made):
 
 | water use in the model | mean flow | low flow Q355 | Q355, 41 gauges under 150 km² |
 |---|---|---|---|
 | measured | -28 % | -31 % | -32 % |
-| no reservoirs, no use | -20 % | -28 % | -28 % |
-| today's use in every year | -21 % | -22 % | -26 % |
-| one assumed multiplier (before) | -20 % | -24 % | -24 % |
-| reported volumes by sector, people moving | -20 % | -22 % | -22 % |
-| + private wells, central estimate (the model now) | -20 % | -24 % | -25 % |
-| + private wells, largest growth the estimates allow | -20 % | -27 % | -27 % |
+| no reservoirs, no use | -24 % (-20 %) | -33 % (-28 %) | -32 % (-28 %) |
+| today's use in every year | -26 % (-21 %) | -28 % (-22 %) | -28 % (-26 %) |
+| one assumed multiplier (before) | -24 % (-20 %) | -29 % (-24 %) | -25 % (-24 %) |
+| reported volumes by sector, people moving | -25 % (-20 %) | -27 % (-22 %) | -24 % (-22 %) |
+| + private wells, central estimate (the model now) | -25 % (-20 %) | -28 % (-24 %) | -24 % (-25 %) |
+| + private wells, largest growth the estimates allow | -25 % (-20 %) | -30 % (-27 %) | -27 % (-27 %) |
 
-* **Mean flow does not react.** All histories give -20 % to -21 %.
-* **Low flow reacts a little, through the wells.** Private wells deepen the decline of Q355
-  by 1.5 points at the median and by 3 points on small streams; in the extreme case (low
-  estimates until 1990, high in 2025) by 5 points. This is an upper bound in timing: the
+* **Mean flow does not react.** All histories give -24 % to -26 % (earlier model -20 % to
+  -21 %).
+* **Low flow reacts a little, through the wells.** In the refitted model private wells
+  deepen the decline of Q355 by 0.4 points at the median and not at all on small streams;
+  with the largest growth the estimates allow, by 2 points (3 on small streams). With the
+  earlier model it was 1.5-2 points at the median, 3 on small streams and 5 in the extreme
+  case. This is an upper bound in timing: the
   model takes the water from the stream in the month it is pumped, while a real well draws
   on storage and spreads the effect over the year.
 * **Registered use works the other way at low flow.** Sewage outfalls carried more water in
@@ -270,16 +284,17 @@ Change 1961-1990 to 2011-2025, median of 96 gauges:
 * **The decline does not follow people.** Across the 96 gauges the measured decline is
   unrelated to population density upstream (rank correlation -0.06), population change
   (+0.12), built-up share (-0.13) and groundwater pumped (-0.05). The part the model misses
-  is no larger in densely settled catchments: 9 points of mean flow in the sparsest third
-  of catchments, 6 points in the densest. One weak sign in favour: where net use rose more,
+  is no larger in densely settled catchments: 3 points of mean flow in the sparsest third
+  of catchments, 0 points in the densest (earlier model: 9 and 6). One weak sign in favour:
+  where net use rose more,
   measured low flow fell slightly more (-0.20, at the edge of significance).
 * **Monitoring boreholes** near built-up areas do not fall faster than remote ones (median
   -0.08 against -0.14 m per decade in 2010-2025). The network avoids pumping sites, so
   local drawdown is not excluded.
 
-So the mechanism exists and is now in the model, but it is twenty times too small for the
-missing decline of mean flow. It matters for low flow in small streams near villages and
-suburbs, by a few per cent.
+So the mechanism exists and is now in the model, but it was twenty times too small for the
+decline of mean flow that the earlier model missed. It matters for low flow in small
+streams near villages and suburbs, by a few per cent at most.
 
 **Where the wells are.** The borehole records of the Czech Geological Survey hold 21,567
 water wells in the Czech part of the basin, each with place, year and depth. That is about
@@ -291,24 +306,29 @@ the records show where and when, not how many.
 * It is suburban. Within 8 km of Brno there are 176 new wells per 100 km² since 2015,
   beyond 35 km there are 13-16. A quarter of the new wells lie on the 6 % of the area
   within 20 km of Brno.
+These tests were first made with the earlier model; the numbers below are from the
+refitted model (`use_history_*.csv`; the earlier ones in `use_history_*_before.csv`).
+
 * Putting the new garden and pool use where the new wells were recorded changes nothing
-  at the gauges (Q355 -23.3 % against -23.5 %): the volume is too small.
+  at the gauges (Q355 -27.8 % in both cases; earlier model -23.3 % against -23.5 %): the
+  volume is too small.
 * The part the model misses is **not** larger where wells are dense. Across the 96 gauges
-  it is slightly smaller there (rank correlation +0.21 with all recorded wells upstream,
-  +0.27 with wells since 2011; positive means a smaller gap).
+  it is slightly smaller there (rank correlation +0.22 with all recorded wells upstream,
+  +0.28 with wells since 2011; positive means a smaller gap).
 * The boom as a test, 131 gauges: change of measured relative to modelled flow from
-  1991-2014 to 2015-2025, by quarter of gauges ordered by new wells upstream.
+  1991-2014 to 2015-2025, by quarter of gauges ordered by new wells upstream (earlier
+  model in brackets).
 
   | new wells per 100 km² since 2015 (median) | 3 | 10 | 15 | 28 |
   |---|---|---|---|---|
-  | mean flow, measured against model | -14 % | +3 % | -2 % | -4 % |
-  | Q355, measured against model | -21 % | +8 % | -3 % | -20 % |
+  | mean flow, measured against model | -8 % (-14 %) | +7 % (+2 %) | +2 % (-2 %) | -1 % (-4 %) |
+  | Q355, measured against model | -11 % (-21 %) | +17 % (+8 %) | +11 % (-3 %) | -14 % (-20 %) |
 
   Mean flow fell most where the fewest wells were drilled (small catchments, two thirds
-  forest). Low flow fell equally in the least and the most drilled quarter. No pattern
-  that follows the wells.
+  forest). Low flow fell about equally in the least and the most drilled quarter. No
+  pattern that follows the wells.
 * One suburban stream does show it: the Vrbovec at Brno-Bystrc (15 km², 219 new wells per
-  100 km², the highest of all gauges) lost a third of its flow against the model after
+  100 km², the highest of all gauges) lost 31 % of its flow against the model after
   2015 and its Q355 went to zero. One gauge is an anecdote, not a test; most of the
   suburban streams around Brno have no gauge.
 
@@ -360,7 +380,8 @@ catchment cut in 2018-2023:
   when the test was made; it is in the model now (next section).
 
 This works **against** the gap: without the clear-cuts the measured decline would be
-larger, and the model before these changes would have missed about 13 mm instead of 11.
+larger, and the model before these changes would have missed about 16 mm instead of 12
+(`gap_test.csv`).
 
 With the clear-cuts in the model the pattern is gone: rank correlation +0.06 for mean and
 for summer flow (`forest_cut_test.csv`).
@@ -414,8 +435,9 @@ directly. Measured radiation as a share of the formula's value, April-September:
 * With the factor, the demand of the basin rose from 633 mm (1961-1990) to 710 mm
   (2011-2025), +12 %; before it was 648 to 710 mm, +10 %.
 * Humidity, wind and sunshine are now interpolated as departures from each station's
-  normal, like temperature. This matters little (humidity -6 % instead of -5 %).
-* **Wind is the open point.** Measured wind fell by 17 % after about 2003 (52 long-record
+  normal, like temperature. This matters little: humidity in the model field falls by 5.2 %,
+  at the long-record stations by 6.1 % (`demand_inputs.csv`).
+* **Wind is the open point.** Measured wind fell by 18 % after about 2003 (52 long-record
   stations). If real, the numbers stand. If it is partly the change of instruments at
   automation, demand rose by 15 %, not 12 %.
 * Measured pan evaporation cannot settle it: at the 7 stations with long records it rose
@@ -533,18 +555,19 @@ What changed downstream: low flow of the Dyje at Znojmo is now right (Q355 2.9 m
 2.8 observed in 2011-2025; before 3.2), and so is the Dyje at Ladná (8.4 against 8.4). Two
 rivers got worse:
 
-* **Jihlava below Dalešice:** Q355 at Ivančice 1.5 against 2.2 m³/s (before 2.9, which was
-  30 % too high). The model has about 10 % too little water on the Jihlava and the fitted
+* **Jihlava below Dalešice:** Q355 at Ivančice 1.4 against 2.2 m³/s (before 2.9, which was
+  30 % too high). The model has about 7-8 % too little water on the Jihlava and the fitted
   rule passes the shortage on.
-* **Svratka at Židlochovice:** 2.9 against 4.1 m³/s (before 3.3). Most of the gap is the
+* **Svratka at Židlochovice:** 3.0 against 4.1 m³/s (before 3.3). Most of the gap is the
   Svitava, which joins above the gauge and is 0.7 m³/s short.
 
 A fitted rule describes how a dam was run in the years of record. It is less sure than a
 written rule once the climate leaves that range.
 
 **Consequence for everything below:** changes over time, past and future, are probably
-understated by a quarter to a third. Differences between measures at the same time are much less
-affected.
+understated by about a tenth. What is left is a step in 1991 (1991-2010 is 4-10 % short,
+most in spring, least in summer; `gap_blocks.csv`) and 2021-2025, which is 12 % short.
+Differences between measures at the same time are much less affected.
 
 ## 3. The past: 1961-2025
 
@@ -554,33 +577,33 @@ Basin averages, simulated (mm per year; temperature in °C):
 
 | period | precipitation | potential evaporation | actual evaporation | runoff | groundwater recharge | temperature |
 |---|---|---|---|---|---|---|
-| 1961-1990 | 648 | 648 | 519 | 155 | 116 | 7.7 |
-| 1991-2020 | 661 | 694 | 531 | 149 | 110 | 8.7 |
-| 2011-2025 | 637 | 710 | 531 | 125 | 96 | 9.4 |
-| 2015-2019 | 582 | 727 | 504 | 100 | 78 | 9.6 |
+| 1961-1990 | 648 | 633 | 511 | 161 | 112 | 7.7 |
+| 1991-2020 | 661 | 686 | 529 | 149 | 103 | 8.7 |
+| 2011-2025 | 637 | 710 | 534 | 122 | 89 | 9.4 |
+| 2015-2019 | 582 | 727 | 508 | 96 | 70 | 9.6 |
 
-* Precipitation barely changed (-2 %); evaporative demand rose by 10 % with +1.7 °C. Of
-  every 100 mm of rain, 80 evaporated in 1961-1990 and 83 in 2011-2025 (87 in 2015-2019).
-  Runoff is the small remainder, so it fell by 20 % and recharge by 17 %. Measured flows
+* Precipitation barely changed (-2 %); evaporative demand rose by 12 % with +1.7 °C. Of
+  every 100 mm of rain, 79 evaporated in 1961-1990 and 84 in 2011-2025 (87 in 2015-2019).
+  Runoff is the small remainder, so it fell by 24 % and recharge by 21 %. Measured flows
   say the real fall was about 28 %.
-* Driest years by runoff: 2018 (75 mm), then 1973, 1990 and 2022 (80). The 2015-2019
+* Driest years by runoff: 2018 (71 mm), then 1990 and 2022 (82). The 2015-2019
   sequence stands out by length, not by a single record year.
 * The decline is climatic, not caused by water use: natural and actual runs fall alike
-  (outlet mean flow -21 % and -22 %). The history of water use is examined in section 2.
+  (outlet mean flow -26 % and -27 %). The history of water use is examined in section 2.
 
 Flow at the main profiles (m³/s; simulated actual, observed in brackets):
 
 | profile | mean 1961-1990 | mean 2011-2025 | Q355 1961-1990 | Q355 2011-2025 |
 |---|---|---|---|---|
-| Morava, Olomouc | 27.5 (28.4) | 20.7 (21.2) | 5.7 (6.5) | 4.2 (4.3) |
-| Morava, Kroměříž | 52.6 (52.9) | 40.0 (39.7) | 8.9 (11.0) | 6.4 (8.1) |
-| Morava, Strážnice | 62.4 (61.2) | 48.3 (44.7) | 9.7 (12.8) | 7.3 (7.8) |
-| Bečva, Dluhonice | 18.1 (16.9) | 14.6 (14.2) | 1.3 (2.2) | 1.1 (1.8) |
-| Svratka, Židlochovice | 16.2 (15.4) | 12.5 (12.3) | 3.8 (4.6) | 2.9 (4.1) |
-| Jihlava, Ivančice | 10.0 (11.1) | 7.3 (7.5) | 1.7 (2.4) | 1.5 (2.2) |
-| Dyje, Znojmo | 8.3 (10.2) | 6.9 (7.4) | 2.9 (3.5) | 2.9 (2.8) |
-| Dyje, Ladná | 37.7 | 29.6 (28.5) | 8.8 | 8.4 (8.4) |
-| Morava + Dyje, outlet | 105.9 | 83.1 | 20.5 | 17.1 |
+| Morava, Olomouc | 29.0 (28.4) | 21.0 (21.2) | 6.3 (6.5) | 4.4 (4.3) |
+| Morava, Kroměříž | 55.6 (52.9) | 40.3 (39.7) | 10.6 (11.0) | 7.1 (8.1) |
+| Morava, Strážnice | 65.7 (61.2) | 48.1 (44.7) | 11.8 (12.8) | 8.1 (7.8) |
+| Bečva, Dluhonice | 19.4 (16.9) | 14.8 (14.2) | 1.8 (2.2) | 1.3 (1.8) |
+| Svratka, Židlochovice | 16.9 (15.4) | 12.1 (12.3) | 4.1 (4.6) | 3.0 (4.1) |
+| Jihlava, Ivančice | 10.3 (11.1) | 7.0 (7.5) | 1.7 (2.4) | 1.4 (2.2) |
+| Dyje, Znojmo | 8.5 (10.2) | 6.5 (7.4) | 2.8 (3.5) | 2.9 (2.8) |
+| Dyje, Ladná | 38.6 | 27.9 (28.5) | 8.9 | 8.4 (8.4) |
+| Morava + Dyje, outlet | 109.9 | 80.6 | 23.4 | 18.5 |
 
 (The upper Dyje is too dry in the model before 1990. The Austrian precipitation records
 of that time look too low against Czech stations nearby.)
@@ -590,12 +613,12 @@ of that time look too low against Czech stations nearby.)
 
 **The human footprint** (actual minus natural, 1991-2020):
 
-* Reservoirs raise low flow below the big dams, up to threefold: Q355 of the Dyje at Znojmo
-  1.0 -> 2.9 m³/s, Svratka at Židlochovice 2.0 -> 3.2, Dyje at Ladná 4.8 -> 8.5. At the
-  outlet 13.8 -> 18.5 m³/s. On the Jihlava at Ivančice the model gives 1.2 -> 1.5, which is
-  too little (observed 2.4; see the reservoir rules above).
+* Reservoirs raise low flow below the big dams, more than threefold: Q355 of the Dyje at
+  Znojmo 0.8 -> 2.9 m³/s, Svratka at Židlochovice 2.1 -> 3.3, Dyje at Ladná 4.6 -> 8.5. At
+  the outlet 14.9 -> 19.7 m³/s. On the Jihlava at Ivančice the model gives 1.1 -> 1.4, which
+  is too little (observed 2.4; see the reservoir rules above).
 * Water use takes 2.3 m³/s of mean flow at the outlet (2.2 %). Locally it matters more: the
-  Svitava at Bílovice loses 14 % of its mean flow to Brno's wells at Březová.
+  Svitava at Bílovice loses 16 % of its mean flow to Brno's wells at Březová.
 * The Morava above the Dyje has little storage; its low flow is close to natural and that
   is where the decline shows most.
 
@@ -608,25 +631,26 @@ Share of stream length without flow for more than 30 days a year:
 
 | stream order | length | 1961-1990 | 1991-2020 | 2011-2025 | 2015-2019 |
 |---|---|---|---|---|---|
-| 1 (headwater lines on the map) | 15,045 km | 81 % | 85 % | 86 % | 90 % |
-| 2 | 8,095 km | 34 % | 39 % | 42 % | 50 % |
-| 3 | 4,525 km | 3 % | 4 % | 5 % | 7 % |
+| 1 (headwater lines on the map) | 15,045 km | 77 % | 82 % | 84 % | 89 % |
+| 2 | 8,095 km | 27 % | 34 % | 38 % | 48 % |
+| 3 | 4,525 km | 2 % | 3 % | 4 % | 6 % |
 
 * Most first-order lines on the 1:10 000 map are seasonal even in a wet period; that is
   normal for this map scale.
 * The change is in duration and reach: stream length dry for more than half the year
-  nearly doubled, from 4,400 km (1961-1990) to 8,200 km (2015-2019). Second-order streams, which
-  people know as permanent brooks, are where the drought years bite: 4,000 km dry for over
-  a month, against 2,700 km before.
+  more than doubled, from 3,600 km (1961-1990) to 8,200 km (2015-2019). Second-order streams,
+  which people know as permanent brooks, are where the drought years bite: 3,900 km dry for
+  over a month, against 2,200 km before.
 * Per-reach results for all 55,611 reaches: `data/results/reach_stats_hist.parquet`
   (mean, summer and low flow, dry days per period).
 
 How far to trust this. No observations of headwater drying were available, so the
 dry-day count at a particular brook is indicative only. The nearest check is the gauges on
 small streams (77 gauges under 150 km²): days with almost no flow (below 5 % of the mean)
-rose from 1.4 % to 7.3 % of days between 1961-1990 and 2015-2019; the model gives 2.4 %
-and 8.3 %. So the recent level is right and the earlier period is too dry in the model:
-the real increase in drying is larger than the table shows.
+rose from 1.4 % to 7.3 % of days between 1961-1990 and 2015-2019; the model gives 1.2 %
+and 7.8 %. So both levels are close, and the increase in the model is slightly larger than
+the observed one: the table may overstate the change in drying a little rather than
+understate it.
 
 ## 5. The future baseline: 1971-2100, 68 climate-model runs
 
@@ -641,16 +665,18 @@ Today's reservoirs and water use, climate from 33 runs of the middle path (SSP2-
 |---|---|---|---|
 | **middle path** temperature | +1.6 °C | +2.1 °C | +2.7 °C |
 | precipitation | +4 % | +3 % | +3 % |
-| evaporative demand | +6 % | +8 % | +10 % |
-| runoff | +3 % (-9 to +15) | 0 % (-16 to +12) | -2 % (-15 to +14) |
+| evaporative demand | +8 % | +10 % | +12 % |
+| runoff | -2 % (-13 to +9) | -6 % (-21 to +7) | -8 % (-22 to +7) |
 | **high emissions** temperature | +1.8 °C | +3.1 °C | +5.4 °C |
 | precipitation | +3 % | +1 % | 0 % |
-| evaporative demand | +6 % | +10 % | +19 % |
-| runoff | 0 % (-17 to +18) | -7 % (-22 to +7) | -12 % (-43 to 0) |
+| evaporative demand | +9 % | +13 % | +22 % |
+| runoff | -5 % (-21 to +13) | -14 % (-28 to +1) | -21 % (-51 to -7) |
 
 Groundwater recharge changes like runoff. The reference years 1981-2010 have the vegetation
 of their time and the future keeps today's greener one, so 1-2 points of the change are
-vegetation that has already changed.
+vegetation that has already changed. The same holds for radiation: the future keeps
+today's measured level, which is higher than in 1981-2010, so part of the rise in demand
+has already happened. The extra water from the bark-beetle clear-cuts fades out by 2036.
 
 ![profiles](fig/future_profiles.png)
 ![map of low-flow change](fig/future_q355_map.png)
@@ -659,25 +685,26 @@ Flow at main profiles in 2041-2070 (median, 10-90 % range in brackets):
 
 | profile | mean flow, middle | mean flow, high | summer flow, middle | summer flow, high | Q355, middle | Q355, high |
 |---|---|---|---|---|---|---|
-| Morava, Olomouc | 0 % | -6 % | -10 % | -20 % | -14 % (-35 to +11) | -25 % (-45 to +5) |
-| Morava, Strážnice | 0 % | -7 % | -15 % | -20 % | -15 % (-36 to +7) | -27 % (-47 to +2) |
-| Bečva, Dluhonice | +1 % | -7 % | -17 % | -25 % | -25 % (-45 to +2) | -40 % (-54 to -14) |
-| Svratka, Židlochovice | 0 % | -8 % | -11 % | -19 % | -8 % (-19 to +7) | -13 % (-23 to 0) |
-| Dyje, Ladná | -1 % | -9 % | -11 % | -18 % | -1 % (-8 to +3) | -2 % (-11 to 0) |
-| Morava + Dyje, outlet | +1 % | -7 % | -11 % | -19 % | -10 % (-24 to +6) | -18 % (-31 to 0) |
+| Morava, Olomouc | -6 % | -12 % | -16 % | -25 % | -18 % (-44 to +2) | -31 % (-50 to -2) |
+| Morava, Strážnice | -6 % | -13 % | -20 % | -28 % | -23 % (-44 to 0) | -35 % (-54 to -6) |
+| Bečva, Dluhonice | -4 % | -12 % | -22 % | -31 % | -27 % (-49 to -2) | -46 % (-59 to -18) |
+| Svratka, Židlochovice | -9 % | -17 % | -18 % | -26 % | -13 % (-24 to +4) | -18 % (-32 to -4) |
+| Dyje, Ladná | -8 % | -19 % | -17 % | -27 % | -2 % (-15 to +2) | -6 % (-25 to 0) |
+| Morava + Dyje, outlet | -6 % | -15 % | -18 % | -27 % | -19 % (-31 to +1) | -24 % (-40 to -5) |
 
-* **Mean flow changes little at the median; summer and low flows fall in most runs.**
-  Winters get wetter, summers evaporate more. On the high-emission path 74 % of runs have
-  less runoff in 2041-2070 and 46 % have over 10 % less.
+* **Mean flow falls at the median, and summer and low flows fall in most runs.**
+  Winters get wetter, summers evaporate more. On the high-emission path 89 % of runs have
+  less runoff in 2041-2070 and 60 % have over 10 % less (middle path: 82 % and 39 %).
 * **The spread between climate models is larger than the difference between the paths**
   until about 2060. Precipitation decides: across the runs, 1 % less precipitation means
-  2 % less runoff, and 1 °C of warming means 3 % less.
+  2 % less runoff, and 1 °C of warming means about 3.6 % less.
 * **Below the big dams low flow holds** as long as the reservoirs can keep their minimum
-  release (Dyje at Znojmo and Ladná: -1 to -2 % at the median). In the driest tenth of the
-  high-emission runs they run empty by the end of the century and Q355 drops by 70 % and
-  more.
-* **Unregulated rivers lose most**: the Bečva -25 % to -40 % of Q355 by mid-century; by
-  2071-2100 on the high-emission path the Morava at Strážnice -41 % (-60 to -21).
+  release (Dyje at Znojmo and Ladná: -2 to -6 % at the median in 2041-2070). In the driest
+  tenth of the high-emission runs Vranov runs empty already by mid-century (Q355 at Znojmo
+  -72 %). By 2071-2100 on the high-emission path this happens in half of the runs: Q355 at
+  Znojmo -65 % at the median, and at Ladná -79 % in the driest tenth.
+* **Unregulated rivers lose most**: the Bečva -27 % to -46 % of Q355 by mid-century; by
+  2071-2100 on the high-emission path the Morava at Strážnice -49 % (-67 to -25).
 
 ### Why the median is probably too optimistic
 
@@ -686,10 +713,11 @@ Flow at main profiles in 2041-2070 (median, 10-90 % range in brackets):
    years is +4 %, and only 3 % of runs are as dry. Warming and evaporative demand match
    the models (+1.2 °C against +1.0). Either the last 15 years were a rare dry spell and
    rain returns, or the models miss a regional shift. The runs cannot tell which.
-2. **If precipitation stays at the 2011-2025 level**, the sensitivities above give runoff in
-   2041-2070 of about -15 % (middle path) and -18 % (high) against 1981-2010. That is
-   today's situation made permanent and slightly worse.
-3. **The water model itself understates decline** by a quarter to a third (section 2).
+2. **If precipitation stays at the 2011-2025 level**, shifting each run's precipitation
+   change to -4.6 % with the sensitivity above gives runoff in 2041-2070 of about -23 %
+   (middle path) and -27 % (high) against 1981-2010 (median of the runs). That is
+   about today's situation made permanent (the past run gives -24 % for 2011-2025).
+3. **The water model itself understates decline** by about a tenth (section 2).
 4. Humidity, wind and sunshine are held at today's values; most models project sunnier,
    drier summers here, which would add evaporative demand.
 
@@ -704,27 +732,28 @@ operating rules are not public.
 
 ![low flow](fig/measures_q355.png)
 
-Change of Q355 in m³/s, observed climate (baseline: Strážnice 7.9, Ladná 8.8, outlet 18.7):
+Change of Q355 in m³/s, observed climate (baseline: Strážnice 9.0, Ladná 8.6, outlet 20.0):
 
 | measure | Morava, Strážnice | Dyje, Ladná | outlet | mean flow at outlet |
 |---|---|---|---|---|
 | Danube -> Dyje transfer, 2 m³/s | 0 | +2.0 | +2.0 | +2.0 |
 | Danube -> Dyje transfer, 4 m³/s | 0 | +4.0 | +4.0 | +4.0 |
-| reservoirs on all 28 protected sites (612 mil. m³) | +4.3 | +2.3 | +4.9 | -0.1 |
-| six new reservoirs (71 mil. m³) | 0 | +0.2 | +0.2 | 0 |
-| Nové Mlýny +35 cm | 0 | +0.34 | +0.29 | 0 |
-| water-saving operating rules | 0 | -0.1 | +0.2 | 0 |
+| reservoirs on all 28 protected sites (612 mil. m³) | +4.2 | +1.9 | +4.9 | -0.05 |
+| six new reservoirs (71 mil. m³) | 0 | +0.4 | +0.1 | 0 |
+| Nové Mlýny +35 cm | 0 | +0.53 | +0.37 | 0 |
+| water-saving operating rules | 0 | 0 | +0.1 | 0 |
 | winter high flows into alluvial aquifers | +0.2 | 0 | +0.3 | -0.1 |
-| water use -20 % | 0 | +0.2 | +0.25 | +0.4 |
-| drains closed on half of the drained cropland | +0.05 | +0.2 | +0.1 | -0.5 |
-| 10 % of cropland to grass and forest | 0 | +0.1 | 0 | -0.2 |
-| ponds and wetlands on 1 % of farmland | 0 | -0.1 | 0 | -0.2 |
-| soil care (+15 % water held for plants) | -0.1 | -0.3 | -0.1 | -3.2 |
-| half of the rapeseed replaced by clover and alfalfa | -0.1 | -0.2 | -0.2 | -1.4 |
-| crop mix of 1989 with today's yields | -0.1 | -0.2 | -0.2 | -1.7 |
-| everything combined except the 28 sites and the crop changes (with the 4 m³/s transfer) | +0.2 | +4.6 | +5.0 | +0.5 |
-| *stress:* irrigation +40 mil. m³ a year | 0 | -0.4 | -1.1 | -1.1 |
-| *stress:* Dukovany +60 % | 0 | -0.2 | -0.3 | -0.6 |
+| water use -20 % | 0 | +0.2 | +0.2 | +0.4 |
+| drains closed on half of the drained cropland | +0.1 | +0.1 | +0.1 | -1.0 |
+| 10 % of cropland to grass and forest | 0 | 0 | 0 | -0.1 |
+| ponds and wetlands on 1 % of farmland | 0 | 0 | 0 | -0.2 |
+| soil care (+15 % water held for plants) | -0.1 | -0.1 | -0.25 | -2.8 |
+| half of the rapeseed replaced by clover and alfalfa | -0.2 | 0 | -0.3 | -1.4 |
+| crop mix of 1989 with today's yields | -0.2 | -0.05 | -0.4 | -1.8 |
+| mixed forest on the beetle clearings (assumed 12 % less evaporation there) | +0.15 | +0.4 | +0.3 | +1.5 |
+| everything combined except the 28 sites, the crop and forest changes (with the 4 m³/s transfer) | +0.2 | +4.6 | +4.9 | +0.6 |
+| *stress:* irrigation +40 mil. m³ a year | 0 | -0.2 | -1.2 | -1.1 |
+| *stress:* Dukovany +60 % | 0 | -0.04 | -0.3 | -0.6 |
 
 ![summer flow](fig/measures_summer.png)
 ![mean flow](fig/measures_mean.png)
@@ -733,43 +762,49 @@ What the runs say:
 
 * **Transfers deliver what they bring.** The Danube water passes through Vranov and Nové
   Mlýny to the lower Dyje; nothing reaches the Morava above the confluence. In the six
-  future climate runs 3.4-4.0 of the 4 m³/s show in Q355 at the outlet.
+  future climate runs 3.1-4.0 of the 4 m³/s show in Q355 at the outlet.
 * **Storage works where it is and in proportion to its size.** The six new reservoirs lift
   low flow on their own streams several-fold (Vlára below Vlachovice 0.01 -> 0.31 m³/s,
-  Svratka below Borovnice 0.22 -> 0.48) and the outlet by 1 %. All 28 protected sites
-  together would raise the Morava's low flow by half; that is the ceiling of the storage
-  option and no one proposes building all of them. Under future climates the gain holds
-  (outlet +3.3 to +7.4 m³/s across the six runs).
-* **More storage needs a matching rule.** Nové Mlýny +35 cm adds 0.3 m³/s at Ladná under
+  Svratka below Borovnice 0.23 -> 0.48) and the outlet by less than 1 %. All 28 protected
+  sites together would raise the Morava's low flow by half; that is the ceiling of the
+  storage option and no one proposes building all of them. Under future climates the gain
+  holds (outlet +1.8 to +7.3 m³/s across the six runs).
+* **More storage needs a matching rule.** Nové Mlýny +35 cm adds 0.5 m³/s at Ladná under
   the observed climate and between 0 and 0.7 under the six future climates. The gain
   depends on the operating rule, and that rule is an assumption.
-* **Water-saving rules change little** (low flow at the outlet +0.2 m³/s, summer flow
+* **Water-saving rules change little** (low flow at the outlet +0.1 m³/s, summer flow
   -0.3). The big dams now follow rules fitted to their records, which already keep
   storage high; the measure only removes the autumn drawdown and starts saving earlier.
   Its benefit would be fewer reservoir failures in multi-year droughts, which Q355 does
   not show.
-* **Landscape measures help the field, not the river.** Better soil keeps 3.9 mm more water
-  a year for crops; that water evaporates, so runoff falls by 4.1 mm (-3 % at the outlet)
-  and recharge by 3.0 mm. Closing drains raises recharge (+0.9 mm) and summer flow slightly.
+* **Landscape measures help the field, not the river.** Better soil keeps 3.4 mm more water
+  a year for crops; that water evaporates, so runoff falls by 3.6 mm (-3 % at the outlet)
+  and recharge by 2.5 mm. Closing drains raises recharge (+1.2 mm) and summer flow slightly.
   Converting cropland and adding ponds changes river flow by less than 1 %. These
   measures have other benefits the model does not count: yield stability, erosion, floods,
   water quality, local springs.
 * **Less rapeseed does not give more water.** Sowing clover and alfalfa on half of the
   rapeseed area raises evaporation by 1.8 mm a year and lowers runoff by the same amount
-  (mean flow at the outlet -1.4 %, low flow -0.2 m³/s). The crop mix of 1989 costs 2.2 mm.
+  (mean flow at the outlet -1.4 %, low flow -0.3 m³/s). The crop mix of 1989 costs 2.3 mm.
   Perennial fodder is green and transpiring all summer; rapeseed and winter wheat are
   stubble from July. The case for a more varied rotation is soil, erosion and
   biodiversity, not river flow. (Literature crop coefficients; see section 2.)
+* **Mixed forest on the beetle clearings adds water.** If the areas cleared since 2018
+  (14 % of the forest) grow back as mixed and broadleaved stands instead of spruce, and
+  such stands evaporate 12 % less over the year (assumed), evaporation falls by 2.0 mm a
+  year and runoff rises by 2.0 mm (mean flow at the outlet +1.5 %, low flow +0.3 m³/s,
+  recharge +1.5 mm). It is the only land measure here that raises mean flow. The size
+  rests on the assumed 12 %.
 
 ![where landscape measures act](fig/measures_landscape_map.png)
 
-* **Demand is small against the climate signal.** Saving 20 % everywhere adds 0.25 m³/s of
-  low flow at the outlet; the climate took about 3 m³/s since 1961-1990. Dukovany's
+* **Demand is small against the climate signal.** Saving 20 % everywhere adds 0.2 m³/s of
+  low flow at the outlet; the climate took about 5 m³/s since 1961-1990. Dukovany's
   expansion takes 0.6 m³/s of mean flow; Dalešice covers it from storage, so low flow of
-  the Jihlava at Ivančice falls by only 0.05 m³/s. In one of the six future runs the
-  storage does not last and the outlet loses 0.6 m³/s of low flow.
+  the Jihlava at Ivančice falls by only 0.02 m³/s. In the worst of the six future runs
+  the outlet loses 0.3 m³/s of low flow.
 * **Irrigation growth is the main demand-side risk**: 40 mil. m³ a year more costs
-  2.5 m³/s of summer flow on the lower Dyje and 1.1 m³/s of low flow at the outlet.
+  2.5 m³/s of summer flow on the lower Dyje and 1.2 m³/s of low flow at the outlet.
 
 ![under future climates](fig/measures_future.png)
 
@@ -782,7 +817,7 @@ baseline itself, because the model's bias affects both sides of each comparison.
 | reliable | use with care | indicative only |
 |---|---|---|
 | mean flow and its year-to-year course above 100 km² | low flow on small catchments (factor of 2) | dry days of a particular brook |
-| low flow on the large rivers since 1990 | size of change over decades (understated by a quarter to a third) | local groundwater levels |
+| low flow on the large rivers since 1990 | size of change over decades (understated by about a tenth; a step in 1991 not explained) | local groundwater levels |
 | ranking of measures | flow day by day below large dams (rules fitted to records; only Vranov's is documented) | effect of closing drains (many old drains no longer work) |
 | direction of future change in summer and low flow | future mean flow (depends on precipitation, where models disagree and missed the last 15 years) | effect of a well field on one spring |
 
@@ -803,8 +838,8 @@ model input for MODFLOW 6 is written (`data/results/mf6/` after running
    reservoirs, by a request to Povodí Moravy under act 106/1999 Sb. They would replace
    fitted rules by written ones and make the storage measures concrete. Also: crop areas
    by district from the Czech Statistical Office for the regional crop history.
-3. **A second calibration round with regions**: the model is 7-9 % short of water west of
-   Brno and 12 % over in the east, which one parameter set for the whole basin cannot
+3. **A second calibration round with regions**: the model is 5-7 % short of water west of
+   Brno and about 17 % over in the east, which one parameter set for the whole basin cannot
    fix. This is also behind the low flow that is too low below Dalešice.
 4. **Observations of drying streams** (ČHMÚ and Intersucho drought monitoring, the
    BIODROUGHT stream surveys, satellite) to fit the small-stream rule.
@@ -812,7 +847,7 @@ model input for MODFLOW 6 is written (`data/results/mf6/` after running
    PERUN) beside the global models, to see whether they reproduce the recent dry years.
 6. **Running the groundwater model** for the Cretaceous and Neogene basins, where the
    simple storage fails (Svitava).
-7. **Wind, and the step of 1991.** Whether the 17 % drop of measured wind is real decides
+7. **Wind, and the step of 1991.** Whether the 18 % drop of measured wind is real decides
    3 points of evaporative demand; station histories (instrument changes) from ČHMÚ would
    settle it. The remaining shortfall of 1991-2010 should be checked against rain-gauge
    and flow-gauge histories.
