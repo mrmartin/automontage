@@ -75,8 +75,12 @@ D['demand']=dict(
     now=dict(m=round(float(pc(cg.dq_actual).median()),1),q=round(float(pc(cg.dq355_actual.dropna()).median()),1),mo=round(float(pc(cg.dq_obs).median()),1),qo=round(float(pc(cg.dq355_obs.dropna()).median()),1)),
     blocks=dict(years=gb.years.tolist(),before=g0.year.tolist(),after=gb.year.tolist(),winter=gb.winter.tolist(),spring=gb.spring.tolist(),summer=gb.summer.tolist(),autumn=gb.autumn.tolist()),
     snow=[dict(b=a.band,n=int(a.stations),o1=round(a.obs_1961_1990),m1=round(a.model_1961_1990),o2=round(a.obs_2011_2025),m2=round(a.model_2011_2025)) for a in sn.itertuples()],
-    pan={c:round(float(pan[c].mean()),1) for c in ['pan','before','interpolation','now','now_wind_constant']},
+    pan={c:round(float(pan[c].median()),1) for c in ['pan','before','interpolation','now','now_wind_constant']},
     inputs=di.round(2).where(di.notna(),None).to_dict('records'))
 s=json.dumps(D,ensure_ascii=False,separators=(',',':'))
 open('docs/explainer/data.json','w').write(s); print(len(s))
 print(len(D['change']), D['change'][0]); print(D['vranov']); print(D['kc']['factor']['1960s']); print(D['measures']['danube_4']); print(D['future'][1]); print(fq.columns.tolist())
+# --- build the page: the payload goes into the template
+html=open('docs/explainer/template.html').read()
+assert html.count('__DATA__')==1
+open('docs/explainer/index.html','w').write(html.replace('__DATA__',s.replace('</','<\\/')))
