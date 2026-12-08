@@ -579,6 +579,54 @@ def scenario_veg(basin, name: str, from_year=2001) -> np.ndarray:
     return veg
 
 
+CUT_ET = 0.45           # share of forest evaporation missing on a fresh clear-cut (FITTED to the gauges, foresttest)
+CUT_RECOVERY = 15       # years until the young stand evaporates like the old one (ASSUMED, linear)
+CUT_BASE = (2001, 2015)  # years whose mean loss counts as ordinary forestry
+
+
+def clearcut(years, f_forest, c=CUT_ET, recover=CUT_RECOVERY) -> np.ndarray:
+    """Factor on the forest class by unit and year (n, ny) from tree-cover loss (Hansen GFC by unit,
+    data/veg/forest/gfc_loss_units.parquet, written by voda.model.foresttest.loss_units).
+
+    Open ground of a year = loss of that year (half weight) and of earlier years, fading linearly over
+    `recover` years. Only what exceeds the steady state of the mean loss of CUT_BASE counts, relative to
+    the forest area of the unit. Before the record and after it the loss is taken as that mean, so the
+    factor is 1 before 2001 and returns to 1 `recover` years after the last record year.
+    """
+    L = pd.read_parquet(VEG / "forest" / "gfc_loss_units.parquet").set_index("uid")
+    ly = np.array([int(k) for k in L.columns])
+    L = L.values                                                     # % of the unit area, (n, nl)
+    base = L[:, (ly >= CUT_BASE[0]) & (ly <= CUT_BASE[1])].mean(1)
+    r = lambda a: np.where(a == 0, 0.5, np.clip(1.0 - a / recover, 0.0, 1.0))      # noqa: E731
+    steady = base * r(np.arange(0, recover + 1)).sum()
+    years = np.asarray(years)
+    out = np.ones((L.shape[0], len(years)), np.float32)
+    ff = np.maximum(np.asarray(f_forest, float) * 100.0, 1.0)          # forest, % of the unit area
+    for j, t in enumerate(years):
+        ages = t - np.arange(t - recover, t + 1)                     # loss years t-recover .. t
+        yy = t - ages
+        loss = np.stack([L[:, list(ly).index(y)] if y in ly else base for y in yy], 1)
+        x = ((loss * r(ages)[None, :]).sum(1) - steady) / ff
+        out[:, j] = 1.0 - c * np.clip(x, -0.2, 0.9)
+    return out
+
+
+def with_clearcut(factor, years, f_forest, c=CUT_ET, recover=CUT_RECOVERY, until=None):
+    """Vegetation table with the clear-cut factor on the forest class; the table is extended beyond its
+    last slab until the cut areas have recovered. Returns (factor, years)."""
+    from voda.model import core
+    years = np.asarray(years)
+    until = int(years[-1] + recover + 1) if until is None else until
+    if until > years[-1]:
+        add = np.arange(years[-1] + 1, until + 1)
+        factor = np.concatenate([factor, np.repeat(factor[:, :, -1:], len(add), axis=2)], axis=2)
+        years = np.append(years, add)
+    else:
+        factor = factor.copy()
+    factor[:, core.FOREST] *= clearcut(years, f_forest, c, recover)[:, :, None]
+    return factor, years
+
+
 def build():
     """data/model/veg_history.npz: factor (unit, class, year, month) and years."""
     from voda.model import core
@@ -610,11 +658,15 @@ def build():
     # one more slab after the last year: the mean of the final ten years, used for all later years
     fac = np.concatenate([fac, fac[:, :, -10:].mean(2, keepdims=True)], axis=2)
     yrs = np.append(yrs, yrs[-1] + 1)
+    # bark-beetle clear-cuts and their regrowth on the forest class; the table runs on until they have recovered
+    attrs = pd.read_parquet(MODEL / "unit_attrs.parquet").sort_values("uid")
+    fac, yrs = with_clearcut(fac, yrs, attrs.f_forest.values)
     extra = {}
     lu = VEG / "landuse_units.npz"
     if lu.exists():
         df = np.load(lu)["dfrac"]
-        extra["dfrac"] = np.concatenate([df, df[:, :, -1:]], axis=2).astype(np.float32)
+        df = np.concatenate([df, df[:, :, -1:]], axis=2)
+        extra["dfrac"] = np.concatenate([df, np.repeat(df[:, :, -1:], len(yrs) - df.shape[2], axis=2)], axis=2).astype(np.float32)
     np.savez_compressed(MODEL / "veg_history.npz", factor=fac, years=yrs, **extra)
     print("veg_history.npz", fac.shape, "crop factor range", fac[:, ci[0]].min().round(3), fac[:, ci[0]].max().round(3),
           "forest", fac[:, core.FOREST].min().round(3), fac[:, core.FOREST].max().round(3), "land use:", "dfrac" in extra)

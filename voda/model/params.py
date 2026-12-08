@@ -48,6 +48,7 @@ PARAMS: list[P] = [
     P("ddf_forest", 0.7, 0.4, 1.0, "forest/open ratio of degree-day factor"),
     P("scf", 1.05, 1.0, 1.4, "snowfall undercatch correction"),
     P("rcf", 1.0, 0.95, 1.12, "rainfall undercatch correction"),
+    P("esnow", 0.25, 0.0, 1.0, "evaporative demand under a snow cover, share of the snow-free demand (ASSUMED, not fitted)"),
     P("smax_mult", 1.8, 0.5, 3.5, "soil store = AWC(0-1 m) x root factor x this"),
     P("root_forest", 1.5, 1.0, 2.5, "forest root-zone factor"),
     P("root_grass", 0.9, 0.6, 1.3, "grass root-zone factor"),
@@ -74,6 +75,7 @@ PARAMS: list[P] = [
     P("rip_quat", 0.0, 0.0, 0.5, "additional such share on Quaternary alluvium (per unit fraction of alluvium)"),
 ]
 NAMES = [p.name for p in PARAMS]
+FIXED = np.array([n in ("esnow",) for n in NAMES])      # kept at their value in the calibration
 DEFAULT = np.array([p.default for p in PARAMS])
 LO = np.array([p.lo for p in PARAMS])
 HI = np.array([p.hi for p in PARAMS])
@@ -138,7 +140,7 @@ def build(theta, attrs) -> dict:
     kch = np.where(attrs["river_len_m"] / (p["celerity"] * 86400.0) < 0.02, 0.0, kch)
     return dict(
         frac=attrs["frac"].astype(f32), smax=smax, beta=beta, lp=np.full(n, p["lp"], f32), kc=kc, imax=imax,
-        ddf=ddf, imperv=imperv, snow_p=np.array([p["tsnow"], p["tmelt"], p["scf"], p["rcf"]], f32),
+        ddf=ddf, imperv=imperv, snow_p=np.array([p["tsnow"], p["tmelt"], p["scf"], p["rcf"], p["esnow"]], f32),
         k0=np.full(n, p["k0"], f32), uzl=np.full(n, p["uzl"], f32), k1=np.full(n, p["k1"], f32),
         cperc=cperc.astype(f32), k2=g("k2"), k3=np.full(n, p["k3"], f32), fslow=g("fslow"),
         kd=kd, fd=fd, loss=np.zeros(n, f32), kch=kch,

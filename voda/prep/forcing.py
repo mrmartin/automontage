@@ -9,9 +9,11 @@ Method (per variable):
             regression residuals, so orography is carried by the climatology and the day-to-day
             pattern by the ratios.
   * T, TMA, TMI : same with additive anomalies (the regression gives the monthly lapse rate).
-  * H (rel. humidity), F (wind), SSV (sunshine): IDW of raw values (few stations); gaps before
-            the instruments existed are filled with the unit's day-of-year climatology.
-  * PET   : FAO-56 Penman-Monteith from the above (voda.prep.pet).
+  * H (rel. humidity): anomalies, F (wind), SSV (sunshine): ratios to the station normals, like
+            temperature and precipitation, so that stations entering and leaving do not move the field.
+  * PET   : FAO-56 Penman-Monteith from the above (voda.prep.pet). Radiation from sunshine
+            (Angstrom), scaled year by year with measured global radiation (radiation_factor).
+            The file also keeps PET_V1, the demand as first built (raw interpolation, no scaling).
 
 Stations: ČHMÚ (Czechia + buffer); outside Czechia the network is completed with Austrian
 eHYD stations and E-OBS grid cells used as pseudo-stations (only cells whose centre lies
@@ -162,14 +164,108 @@ def interpolate(el: str, units: pd.DataFrame, stations: pd.DataFrame, index, mod
         D = vals - st_n[:, month]
     D = np.ascontiguousarray(D, dtype=np.float32)
     _idw(D, nb_i, nb_w, k, out)
-    # the rare unit-days with no station in reach: no rain / normal temperature
-    np.nan_to_num(out, copy=False, nan=0.0)
+    # the rare unit-days with no station in reach: no rain / the normal of the month
+    np.nan_to_num(out, copy=False, nan=1.0 if (mode == "ratio" and el != "SRA") else 0.0)
     if mode == "ratio":
         out *= un_n[:, month].astype(np.float32)
         np.clip(out, 0, None, out=out)
     else:
         out += un_n[:, month].astype(np.float32)
     return out, un_n
+
+
+def radiation_factor(index=None) -> pd.DataFrame:
+    """Measured global radiation against the sunshine-based (Angstrom) estimate, by year and half-year.
+
+    Stations with a pyranometer and a sunshine recorder (11, of which Hradec Kralove from 1964 and the
+    rest from 1984). Each station's yearly ratio is shifted to the level of Hradec Kralove over their
+    common years, so that stations entering do not make steps; the median over stations is smoothed
+    with a 5-year running mean and held at its first ten years before the record begins.
+    Writes data/model/radiation_factor.csv; with index returns the daily factor (nt,).
+    """
+    from .pet import extraterrestrial
+    st = pd.read_parquet(OBS / "stations_clim.parquet").drop_duplicates("WSI").set_index("WSI")
+    R, S = pd.read_parquet(OBS / "clim_RGLB_D.parquet"), pd.read_parquet(OBS / "clim_SSV.parquet")
+    out = {}
+    for s in R.columns:
+        if s not in S.columns:
+            continue
+        r = R[s].dropna()
+        ra, nday = extraterrestrial(float(st.lat[s]), r.index.dayofyear.values)
+        d = pd.DataFrame({"rs": r.values / 1000.0, "ra": ra,
+                          "est": (0.25 + 0.5 * np.clip(S[s].reindex(r.index).values / nday, 0, 1)) * ra}, index=r.index).dropna()
+        d = d[d.rs > 0.03 * d.ra]
+        warm = (d.index.month >= 4) & (d.index.month <= 9)
+        for nm, m in (("warm", warm), ("cold", ~warm)):
+            g = d[m].groupby(d[m].index.year)
+            out[(nm, s)] = (g.rs.sum() / g.est.sum())[g.rs.count() > 150]
+    t = pd.DataFrame(out)
+    res = {}
+    for nm in ("warm", "cold"):
+        x = t[nm]
+        ref = x.notna().sum().idxmax()                           # the longest record
+        adj = x - (x.sub(x[ref], axis=0)).mean()                 # every station at the level of the longest
+        res[nm], res[f"{nm}_stations"] = adj.median(axis=1), adj.notna().sum(axis=1)
+    f = pd.DataFrame(res).reindex(range(int(START[:4]), int(END[:4]) + 1))
+    for nm in ("warm", "cold"):
+        v = f[nm].interpolate(limit_area="inside").rolling(5, center=True, min_periods=3).mean()
+        first = v.first_valid_index()
+        f[nm] = v.fillna(v.loc[first:first + 9].mean()).ffill()
+    f[["warm_stations", "cold_stations"]] = f[["warm_stations", "cold_stations"]].fillna(0).astype(int)
+    f.index.name = "year"
+    f.round(4).to_csv(MODEL / "radiation_factor.csv")
+    if index is None:
+        return f
+    warm = (index.month >= 4) & (index.month <= 9)
+    return np.where(warm, f.warm.reindex(index.year).values, f.cold.reindex(index.year).values).astype(np.float32)
+
+
+def pet_variants(which=("A", "B", "C")):
+    """Evaporative demand rebuilt from the station records, written to data/cache/pet_<variant>.npy (unit, time).
+
+    A: humidity as anomalies and wind and sunshine as ratios to the station normals (as temperature and
+       precipitation), so that stations entering and leaving do not move the field
+    B: A + radiation scaled by the measured-radiation factor of the year            <- the model
+    C: B + wind held at its 1961-1990 monthly mean (what if the measured drop of wind is instrumental)
+    """
+    import xarray as xr
+    from .pet import penman_monteith
+    units = pd.read_parquet(MODEL / "units.parquet")
+    attrs = pd.read_parquet(MODEL / "unit_attrs.parquet")
+    units = units.merge(attrs[["uid", "elev"]], on="uid").sort_values("uid")
+    stations = load_stations()
+    index = pd.date_range(START, END, freq="D")
+    ds = xr.open_dataset(MODEL / "forcing.nc")
+    T, TMI, TMA = (np.asarray(ds[v].values, np.float32) for v in ("T", "TMI", "TMA"))
+    res = {}
+    for el, mode in (("H", "anom"), ("F", "ratio"), ("SSV", "ratio")):
+        res[el], _ = interpolate(el, units, stations, index, mode, 4)
+        w = units.area_km2.values / units.area_km2.sum()
+        s = pd.Series((res[el] * w[:, None]).sum(0), index=index)
+        print(el, "area mean by period:", {p: round(float(s.loc[a:b].mean()), 2) for p, (a, b) in
+              dict(p6190=("1961", "1990"), p9102=("1991", "2002"), p0317=("2003", "2017"), p1125=("2011", "2025")).items()}, flush=True)
+    res["H"] = np.clip(res["H"], 20, 100)
+    rf = radiation_factor(index)
+    early = (index.year >= 1961) & (index.year <= 1990)
+    mon = index.month.values - 1
+    Fc = np.stack([res["F"][:, early & (mon == m)].mean(1) for m in range(12)], 1)[:, mon]        # (n, nt)
+    doy = index.dayofyear.values
+    CACHE = ROOT / "data/cache"
+    for name in which:
+        pet = np.empty_like(T)
+        for i in range(0, len(units), 400):
+            sl = slice(i, i + 400)
+            pet[sl] = penman_monteith(T[sl], TMI[sl], TMA[sl], units.elev.values[sl, None], units.lat.values[sl, None], doy,
+                                      rh=res["H"][sl], wind10=Fc[sl] if name == "C" else res["F"][sl], sunshine=res["SSV"][sl],
+                                      rs_factor=None if name == "A" else rf[None, :])
+        np.save(CACHE / f"pet_{name}.npy", pet)
+        w = units.area_km2.values / units.area_km2.sum()
+        a = pd.Series((pet * w[:, None]).sum(0), index=index)
+        yr = a.groupby(a.index.year).sum()
+        print(name, "PET mm:", {p: round(float(yr.loc[x:y].mean())) for p, (x, y) in
+              dict(p6190=(1961, 1990), p9102=(1991, 2002), p0317=(2003, 2017), p1125=(2011, 2025), p1925=(2019, 2025)).items()}, flush=True)
+    for el in ("H", "F", "SSV"):
+        np.save(CACHE / f"met_{el}.npy", res[el])
 
 
 def main():
@@ -182,7 +278,7 @@ def main():
     index = pd.date_range(START, END, freq="D")
     res = {}
     for el, mode, k in (("SRA", "ratio", 5), ("T", "anom", 5), ("TMA", "anom", 5), ("TMI", "anom", 5),
-                        ("H", "raw", 4), ("F", "raw", 4), ("SSV", "raw", 4)):
+                        ("H", "anom", 4), ("F", "ratio", 4), ("SSV", "ratio", 4)):
         if not (OBS / f"clim_{el}.parquet").exists():
             print("WARNING:", el, "not parsed yet - Penman-Monteith will use its fallback for it")
             continue
@@ -192,6 +288,9 @@ def main():
     # physical consistency
     res["TMA"] = np.maximum(res["TMA"], res["T"])
     res["TMI"] = np.minimum(res["TMI"], res["T"])
+    if "H" in res:
+        res["H"] = np.clip(res["H"], 20, 100)
+    rf = radiation_factor(index)[None, :] if "SSV" in res else None
     doy = index.dayofyear.values
     pet = np.empty_like(res["T"])
     step = 400
@@ -201,7 +300,7 @@ def main():
                                   units.lat.values[sl, None], doy,
                                   rh=res["H"][sl] if "H" in res else None,
                                   wind10=res["F"][sl] if "F" in res else None,
-                                  sunshine=res["SSV"][sl] if "SSV" in res else None)
+                                  sunshine=res["SSV"][sl] if "SSV" in res else None, rs_factor=rf)
     res["PET"] = pet
     ds = xr.Dataset({("P" if k == "SRA" else k): (("unit", "time"), v) for k, v in res.items()},
                     coords={"unit": units.uid.values, "time": index})
@@ -215,4 +314,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "pet":
+        pet_variants()
+    else:
+        main()

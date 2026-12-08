@@ -198,7 +198,7 @@ def main(n_iter=400, seed=1, final=False):
     t = time.time()
     f0 = obj(x0)
     print(f"start objective {f0:.4f} ({time.time() - t:.1f}s per run)", flush=True)
-    x, f, hist = dds(obj, x0, params.LO, params.HI, n_iter=n_iter, seed=seed, log=lambda s: print(s, flush=True))
+    x, f, hist = dds(obj, x0, params.LO, params.HI, n_iter=n_iter, seed=seed, log=lambda s: print(s, flush=True), fixed=params.FIXED)
     s = obj.scores(x)
     g["score"] = s
     g.to_parquet(OUTDIR / "calib_gauges.parquet", index=False)

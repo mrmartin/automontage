@@ -28,6 +28,7 @@ FOREST, GRASS, CROP, CROP_DRAINED, URBAN, WATER = range(6)
 CLASS_NAMES = ["forest", "grass", "cropland", "cropland_drained", "builtup", "water"]
 
 # index of the per-unit output fluxes
+SNOW_COVER_MM = 10.0      # snow water at which the ground counts as fully covered
 OUT_NAMES = ["runoff", "quick", "base", "aet", "recharge", "swe", "soil_rel", "drain", "lz", "pet_eff"]
 (O_RUNOFF, O_QUICK, O_BASE, O_AET, O_RECH, O_SWE, O_SOIL, O_DRAIN, O_LZ, O_PET) = range(10)
 RIP_CAP = 0.7      # largest share of base flow that valley-floor vegetation can take
@@ -42,6 +43,7 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
     shares by year, read at vidx[t] // 12."""
     nt = P.shape[0]
     tsnow, tmelt, scf, rcf = snow_p[0], snow_p[1], snow_p[2], snow_p[3]
+    esnow = snow_p[4]
     swe = state[0:K_CLASSES]
     S = state[K_CLASSES:2 * K_CLASSES]
     UZ = state[2 * K_CLASSES]
@@ -87,6 +89,13 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
             water = prain + melt
             vg = veg[k, iv]
             petk = pe * kc[k, m] * vg
+            if sw > 0.0 and k != WATER and esnow < 1.0:
+                # a snow cover reflects most of the radiation and seals the ground: demand falls to the
+                # sublimation rate, in proportion to the cover (complete from SNOW_COVER_MM of water)
+                cov = sw / SNOW_COVER_MM
+                if cov > 1.0:
+                    cov = 1.0
+                petk *= 1.0 - cov * (1.0 - esnow)
             pet_u += f * petk
             if k == WATER:
                 # open water / wetland: evaporates at potential rate, surplus is runoff

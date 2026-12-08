@@ -30,12 +30,14 @@ def svp(t):
 
 
 def penman_monteith(tmean, tmin, tmax, elev, lat, doy, ea=None, rh=None, wind10=None, wind2=None,
-                    sunshine=None, rs=None, albedo=0.23, co2_ppm=None):
+                    sunshine=None, rs=None, albedo=0.23, co2_ppm=None, rs_factor=None):
     """FAO-56 reference ET0 (mm/d).
 
     tmean,tmin,tmax (n,nt) degC; elev (n,1) m; lat (n,1) deg; doy (nt,)
     humidity: ea (kPa) or rh (%); wind at 10 m or 2 m (m/s, default 2 m/s at 2 m)
     radiation: rs (MJ m-2 d-1) or sunshine hours (Angstrom a=0.25,b=0.50); else Hargreaves radiation
+    rs_factor: optional (nt,) factor on the sunshine-based radiation (measured radiation against the
+               Angstrom estimate by year, forcing.radiation_factor)
     co2_ppm: optional scalar/array; applies the Yang et al. (2019) stomatal correction to the
              surface-resistance term (rs/ra factor 0.34 -> 0.34 + 2.4e-4*(CO2-300)).
     """
@@ -43,6 +45,8 @@ def penman_monteith(tmean, tmin, tmax, elev, lat, doy, ea=None, rh=None, wind10=
     if rs is None:
         if sunshine is not None:
             rs_ang = (0.25 + 0.50 * np.clip(sunshine / nday, 0, 1)) * ra
+            if rs_factor is not None:
+                rs_ang = rs_ang * rs_factor
         else:
             rs_ang = None
         rs_har = 0.16 * np.sqrt(np.clip(tmax - tmin, 0.5, None)) * ra   # Hargreaves-Samani, interior kRs
