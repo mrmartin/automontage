@@ -9,9 +9,15 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
   calibration gauges: median KGE 0.68 (0.61-0.65 in years withheld from a test fit);
   0.76-0.86 on the main rivers. Published mean flows are matched within 30 % at 90 % of
   gauges.
-* **It reproduces about 70 % of the drying that was measured.** Between 1961-1990 and
-  2011-2025 mean flow fell by 28 % (model 20 %) and low flow by 31 % (model 24 %). Every
-  change over time below is therefore probably understated by a quarter to a third.
+* **It reproduces about 90 % of the drying that was measured.** Between 1961-1990 and
+  2011-2025 mean flow fell by 28 % (model 25 %) and low flow by 31 % (model 28 %). A test
+  fit that saw only 1981-2010 gives 24 % and 27 %. Changes over time below are probably
+  still understated by about a tenth.
+* **Three things closed most of the gap** (it was 70 %): solar radiation taken from
+  measurements instead of a sunshine formula (it rose 5 % more than the formula gave),
+  evaporation switched off under snow (23-35 fewer snow days a year), and the bark-beetle
+  clear-cuts, which work the other way. What is left appears as a step in 1991 and looks
+  like a change in measurement rather than in climate; it is not yet found.
 * **Crops and vegetation are not the missing part.** The model now follows the crop mix
   and yields of every year, satellite leaf area and land cover. Rapeseed (1 % of arable
   land in 1961, 13 % now) and winter wheat moved cropland water use from August to April,
@@ -25,10 +31,8 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
   Private wells take a few per cent of summer low flow in small streams.
 * **Forest: the bark-beetle clear-cuts are measurable, and they add water.** Where a large
   share of a catchment was cut in 2018-2023, measured summer flow rose 16 % against the
-  model; where little was cut it fell 7 %. For the whole basin that is about +4 % of mean
-  flow in 2019-2025, which the model does not have, so the unexplained drying is larger
-  than it looks (about 13 mm, not 11). The gap opened by the 1990s and is the same in per
-  cent in forested and open catchments.
+  earlier model; where little was cut it fell 7 %. For the whole basin that is about +4 %
+  of mean flow in 2019-2025. It is in the model now and fades by 2036 as the stands regrow.
 * **Reservoirs now follow their own rules**: Vranov its published dispatch graph, 21
   others rules fitted to measured outflow and storage. Flow below dams improved at 14 of
   23 gauges and got worse at 1; low flow of the Jihlava below Dalešice is 30 % too low.
@@ -351,11 +355,11 @@ catchment cut in 2018-2023:
   110-150 mm a year less evaporation on cut land, inside the range of clear-cut
   experiments (100-250 mm).
 * For the basin: about +4 % of mean flow in 2019-2025, about 2 mm on the 2011-2025 mean.
-  The model does not have this; its forest factor is a regional mean held constant after
-  2020. It will fade as the young stands close, over 10-20 years.
+  It fades as the young stands close, over 10-20 years. The model did not have this
+  when the test was made; it is in the model now (next section).
 
 This works **against** the gap: without the clear-cuts the measured decline would be
-larger, and the model would miss about 13 mm instead of 11.
+larger, and the model before these changes would have missed about 13 mm instead of 11.
 
 **Forest share does not explain the gap.** Change of mean flow against 1961-1990,
 measured minus model, median of 96 gauges:
@@ -381,6 +385,113 @@ Two things to take from this table:
 Not obtained: forest maps by stand and year (service timed out), the forest-health maps
 of 1984-2017 from satellite (server certificate expired), forest drainage (not in the
 data store), and regional results of the national forest inventory (images only).
+
+### Evaporative demand, snow and clear-cuts put into the model
+
+Three changes followed from the checks above and from an audit of the evaporative
+demand. Each was first tested alone with the parameters fitted before
+(`python -m voda.model.gaptest`), then all were refitted together.
+
+**1. Radiation, from measurements.** The demand was already a full Penman-Monteith
+calculation with station humidity, wind and sunshine. Its weak point was radiation, which
+came from sunshine hours through a fixed formula. Eleven stations measure radiation
+directly. Measured radiation as a share of the formula's value, April-September:
+
+| 1961-1990 | 1991-2002 | 2003-2017 | 2011-2025 | 2019-2025 |
+|---|---|---|---|---|
+| 97.1 % | 97.0 % | 100.5 % | 101.7 % | 102.4 % |
+
+* The sun delivers 4.7 % more energy than the formula says, relative to 1961-1990. Two
+  causes are on offer: cleaner air, and the replacement of burn-trace sunshine recorders
+  by electronic ones around 2000 (at Hradec Králové days counted as fully sunny rose from
+  1-3 % to 10-19 % of days). The pyranometer is the direct measurement either way.
+* Before 1984 only Hradec Králové measured radiation, so 1961-1983 rests on one station.
+* With the factor, the demand of the basin rose from 633 mm (1961-1990) to 710 mm
+  (2011-2025), +12 %; before it was 648 to 710 mm, +10 %.
+* Humidity, wind and sunshine are now interpolated as departures from each station's
+  normal, like temperature. This matters little (humidity -6 % instead of -5 %).
+* **Wind is the open point.** Measured wind fell by 17 % after about 2003 (52 long-record
+  stations). If real, the numbers stand. If it is partly the change of instruments at
+  automation, demand rose by 15 %, not 12 %.
+* Measured pan evaporation cannot settle it: at the 7 stations with long records it rose
+  12.5 % (May-September, 1971-1990 to 2011-2025), between the old calculation (11.0 %) and
+  the new one (15.3 %) at the same places and days. Single stations range from 3 % to 27 %.
+
+**2. Snow cover.** The model evaporated at the same rate with and without snow on the
+ground. Snow reflects most of the radiation and seals the soil. Now the demand under snow
+is a quarter of the snow-free demand (assumed, not fitted). Snow-cover days a year:
+
+| altitude of station | 1961-1990 measured | model | 2011-2025 measured | model |
+|---|---|---|---|---|
+| under 250 m (10 stations) | 44 | 44 | 21 | 19 |
+| 250-400 m (9) | 62 | 68 | 33 | 37 |
+| 400-550 m (7) | 79 | 90 | 46 | 54 |
+| over 550 m (11) | 100 | 110 | 65 | 74 |
+
+Fewer snow days mean more winter evaporation, most where snow was common. That is the
+mountain, forested catchments where the missing drying was largest in millimetres.
+
+**3. Clear-cuts and regrowth.** Tree-cover loss by catchment and year lowers the forest's
+evaporation; the open ground closes over 15 years (assumed). On fresh open ground 45 % of
+the forest's evaporation is missing: this number is fitted so that gauges with much and
+with little cutting deviate alike. It is at the upper end of clear-cut experiments. The
+forest of the basin evaporated 4 % less in 2021-2023; the effect is gone by 2036.
+
+What each does, change 1961-1990 to 2011-2025, median of 96 gauges:
+
+| change tested (earlier parameters) | mean flow | low flow Q355 | missing, mm a year | clear-cut pattern left |
+|---|---|---|---|---|
+| measured | -28 % | -31 % | | |
+| model before | -20 % | -24 % | -12 mm | +0.5 |
+| + clear-cuts | -19 % | -20 % | -16 mm | +0.1 |
+| + station-safe interpolation of humidity, wind, sunshine | -22 % | -24 % | -11 mm | +0.5 |
+| + radiation from measurements | -23 % | -29 % | -8 mm | +0.5 |
+| + snow cover (without the radiation) | -23 % | -25 % | -8 mm | +0.5 |
+| radiation + snow | -25 % | -30 % | -3 mm | +0.5 |
+| **all three** | -24 % | -28 % | -6 mm | +0.1 |
+| all three, wind held at 1961-1990 | -26 % | -31 % | -2 mm | +0.1 |
+
+The last column is the rank correlation of the summer-flow deviation with the share of
+the catchment cut (+0.5 means the cutting is visible and unexplained, 0 means explained).
+
+**After the refit**
+
+| | measured | model before | model now | test fit on 1981-2010 only |
+|---|---|---|---|---|
+| mean flow, 1961-1990 to 2011-2025 | -28 % | -20 % | -25 % | -24 % |
+| low flow Q355 | -31 % | -24 % | -28 % | -27 % |
+| fit to daily flow (median KGE), calibration years | | 0.68 | 0.69 | 0.69 |
+| same, 2011-2025 | | 0.61 | 0.62 | 0.62 |
+| same, 1962-1980 | | 0.66 | 0.68 | 0.68 |
+
+* The model now reproduces about 90 % of the measured drying, against 70 % before.
+* The test fit never saw 1961-1980 or 2011-2025 and was not told about the drift. It
+  gives nearly the same decline. Before these changes it gave a low-flow decline of 16 %.
+  So the gain comes from the inputs, not from fitting to the trend.
+* The fit to daily flow improved slightly in all three periods.
+
+**What is still missing.** Measured against modelled mean flow in five-year blocks,
+relative to 1961-1990 (median of 94 gauges):
+
+| years | before | now | now, winter | now, summer |
+|---|---|---|---|---|
+| 1986-1990 | +1 % | +0 % | -0 % | -1 % |
+| 1991-1995 | -10 % | -6 % | -7 % | -5 % |
+| 1996-2000 | -4 % | -4 % | -8 % | -1 % |
+| 2001-2005 | -12 % | -10 % | -5 % | -3 % |
+| 2006-2010 | -10 % | -5 % | -3 % | -4 % |
+| 2011-2015 | -5 % | +1 % | -1 % | +8 % |
+| 2016-2020 | -10 % | +3 % | -2 % | +5 % |
+| 2021-2025 | -16 % | -12 % | -14 % | -11 % |
+
+* 2011-2020 is now matched. Before, every block after 1990 was 4-16 % short.
+* 1991-2010 is still 4-10 % short. The shortfall appears abruptly in 1991, in all
+  seasons, and none of the three changes touches it much. A process that grows with
+  warming would not start with a step; a change in how something is measured would.
+  Candidates not yet tested: rain gauges and their wind loss, rating curves of the
+  flow gauges, the single radiation station before 1984.
+* 2021-2025 is 12 % short. These years are few and include the drought of 2022; the
+  clear-cut factor is also at its largest there, so a part may be that it is set too high.
 
 ### Reservoir rules from documents and measurements
 
@@ -680,10 +791,9 @@ model input for MODFLOW 6 is written (`data/results/mf6/` after running
 
 ## 8. What would improve it most
 
-1. **Evaporative demand.** Measured pan evaporation rose faster than the computed demand
-   (+11.6 % against +8.1 %). Wind, humidity and sunshine records of the stations would
-   allow a full Penman-Monteith calculation in place of the present one. With vegetation
-   and water use ruled out, this is the first candidate for the missing part of the drying.
+1. **A second radiation record before 1984.** Radiation for 1961-1983 rests on Hradec
+   Králové alone. Records from Austria, Slovakia or Poland for the same years would
+   test it.
 2. **The operating manuals** of Dalešice, Vír, Nové Mlýny, Brno and the water-supply
    reservoirs, by a request to Povodí Moravy under act 106/1999 Sb. They would replace
    fitted rules by written ones and make the storage measures concrete. Also: crop areas
@@ -697,9 +807,9 @@ model input for MODFLOW 6 is written (`data/results/mf6/` after running
    PERUN) beside the global models, to see whether they reproduce the recent dry years.
 6. **Running the groundwater model** for the Cretaceous and Neogene basins, where the
    simple storage fails (Svitava).
-7. **Clear-cuts and regrowth in the model.** Tree-cover loss by catchment and year is in
-   the data (`data/veg/forest/gfc_loss_units.parquet`); with a recovery curve it would
-   correct 2019-2025 and add the fading of the extra water to the future baseline. The
-   species planted on the cut areas is a measure worth testing.
+7. **Wind, and the step of 1991.** Whether the 17 % drop of measured wind is real decides
+   3 points of evaporative demand; station histories (instrument changes) from ČHMÚ would
+   settle it. The remaining shortfall of 1991-2010 should be checked against rain-gauge
+   and flow-gauge histories.
 8. **The full abstraction register**, well yields from the borehole database of the Czech
    Geological Survey, and Austrian and Slovak water use.
