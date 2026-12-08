@@ -4,12 +4,12 @@
   "new_reservoirs"
  ],
  "notes": [
-  "Borovnice (Svratka): unit 1795, catchment 116 km2 (model 128), Vo 8.8 mil m3, mean flow 1.28 m3/s, release target 0.47 m3/s",
-  "Brodce (Brtnice): unit 2351, catchment 60 km2 (model 70), Vo 7.3 mil m3, mean flow 0.36 m3/s, release target 0.19 m3/s",
-  "Ku\u0159imsk\u00e9 Jest\u0159ab\u00ed (Libochovka): unit 1916, catchment 145 km2 (model 146), Vo 10.0 mil m3, mean flow 0.56 m3/s, release target 0.27 m3/s",
-  "Plave\u010d (Jevi\u0161ovka): unit 1723, catchment 289 km2 (model 290), Vo 8.2 mil m3, mean flow 0.43 m3/s, release target 0.13 m3/s",
+  "Borovnice (Svratka): unit 1795, catchment 116 km2 (model 128), Vo 8.8 mil m3, mean flow 1.26 m3/s, release target 0.47 m3/s",
+  "Brodce (Brtnice): unit 2351, catchment 60 km2 (model 70), Vo 7.3 mil m3, mean flow 0.35 m3/s, release target 0.18 m3/s",
+  "Ku\u0159imsk\u00e9 Jest\u0159ab\u00ed (Libochovka): unit 1916, catchment 145 km2 (model 146), Vo 10.0 mil m3, mean flow 0.54 m3/s, release target 0.26 m3/s",
+  "Plave\u010d (Jevi\u0161ovka): unit 1723, catchment 289 km2 (model 290), Vo 8.2 mil m3, mean flow 0.41 m3/s, release target 0.13 m3/s",
   "Vlachovice (Vl\u00e1ra): unit 2872, catchment 38 km2 (model 38), Vo 19.4 mil m3, mean flow 0.38 m3/s, release target 0.31 m3/s",
-  "Vyso\u010dany (\u017deletavka): unit 1605, catchment 369 km2 (model 368), Vo 17.8 mil m3, mean flow 1.04 m3/s, release target 0.44 m3/s"
+  "Vyso\u010dany (\u017deletavka): unit 1605, catchment 369 km2 (model 368), Vo 17.8 mil m3, mean flow 0.98 m3/s, release target 0.43 m3/s"
  ],
- "unmet_mil_m3": 88.67392177510278
+ "unmet_mil_m3": 89.15515875166008
 }
