@@ -23,6 +23,12 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
   abstraction halved after 1990. Water not returned to the rivers rose from 57 to 71 mil. m³
   a year between 1961-1990 and 2011-2025, which is 0.5 mm of the 11 mm that are missing.
   Private wells take a few per cent of summer low flow in small streams.
+* **Forest: the bark-beetle clear-cuts are measurable, and they add water.** Where a large
+  share of a catchment was cut in 2018-2023, measured summer flow rose 16 % against the
+  model; where little was cut it fell 7 %. For the whole basin that is about +4 % of mean
+  flow in 2019-2025, which the model does not have, so the unexplained drying is larger
+  than it looks (about 13 mm, not 11). The gap opened by the 1990s and is the same in per
+  cent in forested and open catchments.
 * **Reservoirs now follow their own rules**: Vranov its published dispatch graph, 21
   others rules fitted to measured outflow and storage. Flow below dams improved at 14 of
   23 gauges and got worse at 1; low flow of the Jihlava below Dalešice is 30 % too low.
@@ -307,6 +313,74 @@ reachable); sewers that drain groundwater (rain and groundwater made up 30 % of 
 sewage in 1989 and about 49 % in 2020-2023), which moves water from small streams to the
 outfall without removing it from the basin; irrigation before 1998 by region (the national
 course is used).
+
+### Does the forest explain it?
+
+Sources: the data store of the national forestry institute (ga.nli.gov.cz: forest maps
+of 1950 and 2022, the bark-beetle map 2018-2024, felling detection from 2003, plans of
+small owners), national forestry statistics, and the satellite record of tree-cover loss
+by year (Hansen, 1 km). Details in `data/veg/forest/README_forest.md`.
+
+What changed in the forest:
+
+* **Area** rose from 37 % of the Czech part of the basin (1950) to 40 % (2022).
+* **Stock and age.** Timber per hectare rose from about 185 to 263 m³ (Czech average,
+  1961-1990 to 2011-2025; partly a change of inventory method), mean age from 54-60 to
+  64-65 years. An older, denser forest uses more water; by how much is not known.
+* **Bark-beetle clear-cuts.** 117 thousand hectares were cut between autumn 2018 and
+  autumn 2024: 14 % of the forest, 5.6 % of the basin. The Dyje side lost twice as much as
+  the Morava side; the Vysočina part of the basin lost 12 % of its land area. Before 2015
+  about 5 thousand hectares a year were cut.
+
+**The clear-cuts show in the gauges.** 139 gauges, change of measured against modelled
+flow from 2003-2017 to 2019-2025, by quarter of gauges ordered by the share of the
+catchment cut in 2018-2023:
+
+| share of catchment cut (median) | 2 % | 4.5 % | 9 % | 17 % |
+|---|---|---|---|---|
+| mean flow, measured against model | -9 % | -3 % | -6 % | +3 % |
+| summer flow (June-September) | -7 % | +1 % | +3 % | +16 % |
+| low flow Q355 | -29 % | -9 % | -15 % | -4 % |
+
+* Rank correlation with the cut share: +0.40 (mean), +0.53 (summer), +0.36 (Q355). It
+  holds after removing elevation, wetness and forest share (+0.31, +0.47, +0.34), and in
+  the upper and the lower half of the catchments by elevation.
+* The same comparison in two earlier pairs of periods, when nothing was cut, gives
+  +0.10 and -0.05 for mean flow. So it is the cutting, not the place.
+* Size: +0.7 % of mean flow and +1.4 % of summer flow per 1 % of catchment cut. That is
+  110-150 mm a year less evaporation on cut land, inside the range of clear-cut
+  experiments (100-250 mm).
+* For the basin: about +4 % of mean flow in 2019-2025, about 2 mm on the 2011-2025 mean.
+  The model does not have this; its forest factor is a regional mean held constant after
+  2020. It will fade as the young stands close, over 10-20 years.
+
+This works **against** the gap: without the clear-cuts the measured decline would be
+larger, and the model would miss about 13 mm instead of 11.
+
+**Forest share does not explain the gap.** Change of mean flow against 1961-1990,
+measured minus model, median of 96 gauges:
+
+| period | 1991-2002 | 2003-2017 | 2019-2025 |
+|---|---|---|---|
+| gap, points | -6 | -9 | -12 |
+| gap, mm a year | -12 | -16 | -19 |
+| least forested third of catchments, mm | -6 | -13 | -15 |
+| most forested third, mm | -27 | -32 | -41 |
+| rank correlation of the gap in points with forest share | -0.17 | +0.02 | +0.01 |
+
+Two things to take from this table:
+
+* **The gap opened early.** Two thirds of it were there by 1991-2002. Anything that began
+  after 2000 (the drilling boom, the bark beetle, recent suburbs) cannot be its cause.
+* **In per cent it is the same everywhere; in millimetres it grows with wetness.** Wet,
+  forested mountain catchments lose 2-3 times more millimetres than dry ones. An older,
+  denser forest would give that shape, and so would evaporative demand that rose more
+  than the model computes, because only wet catchments have the water to follow the
+  demand. Forest and wetness lie in the same places, so the gauges cannot separate them.
+
+Not obtained: forest maps by stand and year (service timed out), the forest-health maps
+of 1984-2017 from satellite (server certificate expired), forest drainage (not in the
+data store), and regional results of the national forest inventory (images only).
 
 ### Reservoir rules from documents and measurements
 
@@ -623,6 +697,9 @@ model input for MODFLOW 6 is written (`data/results/mf6/` after running
    PERUN) beside the global models, to see whether they reproduce the recent dry years.
 6. **Running the groundwater model** for the Cretaceous and Neogene basins, where the
    simple storage fails (Svitava).
-7. **Well locations and the full abstraction register.** The borehole database of the
-   Czech Geological Survey (map service not reachable from here) would give wells by year
-   and catchment, for a test on single suburban streams. Also Austrian and Slovak water use.
+7. **Clear-cuts and regrowth in the model.** Tree-cover loss by catchment and year is in
+   the data (`data/veg/forest/gfc_loss_units.parquet`); with a recovery curve it would
+   correct 2019-2025 and add the fading of the extra water to the future baseline. The
+   species planted on the cut areas is a measure worth testing.
+8. **The full abstraction register**, well yields from the borehole database of the Czech
+   Geological Survey, and Austrian and Slovak water use.
