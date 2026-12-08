@@ -178,6 +178,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><a href="#past">The past</a></li>
     <li><a href="#crops">Crops, rapeseed</a></li>
     <li><a href="#use">People, wells</a></li>
+    <li><a href="#forest">Forest</a></li>
     <li><a href="#dams">Reservoir rules</a></li>
     <li><a href="#streams">Small streams</a></li>
     <li><a href="#future">The future</a></li>
@@ -210,13 +211,14 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
 
 <section id="minute">
   <p class="kicker">In one minute</p>
-  <h2>Seven things the work shows</h2>
+  <h2>Eight things the work shows</h2>
   <div class="text">
   <ul>
     <li><strong>The drying is climatic.</strong> Runs with and without reservoirs and water use fall alike (−21 % at the outlet). Water use takes 2.2 % of the outflow.</li>
     <li><strong>The model reproduces about 70 % of it.</strong> Mean flow −20 % against −28 % measured, low flow −24 % against −31 %. Read every change over time on this page as understated by a quarter to a third.</li>
     <li><strong>Rapeseed is not the cause.</strong> Crops moved their water use from August to April. Over the year, rapeseed changes basin runoff by −0.1 mm out of about 120.</li>
     <li><strong>Neither are people and wells.</strong> The basin has as many people as in 1980, each household uses half the water of 1989, and registered abstraction halved. Water not returned to the rivers rose by 0.5 mm a year, of 11 mm that are missing. Private wells take a few per cent of summer low flow in small streams.</li>
+    <li><strong>The bark-beetle clear-cuts are measurable, and they add water.</strong> Where much of a catchment was cut in 2018–2023, summer flow rose 16 % against the model. The model does not have this yet, so the unexplained drying is somewhat larger than it looks. It opened by the 1990s, before the beetle and before the drilling boom.</li>
     <li><strong>Reservoirs raise low flow up to threefold below the big dams,</strong> and they now follow their own rules in the model. The Morava above the Dyje has little storage and shows the decline most.</li>
     <li><strong>The future median looks mild, and is probably too optimistic.</strong> Climate models expect a little more rain; the last 15 years were drier than 97 % of their runs.</li>
     <li><strong>Only added water or added storage lifts low flow on the large rivers.</strong> Landscape and crop measures help the field and do not raise river flow.</li>
@@ -394,14 +396,45 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><strong>Private wells:</strong> about 200,000 in use in 1990 and 240,000 now; the drilling boom after 2015 added 20–40 thousand. In 1961 they supplied four in ten people, and that water went back through septic tanks. What is lost is garden, pool and small-farm water: about 2.4 mil. m³ a year in 1990 and 4.8 now (range 2–12).</li>
     <li><strong>On small streams the wells do show:</strong> 3 points of the low-flow decline at gauges under 150 km². The model takes the water from the stream in the month it is pumped, so this is an upper bound.</li>
     <li><strong>Registered use works the other way at low flow.</strong> Sewage outfalls carried more water in the 1980s and held up low flow below towns. Irrigation took about three times today's volume around 1990.</li>
+    <li><strong>Where the wells are.</strong> The borehole records of the Czech Geological Survey hold 21,567 water wells in the basin with place, year and depth, about 9 % of those in use. They confirm the boom (270 new recorded wells a year before 2015, 550–800 after) and that it is suburban: 176 new wells per 100 km² within 8 km of Brno, about 15 beyond 35 km. The part the model misses is not larger where wells are dense, and the boom leaves no pattern at 131 gauges. One suburban stream does fit the idea: the Vrbovec at Brno-Bystrc, with the most new wells of any gauge, lost a third of its flow against the model after 2015 and its low flow went to zero.</li>
     <li><strong>The decline does not follow people.</strong> Across the 96 gauges the measured decline is unrelated to population density upstream, population change, built-up share or groundwater pumped. The part the model misses is 9 points in the sparsest third of catchments and 6 in the densest.</li>
   </ul>
   </div>
-  <div class="note"><p><strong>How sure is this?</strong> Sector volumes from 1998 are reported figures; population is census counts. The well volumes are estimates from census counts and an assumed 10–20 m³ of outdoor use per well per year; no Czech study measures them. Well locations could not be reached, so a test on single suburban streams is still open. Sewers that drain groundwater move water from small streams to the outfall; that is not in the model.</p></div>
+  <div class="note"><p><strong>How sure is this?</strong> Sector volumes from 1998 are reported figures; population is census counts. The well volumes are estimates from census counts and an assumed 10–20 m³ of outdoor use per well per year; no Czech study measures them. The borehole records miss old dug wells and wells drilled without a report, and most suburban streams have no gauge, so one drying stream is an anecdote, not a test. Sewers that drain groundwater move water from small streams to the outfall; that is not in the model.</p></div>
+</section>
+
+<section id="forest">
+  <p class="kicker">Experiment 3 · forest</p>
+  <h2>The forest: clear-cuts add water, and the gap is older than they are</h2>
+  <p class="text">Sources: the data store of the national forestry institute (forest maps of 1950 and 2022, the bark-beetle map, felling detection), national forestry statistics, and the satellite record of tree-cover loss by year. Forest covers 40 % of the Czech part of the basin, up from 37 % in 1950. It carries about 40 % more timber per hectare than in 1961–1990 and is 5–10 years older. Between autumn 2018 and autumn 2024 the bark beetle cleared 117 thousand hectares: 14 % of the forest, 5.6 % of the basin.</p>
+  <div class="two">
+    <figure>
+      <h4>More cutting upstream, more water than the model expects</h4>
+      <p class="sub">Summer flow (June–September), measured against model, change from 2003–2017 to 2019–2025, %. 139 gauges in four groups by the share of the catchment cut in 2018–2023.</p>
+      <div id="c-cut"></div>
+      <figcaption>Rank correlation +0.53; +0.47 after removing elevation, wetness and forest share. The same comparison between earlier periods, when nothing was cut, gives no such order (hover the bars).</figcaption>
+    </figure>
+    <figure>
+      <h4>The missing drying was there by the 1990s</h4>
+      <p class="sub">Change of mean flow against 1961–1990, measured minus model, mm a year. Median of the least and the most forested third of 96 gauges.</p>
+      <div class="legend" id="lg-fgap"></div>
+      <div id="c-fgap"></div>
+      <figcaption>In per cent the gap is the same in forested and open catchments (rank correlation with forest share between −0.17 and +0.02). In millimetres it is two to three times larger in the wet, forested ones.</figcaption>
+    </figure>
+  </div>
+  <div class="text">
+  <ul>
+    <li><strong>The clear-cuts work against the gap.</strong> Each 1 % of a catchment cut adds 0.7 % to mean flow and 1.4 % to summer flow. That is 110–150 mm a year less evaporation on cut land, inside the range of clear-cut experiments. For the basin it is about +4 % of mean flow in 2019–2025. The model does not have it, so without the beetle it would miss about 13 mm, not 11.</li>
+    <li><strong>The extra water is temporary.</strong> It fades as young stands close, over 10–20 years. The future baseline should carry that, and what is planted on the cut areas is a measure worth testing.</li>
+    <li><strong>Timing rules out the recent suspects.</strong> Two thirds of the gap were there by 1991–2002. The drilling boom, the bark beetle and the newest suburbs came later.</li>
+    <li><strong>The shape points at evaporation.</strong> A gap equal in per cent and growing in millimetres with wetness is what evaporative demand rising faster than the model computes would give: only wet catchments have the water to follow the demand. An older, denser forest would give the same shape. Forest and wetness lie in the same places, so the gauges cannot tell the two apart.</li>
+  </ul>
+  </div>
+  <div class="note"><p><strong>How sure is this?</strong> The clear-cut signal is strong and survives the placebo test. The areas of the forestry institute were counted from rendered map tiles (about ±10 %) and agree with the satellite record (5.5 % of the basin). Stock and age are national figures. Not obtained: forest maps by stand and year, the forest-health maps of 1984–2017, forest drainage.</p></div>
 </section>
 
 <section id="dams">
-  <p class="kicker">Experiment 3 · reservoir rules</p>
+  <p class="kicker">Experiment 4 · reservoir rules</p>
   <h2>Each dam run by its own rule</h2>
   <p class="text">The first version ran all 39 reservoirs by one generic rule. Now Vranov follows its published dispatch graph, 21 dams follow rules fitted to their measured outflow and storage, and 17 small ones keep the generic rule. Only Vranov's graph is public.</p>
   <div class="two">
@@ -515,6 +548,9 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <div><span class="chip none">Ruled out</span></div><div><p class="what">Rapeseed held at its 1961–1980 share</p><p>Runoff changes by 0.1 mm a year. Seasonal shift only.</p></div>
     <div><span class="chip kept">Kept · small</span></div><div><p class="what">Water use by sector, population by municipality, private wells</p><p>Replaces one assumed multiplier. Mean-flow decline unchanged at −20 %; low flow −24 %. Water not returned rose by 0.5 mm a year, of 11 mm missing.</p></div>
     <div><span class="chip drop">Rejected</span></div><div><p class="what">Scaling industrial abstraction and discharge separately</p><p>Industry took five times more water in the 1980s and returned it at the plant. Scaled separately, the model took it from one stream and returned it to another, and small streams lost a third of their low flow in the past. Now only the consumed tenth is counted.</p></div>
+    <div><span class="chip none">Ruled out</span></div><div><p class="what">Gap following well density</p><p>21,567 recorded wells by catchment and year. The gap is slightly smaller where wells are dense; the drilling boom after 2015 leaves no pattern at 131 gauges. Placing new well use by recorded wells moves low flow by 0.2 points.</p></div>
+    <div><span class="chip open">Found · open</span></div><div><p class="what">Bark-beetle clear-cuts against the gauges</p><p>Measured flow rose against the model where more was cut (rank correlation +0.40 mean, +0.53 summer; placebo periods +0.10 and −0.05). About +4 % of basin flow in 2019–2025 that the model lacks.</p></div>
+    <div><span class="chip none">Ruled out</span></div><div><p class="what">Gap following forest share</p><p>No relation in per cent in any period. The gap was −6 points by 1991–2002, −9 by 2003–2017, −12 in 2019–2025.</p></div>
     <div><span class="chip none">Ruled out</span></div><div><p class="what">Decline following people</p><p>Measured decline at 96 gauges against population density, population change, built-up share and pumping upstream: no relation (rank correlations between −0.13 and +0.12).</p></div>
     <div><span class="chip drop">Rejected</span></div><div><p class="what">Vranov's dispatch graph taken literally</p><p>Releasing the tabulated amounts drained the simulated reservoir every summer. Measured outflow shows the table is a ceiling.</p></div>
     <div><span class="chip kept">Kept</span></div><div><p class="what">Releases scaled to the model's own inflow</p><p>Fitted rules applied unscaled made the big dams worse, because simulated inflow differs from measured by up to 24 %. Scaling lets the reservoir fill and empty as observed.</p></div>
@@ -558,7 +594,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <tbody>
       <tr><td>Operating manuals of the dams</td><td>Not public, except Vranov's graph</td><td>Rules fitted to measured outflow and storage</td></tr>
       <tr><td>Crop areas by district before 2000</td><td>Czech statistical office opened on 7 December; not yet collected. Eurostat, Austrian and Slovak offices still blocked</td><td>National trend, regional pattern of 2017–2024 held fixed</td></tr>
-      <tr><td>Well locations with year and depth</td><td>Map service of the Czech Geological Survey blocked by the network policy</td><td>National counts; wells spread by population</td></tr>
+      <tr><td>Well yields and water levels; forest by stand and year; forest-health maps 1984–2017</td><td>Paid database of the Czech Geological Survey blocked; forestry services timed out or served an expired certificate</td><td>Well locations, year and depth; national forest series; satellite tree-cover loss</td></tr>
       <tr><td>Water use by sector before 1998, any figures before 1980</td><td>Report editions not found; none published</td><td>National course of each sector; assumed rise 1961–1979</td></tr>
       <tr><td>Slovak gauges and stations</td><td>Host not reachable</td><td>Gridded E-OBS climate; no Slovak flow data</td></tr>
       <tr><td>Streams abroad from OpenStreetMap</td><td>Connections reset</td><td>Streams derived from terrain</td></tr>
@@ -575,7 +611,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <div><span class="chip open">1</span></div><div><p class="what">Regional recalibration</p><p>The west–east error in mean flow is also behind the low flow below Dalešice. A second calibration round with regional parameters is the next modelling step.</p></div>
     <div><span class="chip open">2</span></div><div><p class="what">Evaporative demand from full station records</p><p>Wind, humidity and sunshine from the stations would allow a Penman–Monteith calculation. It is the first remaining candidate for the missing drying.</p></div>
     <div><span class="chip open">3</span></div><div><p class="what">Request the operating manuals</p><p>Dalešice, Vír, Nové Mlýny, Brno and the water-supply reservoirs, from Povodí Moravy under act 106/1999 Sb. The titles are listed in <code>data/human/README_operation.md</code>. Written rules would replace fitted ones and make the storage measures concrete.</p></div>
-    <div><span class="chip open">4</span></div><div><p class="what">Well locations, and crop areas by district</p><p>Opening <code>mapy.geology.cz</code> would give wells by year and catchment for a test on single suburban streams. The Czech statistical office is now open; crop areas by district can replace the national-trend assumption.</p></div>
+    <div><span class="chip open">4</span></div><div><p class="what">Clear-cuts and regrowth in the model</p><p>Tree-cover loss by catchment and year is ready. With a recovery curve it would correct 2019–2025, carry the fading of the extra water into the future baseline, and allow a measure: what to plant on the cut areas. Also open: crop areas by district from the Czech statistical office.</p></div>
     <div><span class="chip open">5</span></div><div><p class="what">Observations of drying streams, and regional climate projections</p><p>Drought-monitoring surveys to fit the small-stream rule; EURO-CORDEX or the Czech PERUN scenarios to see whether regional models reproduce the recent dry years.</p></div>
   </div>
   <h3>Where everything is</h3>
@@ -584,7 +620,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><code>docs/REPORT.md</code> results, <code>docs/METHODS.md</code> how it works, <code>docs/DATA.md</code> sources and licences.</li>
     <li><code>data/results/tables/</code> holds every number on this page; <code>data/results/reach_stats_hist.parquet</code> has all 55,611 reaches.</li>
   </ul></div>
-  <footer>Morava and Dyje basin water model. All figures are from the model run of 7 December 2026 with vegetation history, reservoir rules and water-use history. Hover or tap the charts for values.</footer>
+  <footer>Morava and Dyje basin water model. All figures are from the model run of 7 December 2026 with vegetation history, reservoir rules and water-use history; well and forest tests of 8 December. Hover or tap the charts for values.</footer>
 </section>
 </div>
 
@@ -877,6 +913,20 @@ lineChart('c-vranov', {x: MONL, y: [50, 105], yTicks: [50, 60, 70, 80, 90, 100],
   rows('c-usetest', {d: [-36, 0], ticks: [-30, -20, -10, 0], tFmt: k => sgn(k, 0) + ' %', labW: '38%', valW: '136px',
     rows: Object.keys(lab).map(k => { const r = U.test.find(q => q.k === k); return {label: lab[k], bar: r.q, color: col[k], val: sgn(r.q, 0) + ' % · mean ' + sgn(r.m, 0) + ' %',
       tip: '<b>' + lab[k] + '</b><br>mean flow ' + sgn(r.m, 1) + ' %<br>summer flow ' + sgn(r.s, 1) + ' %<br>Q355 ' + sgn(r.q, 1) + ' %<br>Q355, gauges under 150 km²: ' + sgn(r.qs, 1) + ' %<br>Q355, gauges over 1000 km²: ' + sgn(r.qb, 1) + ' %'}; })});
+})();
+
+/* forest */
+(function () {
+  const F = D.forest;
+  rows('c-cut', {d: [-15, 20], ticks: [-10, 0, 10, 20], tFmt: k => sgn(k, 0), labW: '26%', valW: '64px',
+    rows: F.cut.map(r => ({label: r.q + ' cut', bar: r.summer, val: sgn(r.summer, 0) + ' %',
+      tip: '<b>' + r.q + ' of the catchment cut (median)</b><br>summer flow ' + sgn(r.summer, 1) + ' %<br>mean flow ' + sgn(r.mean, 1) + ' %<br>low flow Q355 ' + sgn(r.q355, 1) + ' %<br>placebo (1991–2004 to 2005–2017), summer: ' + sgn(r.placebo, 1) + ' %'}))});
+  legend('lg-fgap', [{name: 'Least forested third (33 % forest)', color: 'var(--o2)', kind: 'dot'}, {name: 'Most forested third (75 %)', color: 'var(--s4)', kind: 'dot'}]);
+  const R = [];
+  F.gap.forEach(r => { R.push({group: r.p + ' · all gauges ' + sgn(r.pts, 0) + ' points, ' + sgn(r.mm, 0) + ' mm'});
+    R.push({label: 'least forested', bar: r.lo, color: 'var(--o2)', val: sgn(r.lo, 0) + ' mm', tip: '<b>' + r.p + '</b><br>least forested third: ' + sgn(r.lo, 1) + ' mm a year<br>middle third: ' + sgn(r.mid, 1) + ' mm'});
+    R.push({label: 'most forested', bar: r.hi, color: 'var(--s4)', val: sgn(r.hi, 0) + ' mm', tip: '<b>' + r.p + '</b><br>most forested third: ' + sgn(r.hi, 1) + ' mm a year<br>rank correlation of the gap in per cent with forest share: ' + sgn(r.rho, 2)}); });
+  rows('c-fgap', {d: [-45, 0], ticks: [-40, -30, -20, -10, 0], tFmt: k => sgn(k, 0), labW: '30%', valW: '64px', rows: R});
 })();
 
 /* dams dumbbell */
