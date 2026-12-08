@@ -225,6 +225,177 @@ def gw():
     return t
 
 
+# --------------------------------------------------------------------------- Geofond (mapy.geology.cz)
+GEOFOND = "https://mapy.geology.cz/arcgis/rest/services/Prozkoumanost/Vrtna_prozkoumanost/MapServer/1/query"
+GEOFOND_FIELDS = "objectid,klic,druh_obj,hloubka,z,ucel_obj,rok_obj,e_hydro,ee_hydro"
+# domain envelope in S-JTSK (EPSG:5514), from data/model/units.gpkg total bounds, rounded outwards
+GEOFOND_ENV = "-720000,-1237000,-423000,-1047000"
+
+
+def geofond_download(page=2000, pause=1.0):
+    """Page through layer 1 'Vrty' of the ČGS borehole map service inside the domain envelope.
+
+    Keyset paging (where objectid > last, ordered by objectid) because deep resultOffset queries became
+    slow and were reset; sequential requests `pause` s apart, retries with back-off. Raw JSON pages are
+    saved gzipped under data/raw/wells/cgs_map/vrty/ (page_<offset>.json.gz from the first offset-paged
+    run, then after_<objectid>.json.gz). Resumes from the highest objectid already saved.
+    """
+    import gzip, json, time
+    import requests
+    out = RAW / "cgs_map/vrty"; out.mkdir(parents=True, exist_ok=True)
+    s = requests.Session(); s.headers["User-Agent"] = "voda-morava-research/0.1"
+    base = dict(geometry=GEOFOND_ENV, geometryType="esriGeometryEnvelope", inSR="5514",
+                spatialRel="esriSpatialRelIntersects", f="json")
+    last = 0
+    for f in out.glob("*.json.gz"):
+        j = json.loads(gzip.decompress(f.read_bytes()))
+        if j["features"]:
+            last = max(last, max(ft["attributes"]["objectid"] for ft in j["features"]))
+    print("resume after objectid", last)
+    while True:
+        for attempt in range(6):
+            try:
+                r = s.get(GEOFOND, params=dict(base, where=f"objectid > {last}", outFields=GEOFOND_FIELDS,
+                                                returnGeometry="true", orderByFields="objectid",
+                                                resultRecordCount=page, outSR="5514"), timeout=300)
+                j = r.json()
+                if "features" in j:
+                    break
+                print("bad response", last, r.status_code, str(j)[:200])
+            except Exception as e:  # connection reset etc.
+                print("retry", last, type(e).__name__)
+            time.sleep(15 * (attempt + 1))
+        else:
+            raise RuntimeError(f"giving up after objectid {last}")
+        if not j["features"]:
+            break
+        (out / f"after_{last:08d}.json.gz").write_bytes(gzip.compress(r.content))
+        last = max(ft["attributes"]["objectid"] for ft in j["features"])
+        time.sleep(pause)
+    print("done, last objectid", last)
+
+
+def _geofond_class(druh, ucel):
+    druh = druh or ""; ucel = ucel or ""
+    if druh in ("pramen", "povrchový tok nebo nádrž", "drenáž nebo zářez"):
+        return "spring_surface"
+    if druh == "studna" or ucel.startswith("hydrogeologický"):
+        return "water_well"
+    if ucel == "pozorovací":
+        return "gw_observation"
+    if ucel == "pro tepelné čerpadlo":
+        return "heat_pump"
+    if ucel == "monitorovací, indikační, sanační":
+        return "monitoring_remediation"
+    if ucel == "inženýrskogeologický":
+        return "geotechnical"
+    return "other"
+
+
+def geofond_parse():
+    """Parse the Geofond pages: wells_points.parquet (water-related objects), wells_units.parquet (all
+    classes x depth class x year per unit) and basin/Morava/Dyje counts per year for wells_by_year."""
+    import gzip, json
+    import geopandas as gpd
+    rows = []
+    for f in sorted((RAW / "cgs_map/vrty").glob("*.json.gz")):
+        j = json.loads(gzip.decompress(f.read_bytes()))
+        for ft in j["features"]:
+            a = ft["attributes"]; g = ft.get("geometry") or {}
+            rows.append((a["objectid"], a["klic"], a["druh_obj"], a["ucel_obj"], a["hloubka"], a["rok_obj"], a["z"],
+                         a["e_hydro"], g.get("x"), g.get("y")))
+    d = pd.DataFrame(rows, columns=["objectid", "gdo_id", "druh_obj", "ucel_obj", "depth_m", "year", "z_m",
+                                    "e_hydro", "x5514", "y5514"]).drop_duplicates("objectid")
+    d["cls"] = [_geofond_class(a, b) for a, b in zip(d.druh_obj, d.ucel_obj)]
+    d["year"] = pd.to_numeric(d.year, errors="coerce")
+    d.loc[(d.year < 1800) | (d.year > 2026), "year"] = np.nan
+    d["depth_class"] = pd.cut(d.depth_m, [-0.01, 30, 100, 1e5], labels=["<30 m", "30-100 m", ">100 m"]).astype(str)
+    d.loc[d.depth_m.isna(), "depth_class"] = "unknown"
+    u = gpd.read_file(ROOT / "data/model/units.gpkg")[["uid", "subbasin", "foreign_frac", "geometry"]]
+    p = gpd.GeoDataFrame(d, geometry=gpd.points_from_xy(d.x5514, d.y5514), crs=5514).to_crs(u.crs)
+    p = gpd.sjoin(p, u[["uid", "subbasin", "geometry"]], predicate="within", how="left").drop(columns="index_right")
+    ll = p.to_crs(4326)
+    p["lon"] = ll.geometry.x.round(5); p["lat"] = ll.geometry.y.round(5)
+    p = pd.DataFrame(p.drop(columns="geometry"))
+    print("objects in envelope", len(p), "in units", p.uid.notna().sum())
+    p.to_parquet(ROOT / "data/interim/geofond_points_all.parquet", index=False)
+    b = p[p.uid.notna()].copy()
+    b["uid"] = b.uid.astype(int)
+    b["decade"] = (b.year // 10 * 10).astype("Int64")
+    print(b.cls.value_counts().to_dict())
+    print("water wells without year", int(b[(b.cls == "water_well")].year.isna().sum()))
+    wp = b[b.cls.isin(["water_well", "gw_observation", "heat_pump", "spring_surface"])][
+        ["objectid", "gdo_id", "lon", "lat", "year", "depth_m", "z_m", "druh_obj", "ucel_obj", "cls", "depth_class", "e_hydro", "uid", "subbasin"]]
+    wp.to_parquet(OUT / "wells_points.parquet", index=False)
+    wu = (b.assign(year=b.year.astype("Int64")).groupby(["uid", "cls", "depth_class", "year"], dropna=False)
+          .size().rename("count").reset_index())
+    wu["decade"] = (wu.year // 10 * 10).astype("Int64")
+    wu.to_parquet(OUT / "wells_units.parquet", index=False)
+    print("wells_points", wp.shape, "wells_units", wu.shape)
+    return b
+
+
+def geofond_summary():
+    """Yearly counts of Geofond objects in the domain by class and area -> data/human/wells/geofond_by_year.csv."""
+    b = pd.read_parquet(OUT / "wells_points.parquet")
+    a = pd.read_parquet(ROOT / "data/interim/geofond_points_all.parquet")
+    a = a[a.uid.notna()]
+    src = ("ČGS borehole database, map service https://mapy.geology.cz/arcgis/rest/services/Prozkoumanost/"
+           "Vrtna_prozkoumanost/MapServer/1 (layer 'Vrty'), downloaded 2026-12-08; raw pages data/raw/wells/cgs_map/vrty/")
+    rows = []
+    a["sb"] = a.subbasin.replace({"Morava_dolni": "Morava", "Váh": "Morava"})
+    for cls in ["water_well", "gw_observation", "heat_pump", "all_objects"]:
+        x = a if cls == "all_objects" else a[a.cls == cls]
+        for area, g in [("basin", x)] + [(sb, x[x.sb == sb]) for sb in ["Morava", "Dyje"]]:
+            yy = g.year.dropna().astype(int).value_counts().sort_index()
+            cum = yy.cumsum()
+            for y in range(1900, 2027):
+                if y in yy.index:
+                    rows.append(dict(year=y, **{"class": f"Geofond {cls}"}, new_in_year=int(yy[y]), cumulative=int(cum[y]),
+                                     area=area, source=src, quality="derived",
+                                     note=f"objects with recorded year in the domain units (CZ part only); {int(g.year.isna().sum())} of {len(g)} in this class/area have no year; year = rok_obj (year of the object/record)"))
+    d = pd.DataFrame(rows)
+    d.to_csv(OUT / "geofond_by_year.csv", index=False)
+    print("geofond_by_year", d.shape)
+
+
+def baseflow_units():
+    """ČGS base-flow map (HydroGeologie/zakladni_odtok, 1 km² model output for the 1991-2020 normal) ->
+    area-weighted mean per model unit (band midpoints, l/s/km²). Layer 0 = mean base flow, layer 1 =
+    base flow in drought."""
+    import json, re
+    import geopandas as gpd
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    u = gpd.read_file(ROOT / "data/model/units.gpkg")[["uid", "area_km2", "geometry"]]
+    res = u[["uid"]].copy()
+    for lay, fld, name in [(0, "PRUMER", "zo_mean_ls_km2"), (1, "SUCHO", "zo_drought_ls_km2")]:
+        j = json.loads((RAW / f"cgs_map/zakladni_odtok/layer{lay}.json").read_text())
+        geoms, vals = [], []
+        for ft in j["features"]:
+            rings = ft["geometry"]["rings"]
+            # esri rings: clockwise = outer, counter-clockwise = hole; build by even-odd union
+            polys = [Polygon(r) for r in rings if len(r) >= 4]
+            outer = [q for q in polys if not Polygon(q.exterior.coords).exterior.is_ccw]
+            holes = [q for q in polys if Polygon(q.exterior.coords).exterior.is_ccw]
+            g = unary_union(outer).difference(unary_union(holes)) if holes else unary_union(outer)
+            nums = [float(x.replace(",", ".")) for x in re.findall(r"\d+,\d+|\d+", ft["attributes"][fld])]
+            vals.append(np.mean(nums) if nums else np.nan); geoms.append(g)
+        g = gpd.GeoDataFrame({"v": vals}, geometry=geoms, crs=5514).to_crs(u.crs)
+        g["geometry"] = g.buffer(0)
+        ov = gpd.overlay(u[["uid", "geometry"]], g, how="intersection")
+        ov["a"] = ov.area
+        agg = ov.groupby("uid").apply(lambda x: pd.Series({name: np.average(x.v, weights=x.a), name + "_cover": x.a.sum()}),
+                                      include_groups=False)
+        res = res.merge(agg, on="uid", how="left")
+        res[name + "_cover"] = res[name + "_cover"] / (u.set_index("uid").loc[res.uid].geometry.area.values)
+    res["source"] = ("ČGS https://mapy.geology.cz/arcgis/rest/services/HydroGeologie/zakladni_odtok/MapServer layers 0 "
+                     "(Základní průměrný odtok 1991-2020) and 1 (Základní odtok za sucha); band midpoints, area-weighted")
+    res["quality"] = "derived"
+    res.to_parquet(OUT / "baseflow_cgs_units.parquet", index=False)
+    print(res.describe().T)
+
+
 def curated():
     from voda.prep.wells_curated import write_all
     write_all(OUT)

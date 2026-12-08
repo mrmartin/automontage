@@ -202,7 +202,11 @@ def census_rows(out: Path):
 def write_all(out: Path):
     wc, uc = census_rows(out)
     cols = ["year", "class", "new_in_year", "cumulative", "area", "source", "quality", "note"]
-    w = pd.DataFrame(WELLS + wc, columns=cols).sort_values(["class", "area", "year"])
+    w = pd.DataFrame(WELLS + wc, columns=cols)
+    g = out / "geofond_by_year.csv"
+    if g.exists():  # Geofond yearly counts for basin / Morava / Dyje (voda/prep/wells.py geofond_summary)
+        w = pd.concat([w, pd.read_csv(g)[cols]], ignore_index=True)
+    w = w.sort_values(["class", "area", "year"])
     w["new_in_year"] = w.new_in_year.astype("Int64"); w["cumulative"] = w.cumulative.astype("Int64")
     w.to_csv(out / "wells_by_year.csv", index=False)
     u = pd.DataFrame(U + uc, columns=["what", "value", "unit", "period", "area", "source", "quality", "note"])

@@ -25,7 +25,7 @@ Code:
 
 | file | rows | content |
 |---|---|---|
-| `wells_by_year.csv` | 44 | well and borehole counts (see below) |
+| `wells_by_year.csv` | 910 | well and borehole counts (see below) |
 | `unregistered_use_estimates.csv` | 61 | one row per published number (see below) |
 | `census_okres.csv` | 50 | census water source per okres (see below) |
 | `housing_by_year.csv` | 336 | completed dwellings per year 1997–2024 (see below) |
@@ -62,20 +62,28 @@ Contents in detail:
   and the built-up share within 2 km.
 * **`gw_trend_builtup.csv`**: summary of those trends by built-up class.
 
+Added on 2026-12-08, after `mapy.geology.cz` was opened (see "Geofond boreholes by unit" below):
+* **`wells_units.parquet`** (37,531 rows): uid × class × depth class × year (with decade) → count, for
+  all 163,704 Geofond objects in the CZ part of the domain.
+* **`wells_points.parquet`** (24,953 rows, 0.9 MB): one row per water-related object (classes
+  `water_well`, `gw_observation`, `heat_pump`, `spring_surface`). Columns: id, lon, lat, year,
+  depth_m, z_m, type, purpose, class, depth class, uid, subbasin.
+* **`geofond_by_year.csv`**: yearly new and cumulative counts for basin / Morava / Dyje. These rows
+  are also merged into `wells_by_year.csv` (classes "Geofond ...", `derived`).
+* **`baseflow_cgs_units.parquet`**: ČGS base-flow map (mean 1991–2020 and drought), area-weighted per
+  unit.
+* All objects in the envelope (331,771, including those outside the units) are in
+  `data/interim/geofond_points_all.parquet`.
+
 Not produced:
-* **`wells_units.parquet`**: no well coordinates could be obtained (see Gaps).
 * **`permits_by_year.csv`**: no published yearly counts of permits were found. MZe, the Modrá zpráva
   2013–2025 and the ČGS reports give none.
 
 ## Sources and what they cover
 
 **1. Geofond / ČGS borehole database (GDO, HYD)**
-* The map and feature services sit on `mapy.geology.cz`, `app.geology.cz` and `inspire.geology.cz`.
-  All three are **blocked** in this session, for both curl and WebFetch. No per-borehole data, no
-  counts by year of drilling, depth or location, and no coordinates could be retrieved. The service
-  to open is `https://mapy.geology.cz/arcgis/rest/services/Prozkoumanost/Vrtna_prozkoumanost/MapServer`.
-  Once it is opened, `returnCountOnly`/`outStatistics` queries by year and depth inside the domain would
-  fill `wells_units.parquet`.
+* The map service `mapy.geology.cz` was opened on 2026-12-08. The per-borehole download is described
+  in the section "Geofond boreholes by unit". `app.geology.cz` and `inspire.geology.cz` stay blocked.
 * What we have is the ČGS yearly reports (cgs.gov.cz, reachable), 1991–2025. They give national
   database totals only:
   * GDO total: 676,439 objects (2011) → 738,492 (2025).
@@ -295,6 +303,214 @@ For comparison:
   growth of wells is **unlikely to explain much of a flow deficit the model does not reproduce**,
   unless per-well use is far above our high case. It could matter for small catchments.
 
+### Geofond boreholes by unit (mapy.geology.cz, downloaded 2026-12-08)
+
+**Method**
+* Service: `Prozkoumanost/Vrtna_prozkoumanost/MapServer/1` ("Vrty"; ArcGIS 10.91, maxRecordCount
+  3000, queryable).
+* Fields used: objectid, klic (GDO id), druh_obj (type), hloubka (depth), z, ucel_obj (purpose),
+  rok_obj (year), e_hydro, ee_hydro. The layer has no water-level or yield attribute. Those sit in the
+  HYD register behind the paid GDO application on `app.geology.cz`.
+* The domain envelope in S-JTSK holds 331,771 objects, per a server-side count.
+* Download:
+  * First by `resultOffset` (48 pages of 3,000), ordered by objectid.
+  * After a connection reset at deep offsets, by keyset paging (`objectid > last`, 94 pages of
+    2,000).
+  * Sequential, 1 s pause, gzipped raw JSON in `data/raw/wells/cgs_map/vrty/`.
+  * Code: `python -I voda/prep/wells.py geofond_download geofond_parse geofond_summary`.
+* Points were joined to `data/model/units.gpkg`. 163,704 objects fall in the units; Geofond covers
+  CZ only.
+
+**Classes** (`_geofond_class` in `voda/prep/wells.py`)
+
+| class | rule |
+|---|---|
+| `water_well` | purpose "hydrogeologický" or "hydrogeologický bez provedených zkoušek", or type "studna" |
+| `gw_observation` | purpose "pozorovací" |
+| `heat_pump` | purpose "pro tepelné čerpadlo" |
+| `monitoring_remediation` | |
+| `geotechnical` | |
+| `spring_surface` | springs, streams, drains |
+| `other` | mineral exploration and the rest |
+
+Depth classes are <30 m, 30–100 m, >100 m and unknown.
+
+**Verified counts** (CZ part of the domain)
+
+All objects by class:
+
+| class | objects |
+|---|---|
+| geotechnical | 100,647 |
+| other | 29,964 |
+| **water wells** | **21,567** |
+| monitoring/remediation | 8,140 |
+| groundwater observation | 2,892 |
+| springs/surface | 418 |
+| heat pump | 76 |
+
+Water wells, by sub-basin:
+
+| sub-basin | water wells |
+|---|---|
+| Dyje | 12,206 |
+| Morava | 9,153 |
+| Váh units | 169 |
+| lower Morava | 39 |
+
+Water wells, by type:
+
+| type | water wells |
+|---|---|
+| vertical boreholes | 18,383 |
+| "studna" (well) | 3,009 |
+| dug pits | 130 |
+
+Water wells by depth: <30 m 16,746 (78 %), 30–100 m 4,191, >100 m 630.
+
+Year (`rok_obj`): only 1 water well has no year.
+* About 230 have years from 1800 to 1899; most of these (218) fall in the 1890s, so the earliest
+  years are probably placeholders.
+* The latest year is 2022, with 3 objects. The database is about 4 years behind (ČGS), so 2022–2025
+  are effectively missing.
+
+Water wells by decade:
+
+| 1950s | 1960s | 1970s | 1980s | 1990s | 2000s | 2010s | 2020–22 |
+|---|---|---|---|---|---|---|---|
+| 1,511 | 2,683 | 4,043 | 3,844 | 1,450 | 1,928 | 4,246 | 1,276 |
+
+Cumulative: 2,330 (1960), 13,011 (1990), 16,317 (2010), 21,563 (2021).
+
+**New water wells per year in the basin (verified from this source)**
+
+| period | per year |
+|---|---|
+| 2005–2014 | 120–360 (mean 270) |
+| 2015 | 382 |
+| 2016 | 547 |
+| 2017 | 562 |
+| **2018** | **793** |
+| 2019 | 562 |
+| 2020 | 698 |
+| 2021 | 575 |
+
+The 2015–2020 boom is clearly visible: about 2.2 × the 2010–14 rate.
+* The median depth of post-2015 water wells is 30 m, against 10.5 m before 2000. Drilled private
+  wells replace shallow survey and dug wells.
+* All Geofond objects in the domain rose from about 1,000 a year (2010–2015) to 2,900 (2018–2019).
+* Peak timing matches the national EGP registrations, which peak in 2018. The Geofond year is the
+  object year (drilling or report), not the database entry year.
+
+**Where the wells are densest** (water wells per 100 km², CZ units)
+
+By built-up share of the unit:
+
+| built-up share | all years | since 2015 |
+|---|---|---|
+| <3 % | 66 | 12 |
+| 3–6 % | 110 | 20 |
+| 6–12 % | 194 | 33 |
+| 12–30 % | 274 | 71 |
+| >30 % | 428 | 128 |
+
+Spearman correlation of density with built-up share: 0.46 for all years, 0.34 since 2015.
+
+By distance from Brno:
+
+| distance | all years | since 2015 |
+|---|---|---|
+| 0–8 km | 424 | 176 |
+| 8–20 km | 196 | 66 |
+| 20–35 km | 106 | 21 |
+| beyond 35 km | 87–97 | 13–16 |
+
+The suburban belt is also visible around other towns:
+
+| town | ring | since 2015 |
+|---|---|---|
+| Olomouc | 0–8 km | 55 |
+| Olomouc | 8–20 km | 20 |
+| Jihlava | 0–8 km | 58 |
+| Jihlava | 8–20 km | 12 |
+| Zlín | 0–8 km | 22 |
+| Zlín | 8–20 km | 11 |
+
+The 12 units with the most post-2015 water wells are all around Brno (Leskava, Svratka, Ponávka,
+Kuřimka, Vrbovec, Bobrava, Svitava) plus Jihlava.
+
+Older wells (1950s–80s) concentrate in the lowland floodplains: 226 per 100 km² below 200 m a.s.l.
+against 73 at 450–700 m. Examples are the Dyje at Břeclav and the Morava near Kroměříž and Otrokovice.
+These are mostly survey boreholes for water works.
+
+**Completeness** (inference)
+* **Stock.** 21.6 k Geofond water wells against the census-based estimate of about 240 k wells in use
+  (≥ 105 k dwellings plumbed to a private source in 2021). That is **about 9 %**.
+* **Kinds of wells.** Geofond holds the wells for which a hydrogeological report reached the archive:
+  * public-supply wells and survey boreholes;
+  * pumping-tested wells;
+  * since about 2001, a growing share of private drilled wells with a hydrogeologist's assessment.
+* **Systematically missing:**
+  * old dug wells of houses (most of the pre-1990 stock);
+  * wells drilled without a hydrogeological report or illegally;
+  * wells whose reports are still in the backlog (all of 2022–2025 and part of 2019–2021);
+  * wells located only by address. The GDO criteria require exact coordinates.
+* **Rate.** About 600 Geofond water wells a year in 2016–21, against our estimate of 2,000–4,000 new
+  wells a year. The capture rate is about 15–30 %.
+* **National comparison.** EGP registrations (national, all geological works) peaked in 2018
+  (7,718). Basin water wells in Geofond peaked the same year (793). The ratio of about 1 : 10 is
+  consistent with the basin's 26 % population share and only part of EGP being wells.
+* **Year.** Geofond gives no coordinates-year pairs before about 1950 worth using. The year field is
+  `rok_obj`, the year of the object or record. Drilling year and report year may differ by 0–2 years.
+* **Conclusion.** Geofond is a good **index of the timing and spatial pattern** of drilling. It is
+  not a count of wells in use.
+
+**What this changes in the estimates** (inference)
+* The basin-wide **volumes are unchanged**:
+  * the boom (≈ ×2 after 2015) matches the assumed 2,000–4,000 new wells a year;
+  * the stock estimate (190–300 k) is not constrained further by a 9 %-complete database.
+* The **spatial pattern** of the post-2015 growth is strongly suburban. Units within about 20 km of
+  Brno hold 1,035 of the about 4,120 water wells with year ≥ 2015, which is 25 %, on 6 % of the CZ area.
+* **Proposal for the model** (not applied; `unregistered_scenarios.csv` is unchanged):
+  * Distribute the growth of component (b) after 2015 over units in proportion to Geofond water
+    wells with year ≥ 2015, or a smoothed version of it.
+  * Distribute the stock (a, b) in proportion to the census private-source dwellings per okres.
+  * The current uniform or area-based spreading should be avoided.
+  * Locally, in the Brno suburban units, the (b) draw is then about 3–9 times the basin-average
+    intensity per km².
+
+### Hydrogeology layers on mapy.geology.cz (what they offer)
+
+**`HydroGeologie/zakladni_odtok`**: two polygon layers, banded in 0.5 l/s/km² steps.
+* Layer 0 is the mean base flow for the 1991–2020 normal ("dynamické přírodní zdroje podzemní vody").
+  ČGS generated it on a 1 km² grid from mean precipitation, the precipitation–runoff relation and
+  HGR-specific base-flow indices (BFI). Stated accuracy is ±40 %.
+* Layer 1 is the base flow in drought.
+* Downloaded for the domain: 261 and 171 polygons, about 9 MB, in `data/raw/wells/cgs_map/zakladni_odtok/`.
+  Aggregated per unit into `baseflow_cgs_units.parquet`, covering 2,760 CZ units.
+* CZ unit means: mean base flow 1.78 l/s/km², drought base flow 0.86 l/s/km².
+* Use: an independent, **static** spatial check of the model's mean and drought base flow per unit.
+  It is derived from precipitation and BFI, not measured, so it cannot show change over time.
+
+**`HydroGeologie/HG_podklady`**
+* Reference geometry only:
+  * HLGP catchments (VÚV);
+  * map-sheet grids 1:10k–1:200k;
+  * hydrogeological regions: base, Quaternary and Cenomanian layers.
+* No time series. The HGR polygons duplicate DIBAVOD A13–A15, already in the repo.
+
+**`HydroGeologie/povrchove_vody`**
+* Points of surface-water chemistry sampling, 1984–2018, with one discharge value per sample
+  ("prutok").
+* These are snapshot discharges at sampling campaigns, not flow series. They are of little use for
+  base flow. Not downloaded.
+
+**`Prozkoumanost/Hydrogeologicka_pozkoumanost`**
+* Polygons of regional hydrogeological surveys, with author, year, and whether resources were
+  calculated (category A–C2).
+* It adds no wells. Useful only to locate studies with computed groundwater resources. Not
+  downloaded.
+
 ### Groundwater-level evidence (optional check, `gw_trend_builtup.csv`)
 
 Method:
@@ -326,9 +542,10 @@ So this does not rule out local effects. It does show that the state network doe
 settlement-related decline beyond the regional one.
 
 ## Gaps
-* **Well coordinates and year of drilling.** Geofond is behind blocked hosts (`mapy.geology.cz`,
-  `app.geology.cz`, `inspire.geology.cz`). Even when reachable, it under-counts private wells. There is
-  no well register at the water authorities that is open to the public.
+* **Well coordinates and year of drilling.** Obtained from Geofond on 2026-12-08, but Geofond holds
+  only about 9 % of the wells in use (see above). There is no well register at the water authorities
+  that is open to the public. Water level and yield per well sit in the paid GDO/HYD application on
+  the blocked `app.geology.cz`.
 * **Permits per year.** No public statistic was found. Water authorities (ORP) issue the permits. A
   request under Act 106/1999 to the ORPs in the basin, or to MZe, would be the way to get them.
 * **Census by water source before 2011.** SLDB 1961–2001 tables are not in the VDB, and the PDFs on
@@ -349,11 +566,12 @@ settlement-related decline beyond the regional one.
 
 ## Hosts
 
-**Reachable with curl:** cgs.gov.cz, mze.gov.cz, csu.gov.cz, czso.cz, vdb.czso.cz, heis.vuv.cz.
+**Reachable with curl:** cgs.gov.cz, mze.gov.cz, csu.gov.cz, czso.cz, vdb.czso.cz, heis.vuv.cz,
+mapy.geology.cz (opened on 2026-12-08).
 
 **Blocked (CONNECT 403 or DNS refused, curl and WebFetch alike):**
 * www.mze.gov.cz
-* mapy.geology.cz, app.geology.cz, inspire.geology.cz, eshop.geology.cz, www.geology.cz
+* app.geology.cz, inspire.geology.cz, eshop.geology.cz, www.geology.cz
 * geoportal.gov.cz, isvs.chmi.cz, www.heis.vuv.cz
 * scitani.gov.cz, www.czso.cz, data.csu.gov.cz
 * www.vtei.cz, www.tzb-info.cz, www.epravo.cz, www.zakonyprolidi.cz, www.dvs.cz
