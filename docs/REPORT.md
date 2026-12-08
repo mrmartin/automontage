@@ -271,11 +271,42 @@ So the mechanism exists and is now in the model, but it is twenty times too smal
 missing decline of mean flow. It matters for low flow in small streams near villages and
 suburbs, by a few per cent.
 
-Not tested: well locations (the map service of the Czech Geological Survey was not
-reachable), which would allow a test on single suburban streams; sewers that drain
-groundwater (rain and groundwater made up 30 % of treated sewage in 1989 and about 49 % in
-2020-2023), which moves water from small streams to the outfall without removing it from
-the basin; irrigation before 1998 by region (the national course is used).
+**Where the wells are.** The borehole records of the Czech Geological Survey hold 21,567
+water wells in the Czech part of the basin, each with place, year and depth. That is about
+9 % of the wells in use (old dug wells and wells drilled without a report are missing), so
+the records show where and when, not how many.
+
+* The drilling boom is real: about 270 new recorded wells a year in 2005-2014, 550-800 a
+  year in 2016-2021. New wells are deeper (median 30 m against 10 m before 2000).
+* It is suburban. Within 8 km of Brno there are 176 new wells per 100 km² since 2015,
+  beyond 35 km there are 13-16. A quarter of the new wells lie on the 6 % of the area
+  within 20 km of Brno.
+* Putting the new garden and pool use where the new wells were recorded changes nothing
+  at the gauges (Q355 -23.3 % against -23.5 %): the volume is too small.
+* The part the model misses is **not** larger where wells are dense. Across the 96 gauges
+  it is slightly smaller there (rank correlation +0.21 with all recorded wells upstream,
+  +0.27 with wells since 2011; positive means a smaller gap).
+* The boom as a test, 131 gauges: change of measured relative to modelled flow from
+  1991-2014 to 2015-2025, by quarter of gauges ordered by new wells upstream.
+
+  | new wells per 100 km² since 2015 (median) | 3 | 10 | 15 | 28 |
+  |---|---|---|---|---|
+  | mean flow, measured against model | -14 % | +3 % | -2 % | -4 % |
+  | Q355, measured against model | -21 % | +8 % | -3 % | -20 % |
+
+  Mean flow fell most where the fewest wells were drilled (small catchments, two thirds
+  forest). Low flow fell equally in the least and the most drilled quarter. No pattern
+  that follows the wells.
+* One suburban stream does show it: the Vrbovec at Brno-Bystrc (15 km², 219 new wells per
+  100 km², the highest of all gauges) lost a third of its flow against the model after
+  2015 and its Q355 went to zero. One gauge is an anecdote, not a test; most of the
+  suburban streams around Brno have no gauge.
+
+Not tested: well yields and water levels (in the paid database of the survey, not
+reachable); sewers that drain groundwater (rain and groundwater made up 30 % of treated
+sewage in 1989 and about 49 % in 2020-2023), which moves water from small streams to the
+outfall without removing it from the basin; irrigation before 1998 by region (the national
+course is used).
 
 ### Reservoir rules from documents and measurements
 

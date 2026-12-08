@@ -56,6 +56,8 @@ TAU_DAYS = 5.0
 HEDGE = 0.2
 USE_HISTORY = {1950: 0.6, 1965: 1.0, 1980: 1.6, 1990: 1.8, 1995: 1.35, 2002: 1.02, 2010: 1.0, 2100: 1.0}
 MORAVA_KM_AT_DOMAIN_OUTLET = 69.4     # river km of the Dyje confluence (Morava km counts from the Danube)
+NEW_WELLS_FROM = 2010       # the drilling boom in the borehole records starts after this year
+NEW_WELLS_SHARE = 0.8       # share of the new summer use placed by recorded new wells, rest by people (ASSUMED)
 WELL_DENSITY = 300.0        # people per km2 at which the weight of a unit for private wells is halved (ASSUMED)
 SKIP_RES = ("Dlouhé stráně",)
 RIVER_ALIAS = {"kanal krhovice hevlin": ("Dyje", 105.0)}     # canal intake at the Krhovice weir (approx. km)
@@ -309,13 +311,27 @@ def population(basin):
     return p.columns.values.astype(int), p.values.astype(float)
 
 
-def use_tables(basin, h, time, wells="central", early=None, sectors=True, move_people=True, verbose=False) -> dict:
+def recorded_wells(basin, since=None, until=None) -> np.ndarray:
+    """Water wells per unit in the borehole records of the geological survey (data/human/wells/wells_units.parquet;
+    about 9 % of the wells in use, Czech part only), drilled in [since, until]."""
+    w = pd.read_parquet(WELLS / "wells_units.parquet")
+    w = w[(w.cls == "water_well") & w.year.notna()]
+    if since is not None:
+        w = w[w.year >= since]
+    if until is not None:
+        w = w[w.year <= until]
+    return w.groupby("uid")["count"].sum().reindex(np.arange(basin.n)).fillna(0.0).values
+
+
+def use_tables(basin, h, time, wells="central", early=None, sectors=True, move_people=True, verbose=False, spread="people") -> dict:
     """Water use year by year for route.run_route (h['hist']): today's use by sector (h['components'])
     times the history of each sector, the distributed part of public supply following the population,
     reservoir withdrawals taken from the river before the reservoir existed, and the wells below the
     reporting threshold.
 
     wells: None | 'central' | 'low' | 'high' | 'growth' (see unregistered)
+    spread: 'people' = wells follow the people of each unit, damped where it is dense;
+            'recorded' = the growth of the summer part since NEW_WELLS_FROM goes where new wells were recorded
     sectors=False keeps the old single multiplier (USE_HISTORY) for the registered use.
     """
     comp, res = h["components"], h["res_table"]
@@ -377,7 +393,15 @@ def use_tables(basin, h, time, wells="central", early=None, sectors=True, move_p
         wt = wt / wt.sum(1, keepdims=True)
         rate = 1e6 / (365.25 * 86400.0)
         mon = GARDEN_MONTHS * 365.25 / MONTH_DAYS                       # monthly rate relative to the yearly mean
-        out["gw_abs"] += wt[:, :, None] * (W.flat.values[:, None, None] * rate + W.summer.values[:, None, None] * rate * mon[None, None, :])
+        summer, new = W.summer.values, np.zeros(ny)
+        if spread == "recorded":
+            # the increase of garden, pool and small commercial use since the drilling boom is put where the
+            # survey recorded new wells (suburbs of Brno, Olomouc, Jihlava); the rest stays with the people
+            new = np.maximum(summer - np.interp(NEW_WELLS_FROM, yrs, summer), 0.0) * (yrs > NEW_WELLS_FROM)
+            g = recorded_wells(basin, since=NEW_WELLS_FROM + 1) * cz
+            wn = NEW_WELLS_SHARE * g / g.sum() + (1.0 - NEW_WELLS_SHARE) * wt[-1]
+            out["gw_abs"] += wn[None, :, None] * new[:, None, None] * rate * mon[None, None, :]
+        out["gw_abs"] += wt[:, :, None] * (W.flat.values[:, None, None] * rate + (summer - new)[:, None, None] * rate * mon[None, None, :])
     out["year_index"], out["years"] = yi, yrs
     if verbose:
         sec = 365.25 * 86400.0 / 1e6

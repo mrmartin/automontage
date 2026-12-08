@@ -29,6 +29,8 @@ CASES = {
     "sectors_people": dict(wells=None),
     "wells_central": dict(wells="central"),
     "wells_growth": dict(wells="growth"),
+    "wells_recorded": dict(wells="central", spread="recorded"),
+    "wells_recorded_growth": dict(wells="growth", spread="recorded"),
     "early_low": dict(wells="central", early=dict(ps=0.35, ind=0.4, agr=0.05)),
     "early_high": dict(wells="central", early=dict(ps=0.7, ind=0.8, agr=0.4)),
 }
@@ -126,16 +128,66 @@ def cross_section(b, t, T) -> tuple[pd.DataFrame, pd.DataFrame]:
     t["builtup_pct"] = 100 * up(b.units.f_builtup.values * b.area)[uid] / A[uid]
     t["groundwater_pumped_mm"] = up(gw[l].mean(0))[uid] / A[uid] * 1000
     t["net_use_change_mm"] = (up(net[l].mean(0)) - up(net[e].mean(0)))[uid] / A[uid] * 1000
+    for k, (a, z) in dict(wells_per_100km2=(None, None), wells_before_1990_per_100km2=(None, 1989), wells_since_2011_per_100km2=(2011, None)).items():
+        t[k] = 100 * up(hum.recorded_wells(b, a, z))[uid] / A[uid]
     t["gap_mean"] = t.dq_obs - t[f"dq_{MAIN}"]
     t["gap_q355"] = t.dq355_obs - t[f"dq355_{MAIN}"]
     rows = []
-    for x in ("people_per_km2", "population_change_pct", "builtup_pct", "groundwater_pumped_mm", "net_use_change_mm"):
+    for x in ("people_per_km2", "population_change_pct", "builtup_pct", "groundwater_pumped_mm", "net_use_change_mm",
+              "wells_per_100km2", "wells_before_1990_per_100km2", "wells_since_2011_per_100km2"):
         r = dict(driver=x)
         for y in ("dq_obs", "dq355_obs", "gap_mean", "gap_q355"):
             rho, p = spearmanr(t[x], t[y])
             r[f"{y}_rho"], r[f"{y}_p"] = rho, p
         rows.append(r)
     return t, pd.DataFrame(rows)
+
+
+def boom(b, sims) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The drilling boom after 2015 as a test: did measured summer and low flow fall, relative to the model,
+    more at gauges with many newly recorded wells upstream? Change of measured/modelled from 1991-2014 to 2015-2025."""
+    obs = V.load_obs_q("1991-01-01", "2025-12-31")
+    g = b.gauges.drop_duplicates("id").set_index("id")
+    skip = V._artificial(b.gauges)
+    sim = sims[MAIN]
+
+    def up(v):
+        acc = v.astype(float).copy()
+        for u in b.order:
+            if b.down[u] >= 0:
+                acc[b.down[u]] += acc[u]
+        return acc
+    A = up(b.area)
+    new, old = up(hum.recorded_wells(b, 2015, None)), up(hum.recorded_wells(b, None, 2014))
+    cz = up(b.area * (b.units.foreign_frac.values < 0.5)) / A
+    q355 = lambda x: float(np.nanquantile(x, 1 - 355 / 365.25))      # noqa: E731
+    summer = lambda s: s[(s.index.month >= 6) & (s.index.month <= 9)]      # noqa: E731
+    rows = []
+    for i in obs.columns:
+        if i not in sim or i in skip or i not in g.index:
+            continue
+        o1, o2 = obs[i].loc["1991":"2014"], obs[i].loc["2015":"2025"]
+        if o1.notna().sum() < 15 * 365 or o2.notna().sum() < 8 * 365:
+            continue
+        s1, s2 = sim[i].loc["1991":"2014"].where(o1.notna().values), sim[i].loc["2015":"2025"].where(o2.notna().values)
+        u = int(g.uid[i])
+        if cz[u] < 0.9:
+            continue
+        r = lambda f: 100 * ((f(o2) / max(f(o1), 1e-6)) / (f(s2) / max(f(s1), 1e-6)) - 1)      # noqa: E731
+        rows.append(dict(id=i, name=g.name[i], river=g.river[i], area_km2=g.area_km2[i],
+                         new_wells_per_100km2=100 * new[u] / A[u], old_wells_per_100km2=100 * old[u] / A[u],
+                         mean_vs_model=r(lambda x: x.mean()), summer_vs_model=r(lambda x: summer(x).mean()),
+                         q355_vs_model=r(q355)))
+    t = pd.DataFrame(rows)
+    out = []
+    for name, m in (("all", t.area_km2 > 0), ("under 300 km2", t.area_km2 < 300)):
+        d = t[m]
+        for y in ("mean_vs_model", "summer_vs_model", "q355_vs_model"):
+            rho, p = spearmanr(d.new_wells_per_100km2, d[y])
+            cls = pd.qcut(d.new_wells_per_100km2, 4, labels=False, duplicates="drop")
+            med = d.groupby(cls)[y].median()
+            out.append(dict(gauges=name, n=len(d), measure=y, rho=rho, p=p, **{f"quartile_{int(k) + 1}": v for k, v in med.items()}))
+    return t, pd.DataFrame(out)
 
 
 def main():
@@ -159,6 +211,12 @@ def main():
     x.round(3).to_csv(TAB / "use_history_gauges.csv", index=False)
     c.round(3).to_csv(TAB / "use_history_cross_section.csv", index=False)
     print(c.round(2).to_string(index=False))
+    bt, bs = boom(b, sims)
+    bt.round(2).to_csv(TAB / "use_history_boom_gauges.csv", index=False)
+    bs.round(3).to_csv(TAB / "use_history_boom.csv", index=False)
+    print("new wells per 100 km2, quartile medians:", bt.groupby(pd.qcut(bt.new_wells_per_100km2, 4, labels=False)).new_wells_per_100km2.median().round(1).tolist())
+    print(bs.round(2).to_string(index=False))
+    print(bt.sort_values("new_wells_per_100km2").tail(10).round(1).to_string(index=False))
     x["cls"] = pd.qcut(x.people_per_km2, 3, labels=["sparse", "middle", "dense"])
     print(x.groupby("cls", observed=True)[["people_per_km2", "dq_obs", f"dq_{MAIN}", "gap_mean", "dq355_obs", f"dq355_{MAIN}", "gap_q355"]].median().round(1).to_string())
 

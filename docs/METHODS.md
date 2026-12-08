@@ -184,8 +184,10 @@ reservoirs, abstractions and returns, transfers, optional alluvial-aquifer boxes
     (lost, pumped in May-September). Volumes are estimates with a low, central and high
     case (`data/human/wells/unregistered_scenarios.csv`); the central case is in the model.
     They are spread over the units by population, weighted towards villages and suburbs
-    (weight halved at 300 people per km²), and taken from the stream in the month of
-    pumping, which overstates their effect on summer flow.
+    (weight halved at 300 people per km²). An option (`spread="recorded"`) puts the
+    increase since 2010 where the Geological Survey recorded new wells; it changes the
+    result at the gauges by 0.2 points and is not the default. The water is taken from
+    the stream in the month of pumping, which overstates their effect on summer flow.
   * The test of these histories against the gauges is `python -m voda.model.usetest`
     (tables `use_history_*.csv`). Future runs and measures keep today's use.
 * Transfers: Hodonín power plant (Morava -> Teplý járek -> Kyjovka, 60 mil. m³/yr).
@@ -345,7 +347,7 @@ available in this environment, so the groundwater model has not been run.
    Židlochovice is 30 % too low. The
    simulated inflow to the big dams is peakier than the measured one.
 3. Water use before 1980 is an assumed rise, 1980-1997 follows national sector totals, and
-   use outside Czechia is missing. Private wells are estimates; their locations are unknown.
+   use outside Czechia is missing. Private wells are estimates; the borehole records give the place of about 9 % of them.
 4. The drainage map shows built systems; many are 40-60 years old and partly out of order,
    so the effect of closing drains is an upper estimate.
 5. Headwater drying follows a general scaling rule, not local observations.
