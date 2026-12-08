@@ -336,7 +336,8 @@ What changed in the forest:
   the Morava side; the Vysočina part of the basin lost 12 % of its land area. Before 2015
   about 5 thousand hectares a year were cut.
 
-**The clear-cuts show in the gauges.** 139 gauges, change of measured against modelled
+**The clear-cuts show in the gauges.** This test was made with the model before the
+clear-cuts were put in (tables `forest_*_before.csv`). 139 gauges, change of measured against modelled
 flow from 2003-2017 to 2019-2025, by quarter of gauges ordered by the share of the
 catchment cut in 2018-2023:
 
@@ -360,6 +361,9 @@ catchment cut in 2018-2023:
 
 This works **against** the gap: without the clear-cuts the measured decline would be
 larger, and the model before these changes would have missed about 13 mm instead of 11.
+
+With the clear-cuts in the model the pattern is gone: rank correlation +0.06 for mean and
+for summer flow (`forest_cut_test.csv`).
 
 **Forest share does not explain the gap.** Change of mean flow against 1961-1990,
 measured minus model, median of 96 gauges:
@@ -390,7 +394,8 @@ data store), and regional results of the national forest inventory (images only)
 
 Three changes followed from the checks above and from an audit of the evaporative
 demand. Each was first tested alone with the parameters fitted before
-(`python -m voda.model.gaptest`), then all were refitted together.
+(`python -m voda.model.gaptest`), then all were refitted together; the checks
+behind them are in `python -m voda.model.demandtest`.
 
 **1. Radiation, from measurements.** The demand was already a full Penman-Monteith
 calculation with station humidity, wind and sunshine. Its weak point was radiation, which
@@ -423,10 +428,10 @@ is a quarter of the snow-free demand (assumed, not fitted). Snow-cover days a ye
 
 | altitude of station | 1961-1990 measured | model | 2011-2025 measured | model |
 |---|---|---|---|---|
-| under 250 m (10 stations) | 44 | 44 | 21 | 19 |
-| 250-400 m (9) | 62 | 68 | 33 | 37 |
-| 400-550 m (7) | 79 | 90 | 46 | 54 |
-| over 550 m (11) | 100 | 110 | 65 | 74 |
+| under 250 m (10 stations) | 44 | 40 | 21 | 17 |
+| 250-400 m (9) | 62 | 63 | 33 | 33 |
+| 400-550 m (7) | 79 | 85 | 46 | 50 |
+| over 550 m (11) | 100 | 106 | 65 | 70 |
 
 Fewer snow days mean more winter evaporation, most where snow was common. That is the
 mountain, forested catchments where the missing drying was largest in millimetres.

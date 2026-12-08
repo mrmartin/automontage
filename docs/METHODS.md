@@ -70,7 +70,7 @@ Under a snow cover the evaporative demand is cut to a quarter (snow reflects mos
 radiation and seals the ground; what is left stands for sublimation). The cover counts as
 complete from 10 mm of snow water. The quarter is assumed, not fitted. The model's days
 with snow agree with snow-depth readings at 37 stations: 44-100 days a year in 1961-1990
-depending on altitude, and 23-35 days fewer in 2011-2025 (model 25-36 fewer).
+depending on altitude (model 40-106), and 23-35 days fewer in 2011-2025 (model 23-36 fewer).
 
 The vegetation season follows temperature (`voda/model/pheno.py`): the monthly tables of crop
 coefficient and interception are read at a position shifted by 4 days per K in spring
