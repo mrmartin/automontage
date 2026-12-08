@@ -451,9 +451,10 @@ MLAB = {"nm_storage": "Nové Mlýny +35 cm", "new_reservoirs": "6 new reservoirs
         "irrigation_growth": "irrigation +40 mil. m³", "dukovany_new": "Dukovany +60 %",
         "storage_all": "all storage measures", "landscape_all": "all landscape measures",
         "transfers_all": "all transfers", "all_improvements": "everything combined",
-        "crop_less_rapeseed": "half the rapeseed to clover and alfalfa", "crop_mix_1989": "crop mix of 1989"}
+        "crop_less_rapeseed": "half the rapeseed to clover and alfalfa", "crop_mix_1989": "crop mix of 1989",
+        "forest_mixed": "mixed forest on the beetle clearings"}
 MORDER = ["nm_storage", "rules_conserve", "new_reservoirs", "lapv_all", "storage_all", "drain_block", "soil_health", "landcover",
-          "ponds_wetlands", "landscape_all", "crop_less_rapeseed", "crop_mix_1989", "danube_2", "danube_4", "skim_mar", "transfers_all", "demand_minus20",
+          "ponds_wetlands", "landscape_all", "crop_less_rapeseed", "crop_mix_1989", "forest_mixed", "danube_2", "danube_4", "skim_mar", "transfers_all", "demand_minus20",
           "all_improvements", "irrigation_growth", "dukovany_new"]
 
 

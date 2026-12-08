@@ -627,6 +627,27 @@ def with_clearcut(factor, years, f_forest, c=CUT_ET, recover=CUT_RECOVERY, until
     return factor, years
 
 
+MIXED_ET = 0.12         # a mixed or broadleaved stand evaporates this much less than spruce over the year (ASSUMED,
+                        # the range of paired stand studies is 10-15 %: less interception, above all in winter)
+CALAMITY = (2018, 2025)
+
+
+def cut_share(f_forest) -> np.ndarray:
+    """Share of each unit's forest that lost its tree cover in the calamity years."""
+    L = pd.read_parquet(VEG / "forest" / "gfc_loss_units.parquet").set_index("uid")
+    x = L[[str(y) for y in range(CALAMITY[0], CALAMITY[1] + 1)]].sum(axis=1).values
+    return np.clip(x / np.maximum(np.asarray(f_forest, float) * 100.0, 1.0), 0.0, 1.0)
+
+
+def mixed_forest_veg(basin) -> np.ndarray:
+    """Vegetation history with mixed stands in place of spruce on the areas cleared in the calamity,
+    as if in place throughout (like the other measures)."""
+    from voda.model import core
+    veg = basin.veg.copy()
+    veg[:, core.FOREST] *= (1.0 - MIXED_ET * cut_share(basin.units.f_forest.values))[:, None, None].astype(np.float32)
+    return veg
+
+
 def build():
     """data/model/veg_history.npz: factor (unit, class, year, month) and years."""
     from voda.model import core

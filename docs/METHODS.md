@@ -36,7 +36,19 @@ from stations to units (`voda/prep/forcing.py`):
 * stations: ČHMÚ (1,018 precipitation and 486 temperature stations with data, 370-450 of the precipitation stations reporting in any one year), Austrian
   eHYD stations, and E-OBS grid cells used as pseudo-stations where no real station is
   within 14 km (precipitation) or 25 km (temperature), i.e. mainly abroad.
-* PET: FAO-56 Penman-Monteith reference evapotranspiration with sunshine-based radiation.
+* humidity, wind and sunshine (about 100, 100 and 55-100 stations): the same way, as
+  departures from the station's normal, so that stations entering and leaving the network
+  do not move the field.
+* PET: FAO-56 Penman-Monteith reference evapotranspiration. Radiation comes from sunshine
+  duration (Ångström formula) and is scaled year by year with measured global radiation:
+  at the 11 stations that have both a pyranometer and a sunshine recorder (Hradec Králové
+  from 1964, the others from 1984) the measured radiation of April-September was 97 % of
+  the formula's value in 1961-1990 and 101 % in 2011-2025; the winter half-year 90 % and
+  96 %. Stations are shifted to the level of the longest record so that newcomers make no
+  step; the median is smoothed over five years (`data/model/radiation_factor.csv`). Causes
+  on offer are cleaner air and the change from burn-trace to electronic sunshine recorders
+  around 2000; either way the pyranometer is the direct measurement. The earlier version
+  of the demand is kept in the forcing file as `PET_V1`.
 
 Checks: unit precipitation aggregated to catchments correlates 0.99 with the ČHMÚ gridded
 catchment means published in CAMS-CZ (median +5 %); the mean above Strážnice 1991-2020 is
@@ -53,6 +65,12 @@ water balance (`voda/model/core.py`, close to HBV/BILAN):
        ->  upper zone (quick flow, interflow)  ->  percolation
        ->  fast groundwater store  +  slow groundwater store (multi-year memory)  ->  base flow
        ->  uptake by valley-floor vegetation in dry spells
+
+Under a snow cover the evaporative demand is cut to a quarter (snow reflects most of the
+radiation and seals the ground; what is left stands for sublimation). The cover counts as
+complete from 10 mm of snow water. The quarter is assumed, not fitted. The model's days
+with snow agree with snow-depth readings at 37 stations: 44-100 days a year in 1961-1990
+depending on altitude, and 23-35 days fewer in 2011-2025 (model 25-36 fewer).
 
 The vegetation season follows temperature (`voda/model/pheno.py`): the monthly tables of crop
 coefficient and interception are read at a position shifted by 4 days per K in spring
@@ -86,6 +104,15 @@ Vegetation and land cover have a history (`voda/prep/veg_history.py`, read by
   ten years of grassing-over into one year; the shares are therefore smoothed over 15 years.
 * All three are limited to 0.8-1.2 (factors) and held at the mean of the last ten years for
   future years.
+* Clear-cuts and regrowth: the share of each unit that lost its tree cover in each year
+  (Hansen Global Forest Change, 2001-2025) lowers the forest factor. Open ground of a year
+  is the loss of that year (half weight) and of earlier years, fading linearly over 15
+  years (assumed). Only what exceeds the steady state of the mean loss of 2001-2015 counts,
+  relative to the forest area of the unit. On fresh open ground 45 % of the forest's
+  evaporation is missing; this number is fitted so that the gauges with much and with
+  little cutting upstream deviate alike (`voda/model/foresttest.py`, `gaptest.py`). Basin
+  mean of the forest factor: 0.96 in 2021-2023, back to 1 by 2036. The table runs to 2042,
+  so future runs carry the fading.
 
 Parameters are not fitted per catchment. One global vector of 42 coefficients is mapped to
 units through physical attributes (`voda/model/params.py`): soil store = plant-available
@@ -279,7 +306,9 @@ of years was fetched for cross-checking.
 * Temperature: monthly offset per unit. Daily minimum and maximum keep the observed monthly
   range around the mean (some models archive faulty extremes, up to 58 °C).
 * PET: Penman-Monteith with model temperatures and the observed seasonal cycle of relative
-  humidity, wind and sunshine (assumed unchanged). Most models project slightly drier and
+  humidity, wind and sunshine (assumed unchanged). The radiation factor follows the
+  measurements up to 2025 and then stays at its mean of 2016-2025: the clearer air of
+  today is assumed to stay. Most models project slightly drier and
   sunnier summers in Central Europe, so this choice is on the low side for PET. The CO2
   effect on stomata, which works the other way, is available as a switch and is off.
 

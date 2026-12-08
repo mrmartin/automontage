@@ -39,6 +39,8 @@ MEASURES = {
                           "on arable land; crop coefficients after FAO-56, canopy of the last ten years",
     "crop_mix_1989": "Crops: the crop mix of 1985-1989 (rapeseed 3 % instead of 14 % of arable land, twice the perennial "
                      "fodder, more sugar beet and potatoes) with today's yields. A what-if, not a proposal",
+    "forest_mixed": "Forest: mixed and broadleaved stands instead of spruce on the areas cleared by the bark beetle in "
+                    "2018-2025 (14 % of the forest). ASSUMED: such a stand evaporates 12 % less than spruce over the year",
     # transfers and managed recharge
     "danube_2": "Danube -> Dyje transfer, 2 m3/s all year into the head of Vranov (lower bound of the proposal); guaranteed "
                 "releases of Vranov and Nové Mlýny raised by the same amount (ASSUMED operation)",
@@ -216,6 +218,9 @@ def make(basin, theta, measures=(), human=None, qmean=None, start_index=0, qdesi
         elif m in ("crop_less_rapeseed", "crop_mix_1989"):
             from voda.prep import veg_history
             s.veg = veg_history.scenario_veg(basin, m)
+        elif m == "forest_mixed":
+            from voda.prep import veg_history
+            s.veg = veg_history.mixed_forest_veg(basin)
         elif m == "drain_block":
             _move(frac, CROP_DRAINED, CROP, 0.5)
         elif m == "soil_health":

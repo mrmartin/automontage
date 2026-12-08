@@ -97,6 +97,21 @@ def _eqm(ref_mod, ref_obs, x):
     return out
 
 
+def radiation_factor(time: pd.DatetimeIndex) -> np.ndarray:
+    """Measured radiation against the sunshine formula by calendar year (data/model/radiation_factor.csv,
+    voda.prep.forcing.radiation_factor); after the record it stays at the mean of its last ten years
+    (the clearer air of today is assumed to stay)."""
+    f = pd.read_csv(MODEL / "radiation_factor.csv", index_col=0)
+    yrs = np.arange(min(int(f.index[0]), time.year.min()), time.year.max() + 1)
+    out = {}
+    for c in ("warm", "cold"):
+        v = f[c].reindex(yrs)
+        v.loc[v.index > f.index[-1]] = f[c].iloc[-10:].mean()
+        out[c] = v.bfill().reindex(time.year).values
+    warm = (time.month >= 4) & (time.month <= 9)
+    return np.where(warm, out["warm"], out["cold"]).astype(np.float32)
+
+
 class Climate:
     """Holds what is needed to turn model fields into unit forcing consistent with the observed forcing."""
 
@@ -209,10 +224,11 @@ class Climate:
             co2_ppm = np.interp(yr, np.r_[1960, 2000, ys], np.r_[317, 370, [CO2[scenario][y] for y in ys]])
         PET = np.empty_like(T)
         PET0 = np.empty_like(T) if co2 else PET
+        rf = radiation_factor(time)[None, :]
         for i in range(0, len(u), 300):
             sl = slice(i, i + 300)
             kw = dict(rh=self.clim["H"][sl][:, doy - 1], wind10=self.clim["F"][sl][:, doy - 1],
-                      sunshine=self.clim["SSV"][sl][:, doy - 1])
+                      sunshine=self.clim["SSV"][sl][:, doy - 1], rs_factor=rf)
             args = (T[sl], tn[sl], tx[sl], u.elev.values[sl, None], u.lat.values[sl, None], doy)
             PET[sl] = penman_monteith(*args, co2_ppm=co2_ppm, **kw)
             if co2:
