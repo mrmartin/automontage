@@ -20,9 +20,10 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
   evaporation switched off under snow (23-35 fewer snow days a year), and the bark-beetle
   clear-cuts, which work the other way. What is left appears as a step in 1991 and looks
   like a change in measurement rather than in climate; it is not yet found.
-* **Most of the measured fall in wind is not real; the correction is now in the model.**
-  Station wind fell by 17 %. The fall sits in the 41 volunteer climate stations (-31 %);
-  the 11 professional stations show -8 % and the ERA5 reanalysis -2 %. Since the rerun of
+* **About half of the measured fall in wind is not real; the correction is now in the
+  model.** Station wind fell by 17 %. The fall sits in the 41 volunteer climate stations
+  (-31 %); the 11 professional stations show -8 %, the published homogenised Czech record
+  8-9 %, and the ERA5 reanalysis -2 %. Since the rerun of
   9 December 2026 the wind follows the professional stations: evaporative demand rose 14 %
   and not 12 %, and the model gives -26 % mean flow and -32 % low flow (measured -28 % and
   -31 %; before the correction -25 % and -28 %). The cost is a slightly lower day-to-day
@@ -469,8 +470,8 @@ directly. Measured radiation as a share of the formula's value, April-September:
   normal, like temperature. This matters little: humidity in the model field falls by 5.2 %,
   at the long-record stations by 6.1 % (`demand_inputs.csv`).
 * **Wind was the open point** and has since been tested and corrected (section "Is the
-  fall in wind real?" below): most of the 17 % fall of measured wind is not real, and with
-  it corrected demand rose by 14 %, not 12 %.
+  fall in wind real?" below): about half of the 17 % fall of measured wind is not real, and
+  with it corrected demand rose by 14 %, not 12 %.
 * Measured pan evaporation cannot settle it: at the 7 stations with long records it rose
   12.5 % (May-September, 1971-1990 to 2011-2025), between the old calculation (11.0 %) and
   the new one (15.3 %) at the same places and days. Single stations range from 3 % to 27 %.
@@ -602,17 +603,31 @@ long-record stations it gives -2 %.
 | middle half | 26 | -32 % | -37 to -16 % | | -2 % |
 | windiest quarter | 13 | -9 % | -14 to -6 % | | -1 % |
 
-* The professional stations had anemometers on a mast throughout. At volunteer stations
-  wind was long estimated or read from simple instruments three times a day, until
-  automation around 2000-2010.
+* In m/s the split is the same: the median professional station lost 0.3 m/s (of 3.9), the
+  median volunteer station 0.7 m/s (of 2.4). The professional stations are the windier,
+  more exposed sites.
+* Daily means in the station database are the mean of three readings a day, stored in
+  whole m/s. Recording anemometers were replaced by automatic sensors from the mid-1990s
+  (Brázdil and others 2017).
 * 45 of the 52 stations moved at least once (median 630 m). At 46, one sudden step
   describes the record better than a straight line.
 * The joint series of the professional stations is 6 % lower in 2011-2025 than in
   1961-1990. A real decline of that size is plausible: trees and buildings grew, around
   stations and in the landscape, and ERA5 cannot see that.
-* Published work on Czech wind (Brázdil and others, 2017 and 2019) could not be read from
-  here (host blocked); its abstracts say raw trends are strongly overstated by relocations
-  and automation and that a smaller decline remains after homogenisation. That agrees.
+* **The published homogenised record agrees with the professional stations.** Brázdil and
+  others (2017, Climate Research 72, 197-216; read on 9 December after the host was opened)
+  homogenised the daily wind of 119 Czech stations for 1961-2015. After removing the
+  breaks, the country mean (2.7 m/s) falls by 0.061 m/s per decade, significant in all
+  seasons (winter 0.069, summer 0.044). Along that line the fall between our two periods is
+  0.23-0.26 m/s, or 8-9 %. Our professional stations give 0.3 m/s and 8 %; the raw record
+  of all 52 stations gives 0.5-0.6 m/s and 17 %. So about half of the raw fall is real.
+* Two cautions from the same paper. The correction in the model leaves a fall of 6 %, a
+  little less than the published 8-9 %; that is worth about half a point of evaporative
+  demand (it may rise by 13.5-14 %, not 14 %). And in parallel measurements the old
+  recording anemometers read lower than the automatic sensors, so automation by itself
+  would have raised measured wind, not lowered it. Why the volunteer stations fell so
+  much more is therefore not explained; site changes are the likely part (45 of 52 moved).
+  The second paper (2019, Int. J. Climatol.) could still not be read.
 
 **3. In the model.** Wind was scaled, year by year from 1991, so that the model field
 follows the professional stations (`data/model/wind_factor.csv`; +11 % in 2010, +12 to
@@ -639,8 +654,10 @@ the gauges of this test and differs a little from the table in section 2):
   higher than modelled, while in 2021-2025 it stays 10 % lower.
 * The step of 1991 is untouched.
 
-**Conclusion.** Two independent records say most of the fall is not real, so the corrected
-wind is the better input. It was adopted on 9 December 2026, with a new fit and a full
+**Conclusion.** Three records (the professional stations, the published homogenised
+series and the reanalysis) say the raw fall is about twice too large or more, so the
+corrected wind is the better input. The correction is slightly on the strong side (it
+leaves -6 %, the published record -8 to -9 %). It was adopted on 9 December 2026, with a new fit and a full
 rerun of history, future and measures. All numbers in this report use it, except where a
 section says otherwise (the stepwise test and the refit of 8 December above, the
 groundwater test below, the reservoir check).

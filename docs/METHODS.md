@@ -42,8 +42,11 @@ from stations to units (`voda/prep/forcing.py`):
 * wind: from 1991 the interpolated field is scaled by a yearly factor so that it follows
   the professional (synoptic) stations (`wind_correction` in `voda/prep/forcing.py`). Most
   of the 17 % fall of measured wind between 1961-1990 and 2011-2025 sits in the volunteer
-  climate stations and comes from relocations, instruments and observing practice; the
-  professional stations show -8 % and ERA5 -2 %. The factor comes from
+  climate stations; the professional stations show -8 %, ERA5 -2 %, and the homogenised
+  record of 119 Czech stations (Brázdil and others 2017) -0.061 m/s per decade, which is
+  8-9 % between the two periods. The corrected field falls by 6 %, so the correction is
+  slightly strong (about half a point of demand). The cause of the larger fall at the
+  volunteer stations is not established; 45 of the 52 long-record stations moved. The factor comes from
   `voda/model/windtest.py` (`data/model/wind_factor.csv`): +11 % in 2010, +12 to +16 % in
   2011-2025. Adopted on 9 December 2026. PET is computed with the corrected wind: basin
   demand 633 mm in 1961-1990 and 724 mm in 2011-2025 (+14 %; uncorrected +12 %).
@@ -418,8 +421,9 @@ hydrogeological region at finer resolution.
    together with the reservoir rules (1 point of mean flow, 4 of low flow); a non-linear
    groundwater store (no effect); evaporative demand from measured radiation, evaporation
    under snow and the clear-cuts, and the wind correction (now in the model; measured wind
-   fell by 17 %, mostly not for real, and the correction rests on a yearly factor, not on
-   homogenised station records). Still open: radiation before 1984 rests on one station;
+   fell by 17 %, about half of it not for real, and the correction rests on a yearly factor,
+   not on homogenised station records; it leaves -6 % where the published homogenised
+   record has -8 to -9 %). Still open: radiation before 1984 rests on one station;
    the step of 1991 (rain gauges, rating curves); large summer floods carry too little
    water in the model (September 2024: 2.9 times the normal September flow against 5.1
    measured; without 2013, 2020 and 2024 summer flow matches); rivers recover too fast in
