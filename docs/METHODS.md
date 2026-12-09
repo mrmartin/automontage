@@ -39,6 +39,14 @@ from stations to units (`voda/prep/forcing.py`):
 * humidity, wind and sunshine (about 100, 100 and 55-100 stations): the same way, as
   departures from the station's normal, so that stations entering and leaving the network
   do not move the field.
+* wind: from 1991 the interpolated field is scaled by a yearly factor so that it follows
+  the professional (synoptic) stations (`wind_correction` in `voda/prep/forcing.py`). Most
+  of the 17 % fall of measured wind between 1961-1990 and 2011-2025 sits in the volunteer
+  climate stations and comes from relocations, instruments and observing practice; the
+  professional stations show -8 % and ERA5 -2 %. The factor comes from
+  `voda/model/windtest.py` (`data/model/wind_factor.csv`): +11 % in 2010, +12 to +16 % in
+  2011-2025. Adopted on 9 December 2026. PET is computed with the corrected wind: basin
+  demand 633 mm in 1961-1990 and 724 mm in 2011-2025 (+14 %; uncorrected +12 %).
 * PET: FAO-56 Penman-Monteith reference evapotranspiration. Radiation comes from sunshine
   duration (Ångström formula) and is scaled year by year with measured global radiation:
   at the 11 stations that have both a pyranometer and a sunshine recorder (Hradec Králové
@@ -238,22 +246,23 @@ in 1992, 2003, 2018, 2022). Two fits:
    simulated/observed must stay the same in 1966-1990, 1991-2010 and 2011-2025). Reason:
    in the first version the split-sample test showed that the model reproduced only about
    two thirds of the observed decline in mean flow and little of the decline in low flows;
-   a model used for climate projections should have seen the 2015-2019 drought. (After the
-   changes to demand, snow and clear-cuts the split-sample fit gives -24 % mean flow and
-   -27 % Q355 against -28 % and -31 % observed, and the final fit -25 % and -28 %.)
+   a model used for climate projections should have seen the 2015-2019 drought. (With the
+   changes to demand, snow and clear-cuts and the corrected wind the split-sample fit gives
+   -25 % mean flow and -29 % Q355 against -28 % and -31 % observed, and the final fit -26 %
+   and -32 %.)
    All experiments use this fit.
    What remains independent for it: gauges not used in calibration, published statistics,
    groundwater, snow.
 
-Results (median KGE of daily flow, calibrated / other gauges): 1981-2010 0.69 / 0.67,
-1962-1980 0.68 / 0.63, 2011-2025 0.62 / 0.55; the split-sample fit gives 0.69, 0.68 and
+Results (median KGE of daily flow, calibrated / other gauges): 1981-2010 0.69 / 0.64,
+1962-1980 0.68 / 0.63, 2011-2025 0.61 / 0.52; the split-sample fit gives 0.69, 0.68 and
 0.62 on the calibrated gauges. Published 1991-2020 statistics at 134 gauges:
-mean flow median ratio 1.07, 87 % of gauges within 30 %; Q355 median ratio 0.96, 55 % within
-30 %, 78 % within a factor of two (catchments above 300 km²: 0.92, 66 % within 30 %).
-Naturalised monthly flows: median KGE 0.79 (165 stations). Groundwater: median rank
-correlation of simulated storage with observed level 0.54 (544 boreholes) and with spring
-yield 0.59 (51). Snow water equivalent: r = 0.89 (113 stations). Annual minimum 7-day flow,
-year to year: median correlation 0.68, spread ratio 0.92 (before the valley-floor uptake
+mean flow median ratio 1.05, 88 % of gauges within 30 %; Q355 median ratio 0.97, 55 % within
+30 %, 78 % within a factor of two (catchments above 300 km²: 0.95, 68 % within 30 %).
+Naturalised monthly flows: median KGE 0.78 (165 stations). Groundwater: median rank
+correlation of simulated storage with observed level 0.53 (544 boreholes) and with spring
+yield 0.60 (51). Snow water equivalent: r = 0.89 (113 stations). Annual minimum 7-day flow,
+year to year: median correlation 0.69, spread ratio 0.91 (before the valley-floor uptake
 and the low-flow term: 0.57 and 0.53). Daily KGE is 0.01-0.03 lower than before that
 change; this was accepted for the gain in dry years.
 
@@ -261,8 +270,13 @@ The vegetation history (section 3) and the reservoir rules (section 4) were firs
 without fitting again: neither is tuned to flow at the calibration gauges, the change in
 simulated runoff was below 2 %, and the calibration gauges are by selection hardly
 affected by reservoirs. After the changes to evaporative demand, snow and clear-cuts
-(sections 2 and 3) both fits were repeated with all of these in place. The scores above
-are from the refitted model.
+(sections 2 and 3) both fits were repeated with all of these in place, and once more after
+the wind correction (section 2; 9 December 2026). Parameters: `data/model/calib/theta.json`
+(final fit) and `theta_split_sample.json` (split-sample fit); the fits before the wind
+correction are kept as `theta_before_wind.json` and `theta_split_sample_before_wind.json`.
+The scores above are from the fit with the corrected wind. Against the fit before it the
+daily KGE is 0.00-0.03 lower, most at the gauges not used for calibration in 2011-2025
+(0.52 against 0.55).
 
 Validation (`voda/model/validate.py`):
 
@@ -313,7 +327,11 @@ of years was fetched for cross-checking.
 * Temperature: monthly offset per unit. Daily minimum and maximum keep the observed monthly
   range around the mean (some models archive faulty extremes, up to 58 °C).
 * PET: Penman-Monteith with model temperatures and the observed seasonal cycle of relative
-  humidity, wind and sunshine (assumed unchanged). The radiation factor follows the
+  humidity, wind and sunshine (assumed unchanged; the 1991-2020 climatology of the forcing,
+  for wind the corrected field), then a monthly ratio to the observed PET of 1981-2010.
+  The wind correction therefore moves the starting level of the demand a little and not its
+  trend (median runoff change 2041-2070: -6.0 % and -14.5 %, before -5.9 % and -14.3 %).
+  The radiation factor follows the
   measurements up to 2025 and then stays at its mean of 2016-2025: the clearer air of
   today is assumed to stay. Most models project slightly drier and
   sunnier summers in Central Europe, so this choice is on the low side for PET. The CO2
@@ -382,27 +400,31 @@ hydrogeological region at finer resolution.
 
 ## 10. Main limitations
 
-1. **The model reproduces about 90 % of the observed drying.** At 96 gauges with
-   long records, mean flow fell by 28 % between 1961-1990 and 2011-2025; the model gives
-   25 %. Low flow (Q355) fell by 31 %; the model gives 28 % (27 % in the split-sample fit;
-   24 % before the changes to demand, snow and clear-cuts, 4 % before valley-floor uptake
-   was added). Against observations, simulated mean flow is between 8 % low and 5 % high
-   in the five-year blocks before 1990 and 3-7 % high in 2015-2024; minimum flows are
-   1-26 % low before 1990 and 17 % high in 2020-2024. Measured against modelled mean
-   flow, relative to 1961-1990, 1991-2010 is 4-10 % short, beginning with a step in 1991,
-   and 2021-2025 is 12 % short.
+1. **The model reproduces about 95 % of the observed drying of mean flow and all of low
+   flow, partly because errors cancel.** At 96 gauges with long records, mean flow fell by
+   28 % between 1961-1990 and 2011-2025; the model gives 26 %. Low flow (Q355) fell by
+   31 %; the model gives 32 % (29 % in the split-sample fit; 28 % before the wind
+   correction, 24 % before the changes to demand, snow and clear-cuts, 4 % before
+   valley-floor uptake was added). Against observations, simulated mean flow is between
+   8 % low and 5 % high in the five-year blocks before 1990, 2 % low in 2015-2019 and 5 %
+   high in 2020-2024; minimum flows are 0-23 % low before 1990 and 14 % high in 2020-2024.
+   Measured against modelled mean flow, relative to 1961-1990, 1991-2010 is 4-10 % short,
+   beginning with a step in 1991; 2011-2020 is 3-6 % above the model and 2021-2025 10 %
+   short.
    Checked: interpolated precipitation follows the stations
    (change at 48 long-record stations -1.6 %, model -2.2 %), though single stations range
    from -17 % to +14 %, so the basin change is uncertain by about 1.5 points; the longer
    vegetation season (about 1 point); crop mix, yields, satellite leaf area and land cover,
    together with the reservoir rules (1 point of mean flow, 4 of low flow); a non-linear
    groundwater store (no effect); evaporative demand from measured radiation, evaporation
-   under snow and the clear-cuts (now in the model). Still open: radiation before 1984
-   rests on one station; measured wind fell by 17 %, mostly not for real (tested against
-   ERA5 and the professional stations; correcting it raises the rise of demand from 12 to
-   14 %; not yet adopted); the step of 1991
-   (rain gauges, rating curves). Consequence: projected declines are probably understated
-   by about a tenth.
+   under snow and the clear-cuts, and the wind correction (now in the model; measured wind
+   fell by 17 %, mostly not for real, and the correction rests on a yearly factor, not on
+   homogenised station records). Still open: radiation before 1984 rests on one station;
+   the step of 1991 (rain gauges, rating curves); large summer floods carry too little
+   water in the model (September 2024: 2.9 times the normal September flow against 5.1
+   measured; without 2013, 2020 and 2024 summer flow matches); rivers recover too fast in
+   autumn (median daily flow in September and October fell 29 % and 20 % measured, 18 % and
+   8 % in the model).
 2. Reservoir rules are documented for Vranov only (and one line for Brno). Twenty more are
    fitted to measured outflow and storage, which describes how the dams were run in
    the years of record and may not hold in a drier climate or after a change of manual; seventeen
@@ -428,9 +450,9 @@ hydrogeological region at finer resolution.
    Future runs keep that vegetation and the fading of the clearings. The model has
    5-7 % too little water west of Brno and about 17 % too much in the east (mean flow
    1981-2010).
-9. Low flow of the Svitava (deep Cretaceous aquifer) is 55 % too low, of the Bečva 20 %
+9. Low flow of the Svitava (deep Cretaceous aquifer) is 57 % too low, of the Bečva 18 %
    (Q355 1991-2020).
    Before 1990 the upper Dyje is 20-25 % too dry; Austrian precipitation records of that
    time look low against neighbouring Czech stations (ratio 0.89-0.93 against 0.98).
-10. Near-zero flows on rivers over 150 km² are slightly too frequent before 1990 (0.5 % of
+10. Near-zero flows on rivers over 150 km² are slightly too frequent before 1990 (0.4 % of
     days against 0.3 % observed) and right in 2015-2019 (2.4 % against 2.4 %).
