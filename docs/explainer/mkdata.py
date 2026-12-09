@@ -89,6 +89,8 @@ D['wind']=dict(year=wf.year.tolist(),pro=(100*wf.professional).round(1).tolist()
     groups=[dict(g=a.group,n=int(a.n),c=round(a.change_median,1),lo=round(a.change_q25,1),hi=round(a.change_q75,1),fd=round(a.change_step_robust,1),e=round(a.era5_change,1)) for a in wg.itertuples()],
     test=[dict(k=a.case,m=round(a.mean_flow_change,1),q=round(a.q355_change,1),s=round(a.summer_flow_change,1),kc=(None if pd.isna(a.kge_1981_2010) else round(a.kge_1981_2010,3)),kl=(None if pd.isna(a.kge_2011_2025) else round(a.kge_2011_2025,3)),
                g91=(None if pd.isna(a._8) else round(a._8,1)),g21=(None if pd.isna(a._14) else round(a._14,1))) for a in wt.itertuples()])
+gm=pd.read_csv(T+'gap_months.csv')
+D['months']=dict(o=gm.measured.round(1).tolist(),m=gm.model.round(1).tolist(),on=gm.measured_no_flood_years.round(1).tolist(),mn=gm.model_no_flood_years.round(1).tolist(),ot=gm.measured_typical.round(1).tolist(),mt=gm.model_typical.round(1).tolist(),sep=[float(gm.sep_2024_measured[0]),float(gm.sep_2024_model[0])])
 s=json.dumps(D,ensure_ascii=False,separators=(',',':'))
 open('docs/explainer/data.json','w').write(s); print(len(s))
 print(len(D['change']), D['change'][0]); print(D['vranov']); print(D['kc']['factor']['1960s']); print(D['measures']['danube_4']); print(D['future'][1]); print(fq.columns.tolist())

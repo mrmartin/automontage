@@ -34,6 +34,8 @@ PERIODS = {"1991-2002": ("1991", "2002"), "2003-2017": ("2003", "2017"), "2011-2
 DEFAULT_CASES = ["v1", "v1+cut", "A", "B", "C", "v1+snow", "B+snow", "B+snow+cut", "C+snow+cut"]
 
 
+FLOOD_YEARS = (2013, 2020, 2024)      # large summer floods (June 2013, June and October 2020, September 2024)
+
 def old_theta():
     d = json.loads((MODEL / "calib" / "theta_before_demand.json").read_text())["theta"]
     th = np.array([d.get(n, df) for n, df in zip(params.NAMES, params.DEFAULT)])
@@ -162,32 +164,33 @@ def blocks(sim=None, name="gap_blocks.csv") -> pd.DataFrame:
 
 
 def months(sim=None, name="gap_months.csv") -> pd.DataFrame:
-    """Change of mean flow by calendar month, 1961-1990 to 2011-2025 (%), measured and modelled, median of
-    the gauges with long records; and the same for the natural run (no reservoirs, no water use)."""
+    """Change of flow by calendar month, 1961-1990 to 2011-2025 (%), measured and modelled, median of the
+    gauges with long records: mean flow, mean flow without the flood years 2013, 2020 and 2024, and the
+    typical (median) daily flow. Last columns: September mean flow of 2024 over its 1961-1990 mean."""
     b = Basin("2020-01-01", "2020-12-31")
-    sims = dict(model=pd.read_parquet(project.RES / "hist_gauges_daily_actual.parquet").loc["1961-01-01":] if sim is None else sim)
-    if sim is None:
-        sims["model_natural"] = pd.read_parquet(project.RES / "hist_gauges_daily_natural.parquet").loc["1961-01-01":]
+    sim = pd.read_parquet(project.RES / "hist_gauges_daily_actual.parquet").loc["1961-01-01":] if sim is None else sim
     obs = V.load_obs_q("1961-01-01", "2025-12-31")
     g = b.gauges.drop_duplicates("id").set_index("id")
     skip = V._artificial(b.gauges)
-    ids = [i for i in obs.columns if i in g.index and i in sims["model"] and i not in skip
+    ids = [i for i in obs.columns if i in g.index and i in sim and i not in skip
            and obs[i].loc["1961":"1990"].notna().sum() >= 25 * 365 and obs[i].loc["2011":"2025"].notna().sum() >= 12 * 365]
     o = obs[ids]
-    ch = lambda x: 100 * (x.loc["2011":"2025"].groupby(x.loc["2011":"2025"].index.month).mean()      # noqa: E731
-                          / x.loc["1961":"1990"].groupby(x.loc["1961":"1990"].index.month).mean() - 1)
-    t = pd.DataFrame(dict(measured=ch(o).median(axis=1)))
-    for k, s in sims.items():
-        t[k] = ch(s[ids].reindex(o.index).where(o.notna().values)).median(axis=1)
-    t["gap"] = (ch(o) - ch(sims["model"][ids].reindex(o.index).where(o.notna().values))).median(axis=1)
-    sh = lambda x: 100 * x.loc["1961":"1990"].groupby(x.loc["1961":"1990"].index.month).mean().div(      # noqa: E731
-        x.loc["1961":"1990"].groupby(x.loc["1961":"1990"].index.month).mean().sum())
-    t["share_measured_1961_1990"] = sh(o).median(axis=1)
-    t["share_model_1961_1990"] = sh(sims["model"][ids].reindex(o.index).where(o.notna().values)).median(axis=1)
+    s = sim[ids].reindex(o.index).where(o.notna().values)
+
+    def ch(x, stat="mean", drop=()):
+        a, z = x.loc["1961":"1990"], x.loc["2011":"2025"]
+        z = z[~z.index.year.isin(drop)]
+        return (100 * (getattr(z.groupby(z.index.month), stat)() / getattr(a.groupby(a.index.month), stat)() - 1)).median(axis=1)
+
+    t = pd.DataFrame(dict(measured=ch(o), model=ch(s), measured_no_flood_years=ch(o, drop=FLOOD_YEARS), model_no_flood_years=ch(s, drop=FLOOD_YEARS),
+                          measured_typical=ch(o, "median"), model_typical=ch(s, "median")))
+    sep = lambda x: (x[(x.index.year == 2024) & (x.index.month == 9)].mean()      # noqa: E731
+                     / x.loc["1961":"1990"][x.loc["1961":"1990"].index.month == 9].mean()).median()
+    t["sep_2024_measured"], t["sep_2024_model"] = sep(o), sep(s)
     t.index.name = "month"
     t.attrs["n"] = len(ids)
     if name:
-        t.round(1).to_csv(TAB / name)
+        t.round(2).to_csv(TAB / name)
     return t
 
 

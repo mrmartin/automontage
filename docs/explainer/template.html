@@ -515,7 +515,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
 <section id="wind">
   <p class="kicker">Experiment 6 · wind</p>
   <h2>Most of the fall in wind is in the measuring</h2>
-  <p class="text">Wind carries moist air away, so less wind means less evaporation. The stations show wind falling by 17 % since the 1990s, and the model believed them. That fall held demand down and was the last open piece of the evaporation side. It was checked against a record that no anemometer can disturb: the ERA5 reanalysis, which builds wind from air pressure and upper-air soundings.</p>
+  <p class="text">Wind carries moist air away, so less wind means less evaporation. The stations show wind falling by 17 % since the 1990s, and until this round the model believed them. That fall held demand down and was the last open piece of the evaporation side. It was checked against a record that no anemometer can disturb: the ERA5 reanalysis, which builds wind from air pressure and upper-air soundings.</p>
   <div class="two">
     <figure>
       <h4>Three records of the same wind</h4>
@@ -532,12 +532,20 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     </figure>
   </div>
   <figure>
-    <h4>The model with the wind of the professional stations</h4>
+    <h4>The model before and after the correction</h4>
     <p class="sub">Change of low flow Q355, 1961–1990 to 2011–2025, %, median of 96 gauges. Mean flow at the right.</p>
     <div id="c-windt"></div>
     <figcaption id="cap-windt"></figcaption>
   </figure>
-  <div class="note"><p><strong>How sure is this?</strong> Two independent records agree that most of the fall is not real. Some real decline is likely: trees and buildings grew around stations and in the landscape, and the reanalysis cannot see that. So the correction follows the professional stations (their joint series: −6 %), not the reanalysis (−2 %). The published Czech studies (Brázdil and others, 2017 and 2019) could not be read from here; their summaries say raw wind trends are strongly overstated by relocations and automation.</p><p><strong>What the rivers say.</strong> The yearly and low-flow declines now match the measurements, also in the test fit that never saw 2011–2025 (−25 % and −29 %; before −24 % and −27 %). Two things do not improve. Summer flow falls by 38 % in the model against 31 % measured, with either wind. And the day-to-day fit in 2011–2025 is a little lower after fitting again (0.59 against 0.61). So the rivers do not contradict the correction, and they do not prove it. This is a test: the model on the rest of this page still uses the uncorrected wind.</p></div>
+  <div class="note"><p><strong>How sure is this?</strong> Two independent records agree that most of the fall is not real. Some real decline is likely: trees and buildings grew around stations and in the landscape, and the reanalysis cannot see that. So the correction follows the professional stations (their joint series: −6 %), not the reanalysis (−2 %). The published Czech studies (Brázdil and others, 2017 and 2019) could not be read from here; their summaries say raw wind trends are strongly overstated by relocations and automation.</p><p><strong>What the rivers say.</strong> The yearly and low-flow declines now match the measurements, also in the test fit that never saw 2011–2025 (−25 % and −29 %; before −24 % and −27 %). The day-to-day fit in 2011–2025 is a little lower after fitting again (0.59 against 0.61), and summer flow falls more in the model than measured (next chart). So the rivers do not contradict the correction, and they do not prove it; the case rests on the two wind records. The corrected wind is in the model since 9 December, and every figure on this page uses it.</p></div>
+  <figure>
+    <h4>What is left, month by month</h4>
+    <p class="sub">Change of flow by calendar month, 1961–1990 to 2011–2025, %, median of the long-record gauges.</p>
+    <div class="seg" id="seg-months" role="group" aria-label="Which flow"></div>
+    <div class="legend" id="lg-months"></div>
+    <div class="chart" id="c-months"></div>
+    <figcaption id="cap-months"></figcaption>
+  </figure>
 </section>
 
 <section id="dams">
@@ -1103,12 +1111,32 @@ lineChart('c-vranov', {x: MONL, y: [50, 105], yTicks: [50, 60, 70, 80, 90, 100],
   W.groups.forEach(r => R.push({label: GN[r.g] + ' (' + r.n + ')', bar: r.c, wh: [r.lo, Math.min(r.hi, 0)], val: sgn(r.c, 0) + ' %',
     tip: '<b>' + GN[r.g] + '</b><br>' + r.n + ' stations<br>median ' + sgn(r.c, 1) + ' %<br>middle half ' + sgn(r.lo, 1) + ' to ' + sgn(r.hi, 1) + ' %<br>series that single steps cannot move: ' + sgn(r.fd, 1) + ' %<br>reanalysis at the same places: ' + sgn(r.e, 1) + ' %'}));
   rows('c-windg', {d: [-45, 0], ticks: [-40, -20, 0], tFmt: k => sgn(k, 0), labW: '44%', valW: '56px', rows: R});
-  const LN = {'measured': 'Measured', 'model now': 'Model now', 'corrected wind, same parameters': 'Corrected wind, same parameters', 'corrected wind, wind split': 'Corrected wind, test fit (never saw 2011–25)', 'corrected wind, wind final': 'Corrected wind, fitted again'};
+  const LN = {'measured': 'Measured', 'model now': 'Model before, uncorrected wind', 'corrected wind, same parameters': 'Corrected wind, same parameters', 'corrected wind, wind split': 'Corrected wind, test fit (never saw 2011–25)', 'corrected wind, wind final': 'Corrected wind, fitted again: the model now'};
   const T = W.test.map(r => ({label: LN[r.k] || r.k, bar: r.q, color: r.k === 'measured' ? 'var(--ink)' : r.k === 'model now' ? 'var(--ink-3)' : 'var(--s1)', val: sgn(r.q, 0) + ' % · mean ' + sgn(r.m, 0) + ' %',
     tip: '<b>' + (LN[r.k] || r.k) + '</b><br>low flow Q355 ' + sgn(r.q, 1) + ' %<br>mean flow ' + sgn(r.m, 1) + ' %<br>summer flow ' + sgn(r.s, 1) + ' %' + (r.kc == null ? '' : '<br>fit 1981–2010: ' + r.kc.toFixed(2) + ', 2011–2025: ' + r.kl.toFixed(2) + '<br>gap 1991–1995: ' + sgn(r.g91, 1) + ' %<br>gap 2021–2025: ' + sgn(r.g21, 1) + ' %')}));
   rows('c-windt', {d: [-36, 0], ticks: [-30, 0], tFmt: k => sgn(k, 0), labW: '44%', valW: '136px', rows: T});
   const a = W.test.find(r => r.k === 'model now'), b = W.test[W.test.length - 1];
   $('#cap-windt').textContent = 'Evaporative demand then rises 14 % instead of 12 %. The shortfall of 2021–2025 goes from ' + sgn(a.g21, 0) + ' % to ' + sgn(b.g21, 0) + ' %; the step of 1991 stays (' + sgn(a.g91, 0) + ' % and ' + sgn(b.g91, 0) + ' %). Hover the bars for the fit.';
+})();
+
+/* months */
+(function () {
+  const M = D.months, MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const V = [{k: 'mean', name: 'Mean flow', o: M.o, m: M.m, cap: 'In September the measured mean is above 1961–1990 and the model is not: that is the flood of September 2024, when the rivers carried ' + M.sep[0].toFixed(1) + ' times their normal September flow and the model gives ' + M.sep[1].toFixed(1) + ' times.'},
+    {k: 'nf', name: 'Without flood years', o: M.on, m: M.mn, cap: 'Without 2013, 2020 and 2024 the model follows the measured change in every month within a few points. It handles dry summers well and gives too little water in large summer floods.'},
+    {k: 'typ', name: 'Typical day', o: M.ot, m: M.mt, cap: 'The median daily flow, which floods cannot move. From August to October the rivers fell more than the model: after a dry summer they stay low into autumn longer than the model lets them.'}];
+  legend('lg-months', [{name: 'Measured', color: 'var(--ink)'}, {name: 'Model', color: 'var(--s1)'}]);
+  const seg = $('#seg-months'); let cur = 'mean';
+  function draw() {
+    const v = V.find(x => x.k === cur);
+    lineChart('c-months', {x: MN, y: [-70, 40], yTicks: [-60, -40, -20, 0, 20, 40], ref: 0, xTicks: [0, 2, 4, 6, 8, 10], h: 300,
+      series: [{name: 'Measured', short: 'measured', color: 'var(--ink)', v: v.o}, {name: 'Model', short: 'model', color: 'var(--s1)', v: v.m}],
+      label: 'Change of flow by calendar month, measured and model, ' + v.name, vFmt: x => sgn(x, 0) + ' %'});
+    $('#cap-months').textContent = v.cap;
+  }
+  V.forEach(v => { const b = document.createElement('button'); b.type = 'button'; b.textContent = v.name; b.setAttribute('aria-pressed', v.k === cur);
+    b.onclick = () => { cur = v.k; seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); }; seg.appendChild(b); });
+  draw();
 })();
 
 /* dams dumbbell */
