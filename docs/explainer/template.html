@@ -201,7 +201,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   <div class="gauges">
     <div><div class="big">−2 %</div><div class="cap">precipitation, 2011–2025 against 1961–1990</div></div>
     <div><div class="big">+12 %</div><div class="cap">evaporative demand, with +1.7 °C</div></div>
-    <div><div class="big dry">−28 %</div><div class="cap">mean river flow measured at 96 gauges (model: −25 %)</div></div>
+    <div><div class="big dry">−28 %</div><div class="cap">mean river flow measured at 96 gauges (model: −26 %)</div></div>
   </div>
   <figure>
     <h4>Rain held, demand rose, runoff fell</h4>
@@ -218,10 +218,10 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   <div class="text">
   <ul>
     <li><strong>The drying is climatic.</strong> Runs with and without reservoirs and water use fall alike (−26 % and −27 % at the outlet). Water use takes 2.2 % of the outflow.</li>
-    <li><strong>The model now reproduces about 90 % of it.</strong> Mean flow −25 % against −28 % measured, low flow −28 % against −31 %. Until this round it was 70 %.</li>
+    <li><strong>The model now reproduces nearly all of it.</strong> Mean flow −26 % against −28 % measured, low flow −32 % against −31 %. Two rounds ago it was 70 %. Single five-year blocks are still off by up to 10 %.</li>
     <li><strong>Three corrections closed most of the gap.</strong> The sun grew stronger than sunshine hours say. Snow-covered ground evaporated too much in the model. And the bark-beetle clear-cuts were missing.</li>
-    <li><strong>Wind is probably the last piece of the trend.</strong> The fall of measured wind (−17 %) comes from volunteer stations and their changes of site and instrument; professional stations show −8 %, the reanalysis −2 %. With that corrected, the model gives −26 % and −32 % against −28 % and −31 % measured. Tested, not yet adopted.</li>
-    <li><strong>Deep groundwater is not the rest.</strong> A groundwater model of the whole basin leaves the decline of mean flow unchanged and makes the decline of low flow smaller. Boreholes had recovered by 2021–2025 while the rivers were still 12 % short.</li>
+    <li><strong>Wind was the last piece of the trend.</strong> The fall of measured wind (−17 %) comes from volunteer stations and their changes of site and instrument; professional stations show −8 %, the reanalysis −2 %. The model now follows the professional stations. That added 2 points to the rise of evaporative demand and closed most of what was left.</li>
+    <li><strong>Deep groundwater is not the rest.</strong> A groundwater model of the whole basin leaves the decline of mean flow unchanged and makes the decline of low flow smaller. Boreholes had recovered by 2021–2025 while the rivers were still 10 % short.</li>
     <li><strong>Rapeseed is not the cause.</strong> Crops moved their water use from August to April. Over the year, rapeseed changes basin runoff by −0.1 mm out of about 120.</li>
     <li><strong>Neither are people and wells.</strong> The basin has as many people as in 1980, each household uses half the water of 1989, and registered abstraction halved. Water not returned to the rivers rose by 0.5 mm a year; runoff fell by 39 mm. Private wells take a few per cent of summer low flow in small streams.</li>
     <li><strong>The bark-beetle clear-cuts are measurable, and they add water.</strong> Where much of a catchment was cut in 2018–2023, summer flow rose 16 % against the model. That is about +4 % of basin flow now, and it fades as the forest regrows.</li>
@@ -300,12 +300,12 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     </figure>
   </div>
   <div class="tw"><table>
-    <thead><tr><th>Median change at 96 gauges</th><th class="n">Measured</th><th class="n">Model now</th><th class="n">Before this round</th><th class="n">First version</th><th class="n">Test fit (never saw 2011–25)</th></tr></thead>
+    <thead><tr><th>Median change at 96 gauges</th><th class="n">Measured</th><th class="n">Model now</th><th class="n">Before the wind correction</th><th class="n">Before Experiment 4</th><th class="n">First version</th><th class="n">Test fit (never saw 2011–25)</th></tr></thead>
     <tbody>
-      <tr><td>Mean flow</td><td class="n">−28 %</td><td class="n">−25 %</td><td class="n">−20 %</td><td class="n">−21 %</td><td class="n">−24 %</td></tr>
-      <tr><td>Low flow Q355</td><td class="n">−31 %</td><td class="n">−28 %</td><td class="n">−24 %</td><td class="n">−4 %</td><td class="n">−27 %</td></tr>
+      <tr><td>Mean flow</td><td class="n">−28 %</td><td class="n">−26 %</td><td class="n">−25 %</td><td class="n">−20 %</td><td class="n">−21 %</td><td class="n">−25 %</td></tr>
+      <tr><td>Low flow Q355</td><td class="n">−31 %</td><td class="n">−32 %</td><td class="n">−28 %</td><td class="n">−24 %</td><td class="n">−4 %</td><td class="n">−29 %</td></tr>
     </tbody></table></div>
-  <p class="text">The measured decline is nearly the same everywhere (−28 ± 8 %). That pointed to a basin-wide cause and away from local errors. Experiments 1 to 3 ruled out crops, water use and forest share. Experiment 4 found most of the missing part in evaporative demand and snow.</p>
+  <p class="text">The measured decline is nearly the same everywhere (−28 ± 8 %). That pointed to a basin-wide cause and away from local errors. Experiments 1 to 3 ruled out crops, water use and forest share. Experiment 4 found most of the missing part in evaporative demand and snow, and Experiment 6 the rest in the wind records.</p>
 </section>
 
 <section id="past">
@@ -449,7 +449,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
       <p class="sub">Measured solar radiation ÷ radiation estimated from sunshine hours. 11 stations, one before 1984.</p>
       <div class="legend" id="lg-rad"></div>
       <div class="chart" id="c-rad"></div>
-      <figcaption>The model estimated radiation from sunshine hours with one fixed formula. Against measured radiation that formula ran 3 % low in summer until about 2000 and 2 % high in the last fifteen years. Part is cleaner air, part is the new sunshine recorders of about 2000. Evaporative demand now rises 12 % from 1961–1990 to 2011–2025; before it rose 10 %.</figcaption>
+      <figcaption>The model estimated radiation from sunshine hours with one fixed formula. Against measured radiation that formula ran 3 % low in summer until about 2000 and 2 % high in the last fifteen years. Part is cleaner air, part is the new sunshine recorders of about 2000. With this, evaporative demand rose 12 % from 1961–1990 to 2011–2025; before it rose 10 %. The wind correction of Experiment 6 makes it 14 %.</figcaption>
     </figure>
     <figure>
       <h4>Step by step towards the measured drying</h4>
@@ -471,7 +471,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
       <p class="sub">Measured ÷ modelled flow against 1961–1990, median of 94 gauges, %. Below zero: the rivers dried more than the model.</p>
       <div class="legend" id="lg-blocks"></div>
       <div class="chart" id="c-blocks"></div>
-      <figcaption>Two things remain. A step in 1991, 4–10 % until 2010, strongest in spring and weakest in summer. And the years 2021–2025, 12 % short.</figcaption>
+      <figcaption>This chart shows the model as it is now, with the wind of Experiment 6. Two things remain. A step in 1991, 4–10 % until 2010, strongest in spring and weakest in summer. And the years 2021–2025, 10 % short. In 2011–2020 the model is now 3–5 % too dry, so the two partly cancel in the 2011–2025 mean.</figcaption>
     </figure>
     <figure>
       <h4>Snow on the ground: the model follows the stations</h4>
@@ -480,7 +480,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
       <figcaption>Snow days fell by 35–50 % at every elevation. The model was not fitted to these.</figcaption>
     </figure>
   </div>
-  <div class="note"><p><strong>How sure is this?</strong> The model now reproduces <span id="t-now"></span>. The test fit that never saw 2011–2025 gives nearly the same (−24 % and −27 %). Three cautions. Evaporation pans (median of 7 stations) rose 12.5 %; the old demand gives 11 % at the same places and days, the new one 15 %, so the pans do not decide between them. Measured wind fell 17 %; that fall is mostly not real (<a href="#wind">experiment 6</a>), and correcting it adds 2 points of demand and closes the yearly gap. And the step of 1991 looks like a change in measuring (rain gauges, rating curves, a single radiation station before 1984), which no process in the model can supply.</p></div>
+  <div class="note"><p><strong>How sure is this?</strong> After these three corrections the model gave −25 % for mean flow and −28 % for low flow (test fit that never saw 2011–2025: −24 % and −27 %). With the wind of Experiment 6 it now reproduces <span id="t-now"></span>. Three cautions. Evaporation pans (median of 7 stations) rose 12.5 %; the old demand gives 11 % at the same places and days, the new one 15 %, so the pans do not decide between them. Measured wind fell 17 %; that fall is mostly not real (<a href="#wind">Experiment 6</a>), and correcting it added 2 points of demand. And the step of 1991 looks like a change in measuring (rain gauges, rating curves, a single radiation station before 1984), which no process in the model can supply.</p></div>
 </section>
 
 <section id="aquifer">
@@ -503,7 +503,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   </div>
   <div class="text">
   <ul>
-    <li><strong>The water is not missing in the ground.</strong> Measured groundwater levels were back to normal in 2021–2025, as in the model (<span id="t-aqblk"></span> standard deviations). The rivers stayed 12 % below the model in those years.</li>
+    <li><strong>The water is not missing in the ground.</strong> Measured groundwater levels were back to normal in 2021–2025, as in the model (<span id="t-aqblk"></span> standard deviations). The rivers stayed 12 % below the model in those years (10 % with the model as it is now).</li>
     <li><strong>No step in 1991 underground.</strong> After 1991 measured levels sit slightly above the model, not below. The river step has no counterpart in the groundwater, which fits a change in measuring.</li>
     <li><strong>The gaps stay.</strong> 1991–1995: −6 to −8 % in the nine runs (−6 % without the aquifer). 2021–2025: −11 % (−12 %).</li>
     <li><strong>Where it helps: the Svitava.</strong> Low flow at Bílovice was <span id="t-aqbil"></span>. Brno's water comes from this aquifer, and it deserves its own model.</li>
@@ -620,7 +620,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   </figure>
   <div class="note">
     <p><strong>Read the lower half of the range.</strong> In 2011–2025 the basin had 4.6 % less precipitation than in 1981–2010. The models' median for the same years is +4 %, and only 3 % of runs are as dry. If precipitation stays where it is now, runoff in 2041–2070 is about 23–27 % below 1981–2010. Humidity, wind and sunshine are held at today's values.</p>
-    <p><strong>Why this baseline is drier than the last one.</strong> The median for 2041–2070 moved by 6–7 points (middle path: from 0 to −6 %). The future keeps today's radiation, which in summer is 5 % above what the sunshine formula gave for 1981–2010, and the refitted model answers warming more strongly. The extra water from the clear-cuts is gone by the late 2030s.</p>
+    <p><strong>Why this baseline is drier than the last one.</strong> The median for 2041–2070 moved by 6–7 points (middle path: from 0 to −6 %). The future keeps today's radiation, which in summer is 5 % above what the sunshine formula gave for 1981–2010, and the refitted model answers warming more strongly. The extra water from the clear-cuts is gone by the late 2030s. The wind correction of Experiment 6 moved the median by only 0.1–0.2 points: in the future runs demand starts from the measured level of 1981–2010 and then follows the temperature of each climate model, and wind is held constant either way.</p>
   </div>
 </section>
 
@@ -660,7 +660,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <div><span class="chip kept">Kept</span></div><div><p class="what">Valley-floor vegetation drawing on shallow groundwater</p><p>The first version had dry years that were not dry enough: minimum flows 60–80 % too high in 1992, 2003, 2018, 2022. With this process and yearly minima in the fitting target, the low-flow decline went from −4 % to −20 %.</p></div>
     <div><span class="chip none">No effect</span></div><div><p class="what">A non-linear groundwater store</p><p>A different shape of groundwater recession changed nothing in the drift.</p></div>
     <div><span class="chip none">Ruled out</span></div><div><p class="what">Precipitation input</p><p>The model field follows 48 long-record stations (−2.2 % against −1.6 %). Stations disagree among themselves, which leaves ±3–4 points of runoff uncertain.</p></div>
-    <div><span class="chip kept">Kept</span></div><div><p class="what">Independent test fit on 1981–2010 only</p><p>Skill holds in unseen years (0.68 and 0.62). The test fit gives −24 % for mean flow and −27 % for low flow, nearly the same as the final fit. Before Experiment 4 it gave −16 % for low flow, so the corrections removed the dependence on having seen the drought.</p></div>
+    <div><span class="chip kept">Kept</span></div><div><p class="what">Independent test fit on 1981–2010 only</p><p>Skill holds in unseen years (0.68 and 0.62). The test fit gives −25 % for mean flow and −29 % for low flow, close to the final fit. Before Experiment 4 it gave −16 % for low flow, so the corrections removed the dependence on having seen the drought.</p></div>
     <div><span class="chip kept">Kept · small</span></div><div><p class="what">Crop mix, yields, satellite leaf area, land cover</p><p>All together −2 mm of runoff a year. A first attempt counted spring greening twice (satellite on top of the model's own earlier season) and seemed to close the gap; corrected.</p></div>
     <div><span class="chip none">Ruled out</span></div><div><p class="what">Rapeseed held at its 1961–1980 share</p><p>Runoff changes by 0.1 mm a year. Seasonal shift only.</p></div>
     <div><span class="chip kept">Kept · small</span></div><div><p class="what">Water use by sector, population by municipality, private wells</p><p>Replaces one assumed multiplier. Mean-flow decline unchanged; low flow moves by a point. Water not returned rose by 0.5 mm a year, while runoff fell by 39 mm.</p></div>
@@ -672,7 +672,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <div><span class="chip kept">Kept · small</span></div><div><p class="what">Humidity, wind and sunshine as departures from station normals</p><p>Stations opening and closing no longer shift the field. Alone: mean-flow decline −20 → −22 %.</p></div>
     <div><span class="chip kept">Kept</span></div><div><p class="what">Snow-covered ground evaporates at a quarter of demand</p><p>An assumed value, not fitted. Mean-flow decline −20 → −23 % alone. Simulated snow days match 37 stations in both periods.</p></div>
     <div><span class="chip kept">Kept</span></div><div><p class="what">Fitting again with all three</p><p>Fit improves in every period (0.68 → 0.69, 0.61 → 0.62 in 2011–2025). Decline −25 % mean, −28 % low flow against −28 % and −31 % measured.</p></div>
-    <div><span class="chip open">Found · open</span></div><div><p class="what">Wind following the professional stations</p><p>The 17 % fall of measured wind sits in the volunteer climate stations (−31 %); professional stations show −8 %, the reanalysis −2 %. With wind corrected, demand rises 14 % and not 12 %, and the model gives −26 % and −32 % (measured −28 % and −31 %). Not yet in the model: adopting it means running everything again.</p></div>
+    <div><span class="chip kept">Kept</span></div><div><p class="what">Wind following the professional stations</p><p>The 17 % fall of measured wind sits in the volunteer climate stations (−31 %); professional stations show −8 %, the reanalysis −2 %. With wind corrected, demand rises 14 % and not 12 %, and the model gives −26 % and −32 % (measured −28 % and −31 %). In the model since 9 December. The cost: the day-to-day fit in 2011–2025 fell from 0.62 to 0.61, and from 0.55 to 0.52 at gauges never used in fitting.</p></div>
     <div><span class="chip none">Ruled out</span></div><div><p class="what">Decline following people</p><p>Measured decline at 96 gauges against population density, population change, built-up share and pumping upstream: no relation (rank correlations between −0.13 and +0.12).</p></div>
     <div><span class="chip drop">Rejected</span></div><div><p class="what">Vranov's dispatch graph taken literally</p><p>Releasing the tabulated amounts drained the simulated reservoir every summer. Measured outflow shows the table is a ceiling.</p></div>
     <div><span class="chip kept">Kept</span></div><div><p class="what">Releases scaled to the model's own inflow</p><p>Fitted rules applied unscaled made the big dams worse, because simulated inflow differs from measured by up to 24 %. Scaling lets the reservoir fill and empty as observed.</p></div>
@@ -695,7 +695,8 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
       <li>Direction of future change in summer and low flow</li></ul></div>
     <div><h3>Use with care</h3><ul>
       <li>Low flow on small catchments (factor of 2)</li>
-      <li>Size of change over decades (understated by about a tenth; the step of 1991 is not reproduced)</li>
+      <li>Size of change over decades (matched between 1961–1990 and 2011–2025; single five-year blocks are off by up to 10 %, and the step of 1991 is not reproduced)</li>
+      <li>Flow in large summer floods (too little water)</li>
       <li>Flow day by day below large dams</li>
       <li>Future mean flow: it depends on precipitation, where models disagree</li></ul></div>
     <div><h3>Indicative only</h3><ul>
@@ -707,6 +708,8 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   <h3>Known errors</h3>
   <div class="text"><ul>
     <li>The model has 7–15 % too little water on the Jihlava and the upper Dyje and 10–17 % too much on the Bečva and the upper Morava (1981–2010). One parameter set for the whole basin cannot fix that.</li>
+    <li>Large summer floods carry too little water. In September 2024 the rivers ran at <span id="t-sep-o"></span> times their normal September flow; the model gives <span id="t-sep-m"></span> times. Rain gauges probably miss part of extreme mountain rainfall; not tested.</li>
+    <li>After dry summers the model recovers too soon: the typical September and October flow fell by 29 % and 20 % since 1961–1990, in the model by 18 % and 8 %.</li>
     <li>Low flow of the Svitava is 55–60 % too low, of the Bečva 20–25 %.</li>
     <li>The upper Dyje is too dry before 1990; Austrian precipitation records of that time look low against Czech stations nearby.</li>
     <li>The land-cover reconstruction probably overstates the fall of cropland after 2000 (CORINE maps show 42 → 41 % arable in 2000–2018).</li>
@@ -732,7 +735,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   <h2>What would improve it most</h2>
   <div class="log">
     <div><span class="chip open">1</span></div><div><p class="what">Regional recalibration</p><p>The west–east error in mean flow is also behind the low flow below Dalešice. A second calibration round with regional parameters is the next modelling step.</p></div>
-    <div><span class="chip open">2</span></div><div><p class="what">Adopt the corrected wind; then the step of 1991</p><p>Putting the corrected wind into the model changes every number once more, including the future (demand 2 points higher today). The step of 1991 is untouched by wind. Station histories of rain gauges and rating curves would show whether it is a change in measuring.</p></div>
+    <div><span class="chip open">2</span></div><div><p class="what">The step of 1991, and flood rainfall</p><p>The step of 1991 is untouched by wind. Station histories of rain gauges and rating curves would show whether it is a change in measuring; homogenised wind records from the weather service would replace the correction used here. Radar-based rainfall for the floods of 2013, 2020 and 2024 would show whether the gauges miss the extremes.</p></div>
     <div><span class="chip open">3</span></div><div><p class="what">Request the operating manuals</p><p>Dalešice, Vír, Nové Mlýny, Brno and the water-supply reservoirs, from Povodí Moravy under act 106/1999 Sb. The titles are listed in <code>data/human/README_operation.md</code>. Written rules would replace fitted ones and make the storage measures concrete.</p></div>
     <div><span class="chip open">4</span></div><div><p class="what">A second radiation record before 1984</p><p>Only Hradec Králové measured radiation before 1984, and the whole early correction rests on it. A long Austrian or Slovak record would confirm or shift the dimmer decades.</p></div>
     <div><span class="chip open">5</span></div><div><p class="what">Observations of drying streams, and regional climate projections</p><p>Drought-monitoring surveys to fit the small-stream rule; EURO-CORDEX or the Czech PERUN scenarios to see whether regional models reproduce the recent dry years.</p></div>
@@ -743,7 +746,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><code>docs/REPORT.md</code> results, <code>docs/METHODS.md</code> how it works, <code>docs/DATA.md</code> sources and licences.</li>
     <li><code>data/results/tables/</code> holds every number on this page; <code>data/results/reach_stats_hist.parquet</code> has all 55,611 reaches.</li>
   </ul></div>
-  <footer>Morava and Dyje basin water model. All figures are from the model run of 8 December 2026, after the corrections to evaporative demand, snow and clear-cuts and a new fit. The forest test and the reservoir-rule comparison use the model of 7 December and say so. Groundwater and wind tests of 8 December. Hover or tap the charts for values.</footer>
+  <footer>Morava and Dyje basin water model. All figures are from the model run of 9 December 2026, after the corrections to evaporative demand, snow, clear-cuts and wind and a new fit. The forest test and the reservoir-rule comparison use the model of 7 December and say so; the groundwater test and the steps of Experiment 4 use the model of 8 December. Hover or tap the charts for values.</footer>
 </section>
 </div>
 
@@ -1121,6 +1124,7 @@ lineChart('c-vranov', {x: MONL, y: [50, 105], yTicks: [50, 60, 70, 80, 90, 100],
 
 /* months */
 (function () {
+  $('#t-sep-o').textContent = D.months.sep[0].toFixed(1); $('#t-sep-m').textContent = D.months.sep[1].toFixed(1);
   const M = D.months, MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const V = [{k: 'mean', name: 'Mean flow', o: M.o, m: M.m, cap: 'In September the measured mean is above 1961–1990 and the model is not: that is the flood of September 2024, when the rivers carried ' + M.sep[0].toFixed(1) + ' times their normal September flow and the model gives ' + M.sep[1].toFixed(1) + ' times.'},
     {k: 'nf', name: 'Without flood years', o: M.on, m: M.mn, cap: 'Without 2013, 2020 and 2024 the model follows the measured change in every month within a few points. It handles dry summers well and gives too little water in large summer floods.'},
