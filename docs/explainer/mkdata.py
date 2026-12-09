@@ -91,14 +91,16 @@ D['wind']=dict(year=wf.year.tolist(),pro=(100*wf.professional).round(1).tolist()
                g91=(None if pd.isna(a._8) else round(a._8,1)),g21=(None if pd.isna(a._14) else round(a._14,1))) for a in wt.itertuples()])
 gm=pd.read_csv(T+'gap_months.csv')
 D['months']=dict(o=gm.measured.round(1).tolist(),m=gm.model.round(1).tolist(),on=gm.measured_no_flood_years.round(1).tolist(),mn=gm.model_no_flood_years.round(1).tolist(),ot=gm.measured_typical.round(1).tolist(),mt=gm.model_typical.round(1).tolist(),sep=[float(gm.sep_2024_measured[0]),float(gm.sep_2024_model[0])])
-fe=pd.read_csv(T+'flood_events.csv'); ft=pd.read_csv(T+'flood_test.csv',index_col=0); ay=pd.read_csv(T+'autumn_years.csv')
+fe=pd.read_csv(T+'flood_events.csv'); fb=pd.read_csv(T+'flood_events_before.csv').set_index('event'); ft=pd.read_csv(T+'flood_test.csv',index_col=0); ay=pd.read_csv(T+'autumn_years.csv')
 fn=ft.loc['model now']; fp=ft.loc['calib_flood/theta.json']; fs=ft.loc['calib_flood/theta_split_sample.json']; fc=ft.loc['calib_ctrl/theta.json']
-D['floods']=dict(ev=[dict(n=a.event,g=int(a.gauges),rm=round(a.rain_model),re=round(a.rain_era5),ro=round(a.rain_eobs),so=round(100*a.share_measured),sm=round(100*a.share_model),
+D['floods']=dict(ev=[dict(n=a.event,g=int(a.gauges),rm=round(a.rain_model),re=round(a.rain_era5),ro=round(a.rain_eobs),so=round(100*a.share_measured),sm=round(100*a.share_model),sb=round(100*fb.share_model[a.event]),
         v0=round(float(fn['volume '+a.event]),2),v1=round(float(fp['volume '+a.event]),2),p0=round(float(fn['peak '+a.event]),2),p1=round(float(fp['peak '+a.event]),2)) for a in fe.itertuples()],
     fit=dict(now=[round(float(fn.kge_2011_2025_fitted),2),round(float(fn.kge_2011_2025_other),2)],path=[round(float(fp.kge_2011_2025_fitted),2),round(float(fp.kge_2011_2025_other),2)],
              split=[round(float(fs.kge_2011_2025_fitted),2),round(float(fs.kge_2011_2025_other),2)],ctrl=[round(float(fc.kge_2011_2025_fitted),2),round(float(fc.kge_2011_2025_other),2)],
              q=[round(float(ft.loc['measured'].q355_change),1),round(float(fn.q355_change),1),round(float(fp.q355_change),1)],
              su=[round(float(ft.loc['measured'].summer_flow_change),1),round(float(fn.summer_flow_change),1),round(float(fp.summer_flow_change),1)]))
+vs=pd.read_csv(T+'validation_summary.csv'); vv=vs[vs.period=='val 2011-2025'].set_index('calibrated').kge
+D['floods']['val']=dict(before=[0.610,0.519],now=[round(float(vv[True]),2),round(float(vv[False]),2)])   # before: validation of the model without the heavy-rain path
 D['autumn']=dict(year=ay.year.tolist(),lo=ay['Aug-Dec low'].tolist(),ty=ay['Aug-Dec typical'].tolist(),hi=ay['Aug-Dec high'].tolist(),sp=ay['Feb-Jun typical'].tolist())
 s=json.dumps(D,ensure_ascii=False,separators=(',',':'))
 open('docs/explainer/data.json','w').write(s); print(len(s))
