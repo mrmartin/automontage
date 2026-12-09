@@ -44,6 +44,9 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
     nt = P.shape[0]
     tsnow, tmelt, scf, rcf = snow_p[0], snow_p[1], snow_p[2], snow_p[3]
     esnow = snow_p[4]
+    sstep = snow_p[5]
+    icap = snow_p[6]
+    xshare = snow_p[7]
     swe = state[0:K_CLASSES]
     S = state[K_CLASSES:2 * K_CLASSES]
     UZ = state[2 * K_CLASSES]
@@ -126,17 +129,38 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
             # --- impervious share
             dr = imperv[k] * water
             water -= dr
+            # --- rain too heavy for the soil to take in: a share of the day's water above 'icap' runs off
+            dx = 0.0
+            if xshare > 0.0 and water > icap:
+                dx = xshare * (water - icap)
+                water -= dx
             # --- soil
             sm = smax[k]
             s = S[k]
             rel = s / sm
             if rel > 1.0:
                 rel = 1.0
-            eff = water * rel ** beta[k]
-            s += water - eff
-            if s > sm:
-                eff += s - sm
-                s = sm
+            if sstep > 0.0 and water > sstep:
+                # heavy rain fills the soil in steps of at most 'sstep' mm, so that the soil wets during the day
+                ns = int(water / sstep) + 1
+                dw = water / ns
+                eff = 0.0
+                for _i in range(ns):
+                    rel = s / sm
+                    if rel > 1.0:
+                        rel = 1.0
+                    e1 = dw * rel ** beta[k]
+                    s += dw - e1
+                    if s > sm:
+                        e1 += s - sm
+                        s = sm
+                    eff += e1
+            else:
+                eff = water * rel ** beta[k]
+                s += water - eff
+                if s > sm:
+                    eff += s - sm
+                    s = sm
             # --- evapotranspiration limited by soil moisture
             lim = s / (lp * sm)
             if lim > 1.0:
@@ -153,6 +177,7 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
                     dq = kd[k] * ex
                     s -= dq
             S[k] = s
+            eff += dx                # heavy-rain runoff joins the fast store of the unit
             eff_u += f * eff
             direct_u += f * dr
             drain_u += f * dq

@@ -1,0 +1,11 @@
+change,Aug-Dec 2011-2020,Aug-Dec 2021-2025,Aug-Dec difference,Feb-Jun 2011-2020,Feb-Jun 2021-2025,Feb-Jun difference
+soil non-linearity x 1.5,-33.1,-31.9,1.8,-16.5,-14.0,3.0
+soil non-linearity x 0.67,50.8,45.0,-3.8,18.1,15.3,-2.4
+soil store x 1.3,-7.2,-5.3,2.0,-7.2,-2.2,5.4
+evaporation limited sooner (lp x 0.7),-43.3,-41.5,3.2,-22.1,-14.6,9.6
+crop coefficients x 1.08,-18.1,-17.7,0.5,-11.8,-10.4,1.6
+interflow x 0.5,1.0,0.8,-0.1,0.9,1.2,0.3
+percolation x 2,3.2,2.6,-0.6,2.3,2.0,-0.3
+fast base flow x 0.5,2.6,2.9,0.2,11.7,12.3,0.5
+slow-store share x 1.5,16.1,11.5,-4.0,0.6,2.1,1.5
+valley-floor uptake x 4,-13.7,-10.2,4.1,-5.5,-5.2,0.2
