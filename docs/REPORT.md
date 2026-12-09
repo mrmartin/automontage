@@ -14,7 +14,9 @@ could not be obtained: [DATA.md](DATA.md). All numbers below are in `data/result
   flow by 31 % (model 32 %). A test fit that saw only 1981-2010 gives 25 % and 29 %. The
   match of the 15-year mean hides two errors that partly cancel: the model is 3-6 % too dry
   in 2011-2020 and 10 % too wet in 2021-2025, and it gives too little water in large summer
-  floods.
+  floods. Two checks on these errors: in floods the rain is right and the model soaks up
+  too much of it (a correction is tested and ready, not yet adopted); the shortfall of the
+  rivers since 2021 is not explained by rain, groundwater, vegetation or any model setting.
 * **Three things closed most of the gap** (it was 70 %): solar radiation taken from
   measurements instead of a sunshine formula (it rose 5 % more than the formula gave),
   evaporation switched off under snow (23-35 fewer snow days a year), and the bark-beetle
@@ -173,8 +175,10 @@ What is still wrong:
   Water use was the second suspect; it explains about a twentieth (section after next).
 * **What is still open.** Evaporative demand is now computed with measured radiation and
   corrected wind (see below); with them the trend of mean and low flow is matched. Open are
-  the step of 1991, the precipitation records, and the size of large summer floods and the
-  slow recovery in autumn (see "What is still missing" below). The
+  the step of 1991, the size of large summer floods (the model soaks up too much heavy
+  rain; a correction is tested, not yet adopted) and a shortfall of the rivers against the
+  model since 2021 whose cause was not found (see "What is still missing" and the two
+  sections on floods and autumn below). The
   observed decline is nearly the same everywhere (-28 ± 8 %), which points to a basin-wide
   cause of this kind and not to local errors. There is also a regional pattern in the mean
   flow itself: the model has 5-7 % too little water west of Brno and about 17 % too much in
@@ -556,8 +560,9 @@ correction:
   process that grows with warming would not start with a step; a change in how something
   is measured would. Candidates not yet tested: rain gauges and their wind loss, rating
   curves of the flow gauges, the single radiation station before 1984.
-* 2021-2025 is 10 % short. These years are few and include the drought of 2022; the
-  clear-cut factor is also at its largest there, so a part may be that it is set too high.
+* 2021-2025 is 10 % short, mostly from August to January. Rain, groundwater, vegetation
+  and the model's parameters were checked and do not explain it (see "Rivers below the
+  model in autumn since 2021" below).
 
 **Month by month.** Change of mean flow from 1961-1990 to 2011-2025, median of the
 long-record gauges (`gap_months.csv`); "without floods" leaves out 2013, 2020 and 2024;
@@ -576,11 +581,13 @@ long-record gauges (`gap_months.csv`); "without floods" leaves out 2013, 2020 an
   half of that difference is one month: in September 2024 the rivers carried 5.1 times
   their normal September flow, the model gives 2.9 times.
 * Without the flood years 2013, 2020 and 2024, model and measurement agree in summer. The
-  model handles dry summers well and gives too little water in large summer floods. A
-  likely cause, not tested: extreme rain in the mountains is under-sampled by the rain
-  gauges.
+  model handles dry summers well and gives too little water in large summer floods. The
+  rain is not the cause: the model has as much rain as two other rainfall products, but
+  turns only about half as much of it into flood water (see "Large floods" below).
 * Typical daily flow in September and October fell 29 % and 20 % at the gauges, against
-  18 % and 8 % in the model. Rivers stay low into autumn longer than the model lets them.
+  18 % and 8 % in the model. This comes from the years since 2021, when rivers ran 10-30 %
+  below the model from August to January, after wet summers as much as after dry ones (see
+  "Rivers below the model in autumn since 2021" below).
 
 ### Is the fall in wind real?
 
@@ -735,6 +742,131 @@ aquifer model (it stays in the river model), most boreholes stand in floodplains
 the river. The conclusion is about the basin as a whole. For a single structure, such as the
 Cretaceous of the Svitava with Brno's wells at Březová, a local model with real rock data
 would be the next step, and the tools are now in place.
+
+### Large floods: the rain is there, the runoff is not
+
+The month-by-month table above shows the model short of water in large summer floods. Two
+causes were possible: the rain field misses the heaviest rain, or the model turns too little
+of it into flow. `floodtest.py` checks both for seven floods at 91-149 gauges each. Rain is
+the catchment mean from the first to the last rain day; "flood water" is the flow above the
+level of the five days before, summed until 15 days after the rain, in mm over the catchment.
+Medians of the gauges (`flood_events.csv`, `flood_gauges.csv`):
+
+| flood | rain in the model, mm | ERA5 | E-OBS | share of rain that became flood water, measured | in the model | flood volume, model / measured | highest daily flow, model / measured |
+|---|---|---|---|---|---|---|---|
+| July 1997 | 265 | 209 | 241 | 37 % | 26 % | 0.72 | 0.47 |
+| August 2002 | 112 | 84 | 103 | 16 % | 6 % | 0.36 | 0.26 |
+| May-June 2010 | 174 | 151 | 159 | 22 % | 19 % | 0.86 | 0.57 |
+| June 2013 | 143 | 128 | 145 | 14 % | 4 % | 0.28 | 0.38 |
+| June 2020 | 172 | 157 | 157 | 16 % | 9 % | 0.53 | 0.32 |
+| October 2020 | 93 | 91 | 90 | 32 % | 23 % | 0.84 | 0.48 |
+| September 2024 | 173 | 171 | 171 | 21 % | 10 % | 0.47 | 0.24 |
+
+* **The rain is not short.** In every flood the model's rain field holds as much rain as
+  the two other products or more (ERA5 is a weather-model reanalysis and independent of the
+  rain gauges; E-OBS is a coarser grid from fewer gauges). The measured shares are also
+  plausible: 14-37 % of the rain left as flood water, and at only 3 of 906 gauge-floods did
+  more than 90 % of it. The guess in the earlier version of this report, that extreme rain
+  in the mountains is under-sampled, is wrong.
+* **The model soaks up too much of it.** It turns 4-26 % of the rain into flood water
+  where the rivers show 14-37 %. The shortfall is largest when heavy rain falls on soil
+  that is not yet wet (August 2002, June 2013, September 2024: 28-47 % of the measured
+  volume) and small when the soil was already wet or the rain very large (1997, 2010,
+  October 2020: 72-86 %).
+* **Why.** The model's soil passes on water according to how full it is. It is deep (about
+  2.5 times the plant-available water of the top metre) and the fit, which looks mostly at
+  ordinary and low flow, made it pass on very little until it is nearly full. Real
+  catchments also shed heavy rain when the soil below is not full: rain faster than the
+  soil can take in, wet valley floors, tracks and drains. The model has no such path.
+
+**A heavy-rain path, tested but not yet in the model.** Two changes were tried: on days
+with much water the soil is filled in steps of 5 mm instead of once a day (a numerical
+correction), and a share of the day's rain above a threshold goes straight to the fast
+store of the catchment. The fit chose 21 % of the rain above 29 mm a day. Both are
+switched off in the model as published; `flood_test.csv` compares:
+
+| | measured | model now | with heavy-rain path, fitted on 1981-2010 only | with heavy-rain path, final fit |
+|---|---|---|---|---|
+| flood volume September 2024, model / measured | | 0.47 | 0.74 | 0.74 |
+| August 2002 | | 0.36 | 0.49 | 0.51 |
+| June 2013 | | 0.28 | 0.42 | 0.39 |
+| June 2020 | | 0.53 | 0.55 | 0.55 |
+| July 1997, May-June 2010, October 2020 | | 0.72-0.86 | 0.72-0.86 | 0.74-0.87 |
+| fit 2011-2025, gauges used in the fit (median KGE) | | 0.608 | 0.638 | 0.639 |
+| fit 2011-2025, gauges not used | | 0.516 | 0.577 | 0.589 |
+| fit 1981-2010, used / not used | | 0.688 / 0.619 | 0.707 / 0.630 | 0.696 / 0.634 |
+| change of mean flow 1961-1990 to 2011-2025 | -27.7 % | -26.4 % | -27.5 % | -27.1 % |
+| change of summer flow | -30.7 % | -39.1 % | -34.7 % | -35.2 % |
+| change of low flow (Q355) | -31.4 % | -31.8 % | -26.9 % | -28.6 % |
+
+* Short, heavy floods improve by a third to a half of their shortfall; September 2024 goes
+  from 47 % to 74 % of the measured volume and its peak from 24 % to 52 %.
+* The fit improves most where it was weakest: 2011-2025 at gauges that the fit never saw,
+  0.52 to 0.59, also when the parameters are fitted on 1981-2010 only. A control refit
+  without the new path, with the same number of extra iterations, stays at 0.51. So the
+  gain comes from the path and not from more fitting.
+* Summer flow change moves half-way to the measurement. Low flow gets a little worse: the
+  decline is now 3 points short where it was matched.
+* Long wet spells without very heavy days (June 2020, most of June 2013) do not improve.
+  For those the soil itself would have to pass on more water at middle wetness.
+* The five-year blocks do not move (2021-2025 stays 10 % short), so the flood error and
+  the autumn error below are separate things.
+
+The path is not adopted yet because it changes every number in this report a little and
+needs the full rerun; see section 8.
+
+### Rivers below the model in autumn since 2021: not a slow recovery
+
+Typical flow in September and October fell more at the gauges than in the model (table
+above). The first reading was that rivers recover more slowly after dry summers than the
+model lets them. `autumntest.py` looked for where the difference sits. It is something
+else.
+
+Measured against modelled flow, relative to 2011-2020, median of 142 Czech gauges
+(`autumn_years.csv`):
+
+| | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 |
+|---|---|---|---|---|---|---|---|
+| August-December, low flow (exceeded 90 % of days) | -3 % | -20 % | -19 % | -14 % | -25 % | -29 % | -17 % |
+| August-December, typical flow | -7 % | -8 % | -21 % | -11 % | -9 % | -34 % | -14 % |
+| August-December, high flow (exceeded 10 % of days) | -1 % | -9 % | -25 % | -6 % | -24 % | -30 % | -20 % |
+| February-June, typical flow | +12 % | 0 % | -6 % | -4 % | -16 % | -9 % | -4 % |
+
+* **It starts in 2020-2021 and stays.** From 2006 to 2019 the same figure moves around
+  zero, mostly within ±12 %. Since 2021 rivers run 10-30 % below the model from August to
+  January, and about 10 % below in spring.
+* **It is the same at low, typical and high flow.** A slow recovery would show at low flow
+  after dry summers. This shows at all levels, after wet summers (2021, 2023, 2024) as much
+  as after dry ones.
+* **It does not follow the weather of the season.** Over 1961-2020 the model's error in
+  August-December is unrelated to how wet the season was (correlation -0.17; a season 30 %
+  wetter than normal shifts it by 2 points). The wet autumns of 2002, 2010, 2014 and 2020
+  show no such shortfall (`autumn_wetness.csv`).
+* **It is everywhere, most in the small catchments of the east.** Flysch -26 %, culm
+  -22 %, the other rock groups -16 to -17 %; smallest quarter of catchments -23 %, largest
+  -17 % (`autumn_groups.csv`). Relative errors are largest where autumn flow is a few
+  millimetres: the Velička at Strážnice gave 5-9 mm from August to December in 2021, 2022
+  and 2025, the model 15-45 mm.
+
+What was checked, and what it showed:
+
+| candidate | check | result |
+|---|---|---|
+| the model's rain is too high in these years | rain field against ERA5 and E-OBS, August-December 2021-2025 against 2011-2020, by region (`autumn_rain.csv`) | no: model +14 %, E-OBS +15 %, ERA5 +24 %; the same in every rock group |
+| groundwater was left empty by the drought of 2015-2020 | 392 boreholes and springs against the model's groundwater store (`autumn_groundwater.csv`) | no: measured minus model within ±0.35 standard deviations in 2021-2025, no trend; in 2022 and 2023 the boreholes stand slightly higher than the model |
+| Czech flow records changed | Austrian and Czech gauges on the same river, five pairs on the Dyje, to 2023 (`autumn_neighbours.csv`) | no break common to the pairs; one pair (Raabs / Podhradí) shifts by 20-30 % in 2022-2023, the others by 0-11 % in either direction |
+| vegetation after 2020 | the model's leaf-area and clear-cut factors | they change evaporation by 1-3 %; the gap is unrelated to the share of forest cut |
+| a parameter of the model is off | ten parameters changed one at a time by 30-100 % (`autumn_parameters.csv`) | none moves 2021-2025 against 2011-2020 by more than 4 points, though they move both periods by up to 50 % |
+| water held back in floods returns later | the heavy-rain path above | no: the blocks do not move |
+
+**Conclusion.** The difference is real in the records, it is not a property of how the
+model's stores refill, and no setting of the present model produces it. In water it is
+small: 10 % of flow in 2021-2025 is about 12 mm a year, 2 % of the rain. A rain field
+cannot be checked to 2 % with the products at hand, and an evaporation error of that size
+would not show in boreholes. What remains untested: evaporation measured from satellites
+for 2021-2025, the rating curves of the Czech gauges after the floods of 2020 and 2024,
+and water taken from small streams in dry years (the model holds use at its last reported
+level). The model was not changed for it.
 
 ### Reservoir rules from documents and measurements
 
@@ -942,8 +1074,9 @@ Flow at main profiles in 2041-2070 (median, 10-90 % range in brackets):
    (middle path) and -27 % (high) against 1981-2010 (median of the runs). That is
    about today's situation made permanent (the past run gives -26 % for 2011-2025).
 3. **The water model itself** reproduces the past decline of mean and low flow, but gives
-   too little water in large summer floods and recovers too fast in autumn (section 2);
-   how this carries into the future is not known.
+   too little water in large summer floods, and since 2021 the rivers run about 10 % below
+   it for a reason not found (section 2). If heavy rain days become more frequent, a model
+   that soaks up too much of them overstates what reaches soil and groundwater.
 4. Humidity, wind and sunshine are held at today's values; most models project sunnier,
    drier summers here, which would add evaporative demand.
 
@@ -1047,7 +1180,7 @@ baseline itself, because the model's bias affects both sides of each comparison.
 |---|---|---|
 | mean flow and its year-to-year course above 100 km² | low flow on small catchments (factor of 2) | dry days of a particular brook |
 | low flow on the large rivers since 1990 | size of change over decades (matched for 1961-1990 to 2011-2025, partly by errors that cancel; a step in 1991 not explained) | local groundwater levels |
-| | flow in large summer floods (too little) and in autumn after dry summers (recovers too fast) | |
+| | flow in large summer floods (about half the measured volume when heavy rain falls on dry soil) and from August to January since 2021 (10-30 % too high) | |
 | ranking of measures | flow day by day below large dams (rules fitted to records; only Vranov's is documented) | effect of closing drains (many old drains no longer work) |
 | direction of future change in summer and low flow | future mean flow (depends on precipitation, where models disagree and missed the last 15 years) | effect of a well field on one spring |
 
@@ -1082,10 +1215,12 @@ model in MODFLOW 6 runs for the whole basin with rock properties from textbook r
    (instrument changes, relocations) from ČHMÚ would replace the factor by a proper
    record. The remaining shortfall of 1991-2010 should be checked against rain-gauge and
    flow-gauge histories. The model gives too little water in large summer floods
-   (September 2024: 2.9 times the normal September flow against 5.1 measured); radar
-   rainfall or a check of extreme mountain rainfall against the rain gauges would test
-   whether the input is short. And rivers stay low into autumn longer than in the model,
-   possibly because its soil and groundwater stores refill too fast after a dry summer
-   (not tested).
+   (September 2024: 2.9 times the normal September flow against 5.1 measured). The rain
+   is not short; the model soaks up too much of it. A heavy-rain path that halves the
+   error and improves the fit of 2011-2025 is tested and ready; adopting it means a refit
+   and the full rerun. Since 2021 rivers run 10-30 % below the model from August to
+   January; rain, boreholes, vegetation and parameters do not explain it. Satellite
+   evaporation for 2021-2025, the gauges' rating curves after 2020 and water use on small
+   streams in dry years are the checks left.
 8. **The full abstraction register**, well yields from the borehole database of the Czech
    Geological Survey, and Austrian and Slovak water use.

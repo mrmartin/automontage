@@ -426,9 +426,19 @@ hydrogeological region at finer resolution.
    record has -8 to -9 %). Still open: radiation before 1984 rests on one station;
    the step of 1991 (rain gauges, rating curves); large summer floods carry too little
    water in the model (September 2024: 2.9 times the normal September flow against 5.1
-   measured; without 2013, 2020 and 2024 summer flow matches); rivers recover too fast in
-   autumn (median daily flow in September and October fell 29 % and 20 % measured, 18 % and
-   8 % in the model).
+   measured; without 2013, 2020 and 2024 summer flow matches). `floodtest.py` shows the
+   rain is not short (the model field holds as much as ERA5 and E-OBS in seven floods) and
+   the model turns 4-26 % of it into flood water where the rivers show 14-37 %. Two
+   optional kernel terms correct about half of this and are off in the published model:
+   `soil_step` (more than this many mm of water in a day fill the soil in steps, so the
+   soil wets during the day; set to 5 in the test, not fitted) and `rain_cap`, `rain_share`
+   (this share of the day's rain and melt above the cap goes straight to the fast store of
+   the unit; fitted 29 mm and 0.21). Trial fits are in `data/model/calib_flood/`, a control
+   refit without the terms in `data/model/calib_ctrl/`, the comparison in `flood_test.csv`.
+   Since 2021 the rivers run 10-30 % below the model from August to January;
+   `autumntest.py` rules out the rain field, groundwater storage, vegetation factors and
+   every model parameter tested, and finds no break against Austrian gauges. The cause is
+   not known.
 2. Reservoir rules are documented for Vranov only (and one line for Brno). Twenty more are
    fitted to measured outflow and storage, which describes how the dams were run in
    the years of record and may not hold in a drier climate or after a change of manual; seventeen
