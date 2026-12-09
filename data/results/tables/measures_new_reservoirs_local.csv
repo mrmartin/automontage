@@ -1,34 +1,34 @@
 set,site,stream,catchment_km2,volume_mil_m3,mean_flow,release_target,q355_before,q355_after,q_mean_before,q_mean_after
-new_reservoirs,Borovnice,Svratka,116.0,8.8,1.28,0.47,0.228,0.475,1.322,1.317
-new_reservoirs,Brodce,Brtnice,60.0,7.3,0.36,0.19,0.036,0.186,0.356,0.352
-new_reservoirs,Kuřimské Jestřabí,Libochovka,145.0,10.0,0.56,0.27,0.042,0.274,0.561,0.554
-new_reservoirs,Plaveč,Jevišovka,289.0,8.2,0.43,0.13,0.023,0.135,0.401,0.398
-new_reservoirs,Vlachovice,Vlára,38.0,19.4,0.38,0.31,0.012,0.311,0.39,0.381
-new_reservoirs,Vysočany,Želetavka,369.0,17.8,1.04,0.44,0.063,0.222,1.013,1.001
-lapv_all,Albrechtice,Moravská Sázava,34.0,11.85,0.48,0.32,0.094,0.324,0.483,0.479
-lapv_all,Batelov,Hraniční potok,26.0,1.71,0.17,0.09,0.027,0.087,0.177,0.175
-lapv_all,Blazice,Libosvárka,11.0,21.7,0.07,0.06,0.001,0.063,0.074,0.076
-lapv_all,Borovnice,Svratka,116.0,8.8,1.28,0.47,0.228,0.475,1.322,1.317
-lapv_all,Brodce,Brtnice,60.0,7.3,0.36,0.19,0.036,0.186,0.356,0.352
-lapv_all,Čučice,Oslava,791.0,53.0,2.94,1.41,0.457,1.407,2.869,2.848
-lapv_all,Dlouhá Loučka,Huntava,27.0,5.2,0.28,0.16,0.05,0.158,0.286,0.285
-lapv_all,Hanušovice,Morava,217.0,135.0,3.88,2.6,0.748,2.6,3.961,3.94
-lapv_all,Horní Kounice,Rokytná,424.0,8.9,0.96,0.31,0.073,0.308,0.927,0.921
-lapv_all,Hoštejn,Březná,126.0,166.0,1.72,1.4,0.347,1.396,1.713,1.745
-lapv_all,Chotěbudice,Želetavka,89.0,3.16,0.38,0.14,0.026,0.143,0.375,0.372
-lapv_all,Kačenka,Jevišovka,119.0,1.0,0.21,0.05,0.011,0.049,0.195,0.194
-lapv_all,Kuřimské Jestřabí,Libochovka,145.0,10.0,0.56,0.27,0.042,0.274,0.561,0.554
-lapv_all,Otaslavice,Brodečka,74.0,15.3,0.25,0.14,0.01,0.14,0.248,0.249
-lapv_all,Plaveč,Jevišovka,289.0,8.2,0.43,0.13,0.023,0.135,0.401,0.396
-lapv_all,Radkovy,Dolnonětčický potok,34.0,6.1,0.18,0.09,0.004,0.086,0.181,0.178
-lapv_all,Rajnochovice (Košovy),Juhyně,19.0,11.2,0.25,0.15,0.006,0.149,0.262,0.261
-lapv_all,Rychtářov,Velká Haná,43.0,7.3,0.19,0.09,0.008,0.092,0.177,0.176
-lapv_all,Smilov,Lichnička,12.0,7.7,0.12,0.09,0.01,0.087,0.125,0.126
-lapv_all,Střížov,Brtnice,122.0,4.5,0.63,0.24,0.066,0.24,0.629,0.623
-lapv_all,Šternberk,Sitka,58.0,13.1,0.53,0.24,0.041,0.239,0.533,0.531
-lapv_all,Terezín,Trkmanka,84.0,5.6,0.19,0.1,0.006,0.095,0.189,0.181
-lapv_all,Úsobrno,Úsobrnka,22.0,5.9,0.17,0.09,0.008,0.09,0.169,0.168
-lapv_all,Vlachovice,Vlára,38.0,19.4,0.38,0.31,0.012,0.311,0.39,0.381
-lapv_all,Vosovec,Nedveka,35.0,1.35,0.06,0.02,0.002,0.009,0.057,0.055
-lapv_all,Vysočany,Želetavka,369.0,17.8,1.04,0.44,0.063,0.222,1.013,0.999
-lapv_all,Želešice,Bobrava,137.0,7.7,0.33,0.14,0.037,0.138,0.315,0.313
+new_reservoirs,Borovnice,Svratka,116.0,8.8,1.26,0.47,0.227,0.469,1.307,1.303
+new_reservoirs,Brodce,Brtnice,60.0,7.3,0.35,0.18,0.035,0.181,0.349,0.345
+new_reservoirs,Kuřimské Jestřabí,Libochovka,145.0,10.0,0.54,0.26,0.045,0.264,0.542,0.536
+new_reservoirs,Plaveč,Jevišovka,289.0,8.2,0.41,0.13,0.023,0.128,0.381,0.378
+new_reservoirs,Vlachovice,Vlára,38.0,19.4,0.38,0.31,0.011,0.306,0.386,0.378
+new_reservoirs,Vysočany,Želetavka,369.0,17.8,0.98,0.43,0.066,0.435,0.957,0.946
+lapv_all,Albrechtice,Moravská Sázava,34.0,11.85,0.48,0.32,0.096,0.321,0.48,0.476
+lapv_all,Batelov,Hraniční potok,26.0,1.71,0.17,0.09,0.026,0.086,0.174,0.173
+lapv_all,Blazice,Libosvárka,11.0,21.7,0.07,0.06,0.001,0.06,0.071,0.073
+lapv_all,Borovnice,Svratka,116.0,8.8,1.26,0.47,0.227,0.469,1.307,1.303
+lapv_all,Brodce,Brtnice,60.0,7.3,0.35,0.18,0.035,0.181,0.349,0.345
+lapv_all,Čučice,Oslava,791.0,53.0,2.84,1.36,0.472,1.358,2.776,2.758
+lapv_all,Dlouhá Loučka,Huntava,27.0,5.2,0.28,0.16,0.051,0.155,0.284,0.282
+lapv_all,Hanušovice,Morava,217.0,135.0,3.86,2.57,0.768,2.572,3.94,3.919
+lapv_all,Horní Kounice,Rokytná,424.0,8.9,0.92,0.31,0.078,0.305,0.883,0.878
+lapv_all,Hoštejn,Březná,126.0,166.0,1.7,1.38,0.353,1.382,1.699,1.732
+lapv_all,Chotěbudice,Želetavka,89.0,3.16,0.37,0.14,0.026,0.137,0.36,0.356
+lapv_all,Kačenka,Jevišovka,119.0,1.0,0.2,0.05,0.011,0.049,0.185,0.184
+lapv_all,Kuřimské Jestřabí,Libochovka,145.0,10.0,0.54,0.26,0.045,0.264,0.542,0.536
+lapv_all,Otaslavice,Brodečka,74.0,15.3,0.25,0.14,0.01,0.135,0.241,0.243
+lapv_all,Plaveč,Jevišovka,289.0,8.2,0.41,0.13,0.023,0.128,0.381,0.376
+lapv_all,Radkovy,Dolnonětčický potok,34.0,6.1,0.17,0.08,0.004,0.078,0.172,0.169
+lapv_all,Rajnochovice (Košovy),Juhyně,19.0,11.2,0.25,0.14,0.006,0.145,0.26,0.259
+lapv_all,Rychtářov,Velká Haná,43.0,7.3,0.18,0.09,0.008,0.088,0.172,0.171
+lapv_all,Smilov,Lichnička,12.0,7.7,0.12,0.08,0.011,0.085,0.123,0.124
+lapv_all,Střížov,Brtnice,122.0,4.5,0.62,0.24,0.065,0.235,0.618,0.613
+lapv_all,Šternberk,Sitka,58.0,13.1,0.53,0.23,0.043,0.233,0.526,0.525
+lapv_all,Terezín,Trkmanka,84.0,5.6,0.19,0.09,0.006,0.09,0.182,0.174
+lapv_all,Úsobrno,Úsobrnka,22.0,5.9,0.17,0.09,0.009,0.086,0.166,0.164
+lapv_all,Vlachovice,Vlára,38.0,19.4,0.38,0.31,0.011,0.306,0.386,0.378
+lapv_all,Vosovec,Nedveka,35.0,1.35,0.06,0.02,0.003,0.018,0.053,0.052
+lapv_all,Vysočany,Želetavka,369.0,17.8,0.98,0.43,0.066,0.435,0.957,0.945
+lapv_all,Želešice,Bobrava,137.0,7.7,0.32,0.13,0.038,0.133,0.305,0.303
