@@ -30,8 +30,9 @@ floods"), except where a section says otherwise.
   (-31 %); the 11 professional stations show -8 %, the published homogenised Czech record
   8-9 %, and the ERA5 reanalysis -2 %. Since the rerun of
   9 December 2026 the wind follows the professional stations: evaporative demand rose 14 %
-  and not 12 %, and the model gives -26 % mean flow and -32 % low flow (measured -28 % and
-  -31 %; before the correction -25 % and -28 %). The cost was a slightly lower day-to-day
+  and not 12 %, and the model gave -26 % mean flow and -32 % low flow (measured -28 % and
+  -31 %; before the correction -25 % and -28 %; with the heavy-rain path added later the
+  same day -27 % and -29 %). The cost was a slightly lower day-to-day
   fit, most at the gauges not used for fitting in 2011-2025 (median KGE 0.52 against 0.55;
   0.56 after the heavy-rain path was added). The future changes almost not at all.
 * **Deep groundwater is not the missing part either.** A groundwater model of the whole
@@ -128,8 +129,7 @@ against 0.69, 0.68 and 0.61 before it, and at the gauges never used in calibrati
 0.62 and 0.56 against 0.64, 0.63 and 0.52. Two checks got worse with it: Q355 within a
 factor of 2 at the large catchments (88 % against 98 %: two gauges on the Třebůvka and two
 on the Svitava are below half the published value, the Rokytná at Moravský Krumlov above
-twice), and the
-correlation with borehole levels (0.49 against 0.53).
+twice), and the correlation with borehole levels (0.49 against 0.53).
 
 ![published statistics](fig/valid_published.png)
 ![hydrographs](fig/valid_hydrographs.png)
@@ -586,23 +586,26 @@ long-record gauges (`gap_months.csv`); "without floods" leaves out 2013, 2020 an
 | | June | July | August | September | October |
 |---|---|---|---|---|---|
 | mean flow, measured | -41 % | -46 % | -42 % | +28 % | +4 % |
-| mean flow, model | -48 % | -48 % | -45 % | +2 % | +11 % |
+| mean flow, model | -48 % | -45 % | -39 % | +12 % | +14 % |
 | without floods, measured | -62 % | -56 % | -47 % | -15 % | -29 % |
-| without floods, model | -63 % | -59 % | -47 % | -22 % | -22 % |
+| without floods, model | -65 % | -56 % | -42 % | -19 % | -20 % |
 | typical flow, measured | -46 % | -49 % | -43 % | -29 % | -20 % |
-| typical flow, model | -49 % | -51 % | -34 % | -18 % | -8 % |
+| typical flow, model | -51 % | -48 % | -33 % | -11 % | -7 % |
 
-* Summer (June-September) mean flow falls 39 % in the model against 31 % measured. Nearly
-  half of that difference is one month: in September 2024 the rivers carried 5.1 times
-  their normal September flow, the model gives 2.9 times.
-* Without the flood years 2013, 2020 and 2024, model and measurement agree in summer. The
-  model handles dry summers well and gives too little water in large summer floods. The
-  rain is not the cause: the model has as much rain as two other rainfall products, but
-  turns only about half as much of it into flood water (see "Large floods" below).
+* Summer (June-September) mean flow falls 35 % in the model against 31 % measured (39 %
+  before the heavy-rain path). Part of that difference is one month: in September 2024 the
+  rivers carried 5.1 times their normal September flow, the model gives 4.2 times (2.9
+  before the heavy-rain path).
+* Without the flood years 2013, 2020 and 2024, model and measurement agree in summer
+  within 5 points. The model handles dry summers well and gives too little water in large
+  summer floods. The rain is not the cause: the model has as much rain as two other
+  rainfall products, but turns less of it into flood water. The heavy-rain path narrowed
+  this and did not close it (see "Large floods" below).
 * Typical daily flow in September and October fell 29 % and 20 % at the gauges, against
-  18 % and 8 % in the model. This comes from the years since 2021, when rivers ran 10-30 %
-  below the model from August to January, after wet summers as much as after dry ones (see
-  "Rivers below the model in autumn since 2021" below).
+  11 % and 7 % in the model. In September this got worse with the heavy-rain path: before
+  it the model gave 18 %. The difference comes from the years since 2021, when rivers ran
+  10-30 % below the model from August to January, after wet summers as much as after dry
+  ones (see "Rivers below the model in autumn since 2021" below).
 
 ### Is the fall in wind real?
 
@@ -663,16 +666,19 @@ the gauges of this test and differs a little from the table in section 2):
 | model before (8 December) | -24.7 % | -37.6 % | -27.8 % | 0.68 | 0.61 | -6 % | -12 % |
 | corrected wind, same parameters | -26.5 % | -38.8 % | -31.5 % | 0.68 | 0.61 | -6 % | -10 % |
 | corrected wind, test fit on 1981-2010 only | -25.1 % | -37.6 % | -29.5 % | 0.67 | 0.60 | -6 % | -11 % |
-| corrected wind, fitted again (the model now) | -26.4 % | -39.1 % | -31.8 % | 0.67 | 0.59 | -5 % | -10 % |
+| corrected wind, fitted again (the model before the heavy-rain path) | -26.4 % | -39.1 % | -31.8 % | 0.67 | 0.59 | -5 % | -10 % |
 
-* The decline of mean and low flow now matches the measurements. The test fit, which
+(The model now, with the heavy-rain path added, is compared in "Large floods" below.)
+
+* The decline of mean and low flow then matched the measurements. The test fit, which
   never saw 2011-2025, moves from -24 % and -27 % to -25 % and -29 %.
 * The rivers do not prove the correction. Summer flow falls more in the model than
   measured (38-39 % against 31 %) with either wind, so the model puts too much of the
   decline into summer and too little into the rest of the year; most of that is the flood
   of September 2024 (see "What is still missing" above). The fit to daily flow in 2011-2025
   is slightly lower after fitting again (0.59 against 0.61; at the gauges not used for
-  fitting 0.52 against 0.55, section 2). And measured flow in 2011-2020 becomes 3-6 %
+  fitting 0.52 against 0.55; the heavy-rain path later raised this, section 2). And
+  measured flow in 2011-2020 becomes 3-6 %
   higher than modelled, while in 2021-2025 it stays 10 % lower.
 * The step of 1991 is untouched.
 
@@ -680,11 +686,12 @@ the gauges of this test and differs a little from the table in section 2):
 series and the reanalysis) say the raw fall is about twice too large or more, so the
 corrected wind is the better input. The correction is slightly on the strong side (it
 leaves -6 %, the published record -8 to -9 %). It was adopted on 9 December 2026, with a new fit and a full
-rerun of history, future and measures. All numbers in this report use it, except where a
-section says otherwise (the stepwise test and the refit of 8 December above, the
-groundwater test below, the reservoir check).
+rerun of history, future and measures. Later the same day the heavy-rain path was added,
+the parameters were fitted again and everything was rerun once more. All numbers in this
+report use both, except where a section says otherwise (the stepwise test and the refit of
+8 December above, the groundwater test below, the reservoir check, the autumn checks).
 
-What it changed:
+What the wind correction changed (model before the heavy-rain path):
 
 * **The past:** about 2 points more drying of mean flow and 4 of low flow, as expected
   (-26 % and -32 % against -25 % and -28 %). Basin demand 1961-1990 to 2011-2025 is
@@ -765,17 +772,19 @@ causes were possible: the rain field misses the heaviest rain, or the model turn
 of it into flow. `floodtest.py` checks both for seven floods at 91-149 gauges each. Rain is
 the catchment mean from the first to the last rain day; "flood water" is the flow above the
 level of the five days before, summed until 15 days after the rain, in mm over the catchment.
-Medians of the gauges (`flood_events.csv`, `flood_gauges.csv`):
+Medians of the gauges. "Before" is the model before the heavy-rain path
+(`flood_events_before.csv`, `flood_gauges_before.csv`), "now" the model with it
+(`flood_events.csv`, `flood_gauges.csv`):
 
-| flood | rain in the model, mm | ERA5 | E-OBS | share of rain that became flood water, measured | in the model | flood volume, model / measured | highest daily flow, model / measured |
-|---|---|---|---|---|---|---|---|
-| July 1997 | 265 | 209 | 241 | 37 % | 26 % | 0.72 | 0.47 |
-| August 2002 | 112 | 84 | 103 | 16 % | 6 % | 0.36 | 0.26 |
-| May-June 2010 | 174 | 151 | 159 | 22 % | 19 % | 0.86 | 0.57 |
-| June 2013 | 143 | 128 | 145 | 14 % | 4 % | 0.28 | 0.38 |
-| June 2020 | 172 | 157 | 157 | 16 % | 9 % | 0.53 | 0.32 |
-| October 2020 | 93 | 91 | 90 | 32 % | 23 % | 0.84 | 0.48 |
-| September 2024 | 173 | 171 | 171 | 21 % | 10 % | 0.47 | 0.24 |
+| flood | rain in the model, mm | ERA5 | E-OBS | share of rain that became flood water, measured | model before | model now | flood volume, model / measured, before | now | highest daily flow, model / measured, before | now |
+|---|---|---|---|---|---|---|---|---|---|---|
+| July 1997 | 265 | 209 | 241 | 37 % | 26 % | 28 % | 0.72 | 0.74 | 0.47 | 0.48 |
+| August 2002 | 112 | 84 | 103 | 16 % | 6 % | 8 % | 0.36 | 0.51 | 0.26 | 0.45 |
+| May-June 2010 | 174 | 151 | 159 | 22 % | 19 % | 19 % | 0.86 | 0.87 | 0.57 | 0.61 |
+| June 2013 | 143 | 128 | 145 | 14 % | 4 % | 5 % | 0.28 | 0.39 | 0.38 | 0.52 |
+| June 2020 | 172 | 157 | 157 | 16 % | 9 % | 10 % | 0.53 | 0.55 | 0.32 | 0.36 |
+| October 2020 | 93 | 91 | 90 | 32 % | 23 % | 24 % | 0.84 | 0.83 | 0.48 | 0.50 |
+| September 2024 | 173 | 171 | 171 | 21 % | 10 % | 17 % | 0.47 | 0.74 | 0.24 | 0.52 |
 
 * **The rain is not short.** In every flood the model's rain field holds as much rain as
   the two other products or more (ERA5 is a weather-model reanalysis and independent of the
@@ -783,24 +792,28 @@ Medians of the gauges (`flood_events.csv`, `flood_gauges.csv`):
   plausible: 14-37 % of the rain left as flood water, and at only 3 of 906 gauge-floods did
   more than 90 % of it. The guess in the earlier version of this report, that extreme rain
   in the mountains is under-sampled, is wrong.
-* **The model soaks up too much of it.** It turns 4-26 % of the rain into flood water
-  where the rivers show 14-37 %. The shortfall is largest when heavy rain falls on soil
-  that is not yet wet (August 2002, June 2013, September 2024: 28-47 % of the measured
-  volume) and small when the soil was already wet or the rain very large (1997, 2010,
-  October 2020: 72-86 %).
+* **The model soaked up too much of it.** Before the heavy-rain path it turned 4-26 % of
+  the rain into flood water where the rivers show 14-37 %. The shortfall was largest when
+  heavy rain fell on soil that was not yet wet (August 2002, June 2013, September 2024:
+  28-47 % of the measured volume) and small when the soil was already wet or the rain very
+  large (1997, 2010, October 2020: 72-86 %).
 * **Why.** The model's soil passes on water according to how full it is. It is deep (about
   2.5 times the plant-available water of the top metre) and the fit, which looks mostly at
   ordinary and low flow, made it pass on very little until it is nearly full. Real
   catchments also shed heavy rain when the soil below is not full: rain faster than the
-  soil can take in, wet valley floors, tracks and drains. The model has no such path.
+  soil can take in, wet valley floors, tracks and drains. The model had no such path.
 
-**A heavy-rain path, tested but not yet in the model.** Two changes were tried: on days
-with much water the soil is filled in steps of 5 mm instead of once a day (a numerical
-correction), and a share of the day's rain above a threshold goes straight to the fast
-store of the catchment. The fit chose 21 % of the rain above 29 mm a day. Both are
-switched off in the model as published; `flood_test.csv` compares:
+**The heavy-rain path, now in the model.** Two terms were added to the soil. On days with
+more than 5 mm of water the soil is filled in steps of 5 mm instead of once a day (a
+numerical correction; set, not fitted). And 21 % of the day's rain and melt above 29 mm
+goes straight to the fast store of the unit (both numbers fitted). All parameters were
+fitted again with the path in place (first on 1981-2010 only, then the final fit), and
+history, validation, the 68 future runs and the measures were rerun (model run of
+9 December 2026 with the heavy-rain path). The comparison below (`flood_test.csv`) was made
+before the adoption; its last column is the final fit that is now in use. The KGE here is
+over the gauges of this test and differs a little from the table in section 2.
 
-| | measured | model now | with heavy-rain path, fitted on 1981-2010 only | with heavy-rain path, final fit |
+| | measured | before the heavy-rain path | test fit on 1981-2010 only | the model now |
 |---|---|---|---|---|
 | flood volume September 2024, model / measured | | 0.47 | 0.74 | 0.74 |
 | August 2002 | | 0.36 | 0.49 | 0.51 |
@@ -814,21 +827,38 @@ switched off in the model as published; `flood_test.csv` compares:
 | change of summer flow | -30.7 % | -39.1 % | -34.7 % | -35.2 % |
 | change of low flow (Q355) | -31.4 % | -31.8 % | -26.9 % | -28.6 % |
 
-* Short, heavy floods improve by a third to a half of their shortfall; September 2024 goes
-  from 47 % to 74 % of the measured volume and its peak from 24 % to 52 %.
-* The fit improves most where it was weakest: 2011-2025 at gauges that the fit never saw,
-  0.52 to 0.59, also when the parameters are fitted on 1981-2010 only. A control refit
-  without the new path, with the same number of extra iterations, stays at 0.51. So the
-  gain comes from the path and not from more fitting.
-* Summer flow change moves half-way to the measurement. Low flow gets a little worse: the
-  decline is now 3 points short where it was matched.
-* Long wet spells without very heavy days (June 2020, most of June 2013) do not improve.
-  For those the soil itself would have to pass on more water at middle wetness.
-* The five-year blocks do not move (2021-2025 stays 10 % short), so the flood error and
-  the autumn error below are separate things.
+What improved:
 
-The path is not adopted yet because it changes every number in this report a little and
-needs the full rerun; see section 8.
+* Short, heavy floods. September 2024 goes from 47 % to 74 % of the measured volume and
+  its peak from 24 % to 52 %; that is half of its shortfall. August 2002 goes from 36 % to
+  51 %, June 2013 from 28 % to 39 %. In the month table, September 2024 now carries 4.2
+  times the normal September flow (measured 5.1, before 2.9).
+* The fit to daily flow, most where it was weakest: 2011-2025 at gauges that the fit never
+  saw, 0.52 to 0.59 in this test (0.52 to 0.56 over the gauges of section 2), also when the
+  parameters are fitted on 1981-2010 only. A control refit without the new path, with the
+  same number of extra iterations, stays at 0.51. So the gain comes from the path and not
+  from more fitting.
+* Summer flow change moves half-way to the measurement (-35 % against -39 % before and
+  -31 % measured).
+
+What got a little worse:
+
+* Low flow. The decline of Q355 from 1961-1990 to 2011-2025 is now 2-3 points short
+  (-29 % against -31 % measured) where it was matched (-32 %).
+* Typical flow in September. It fell 29 % at the gauges, 18 % in the model before and 11 %
+  in the model now (`gap_months.csv`).
+
+What did not improve:
+
+* Long wet spells without very heavy days (June 2020, most of June 2013). For those the
+  soil itself would have to pass on more water at middle wetness.
+* The five-year blocks (2021-2025 stays 10 % short), so the flood error and the autumn
+  error below are separate things.
+
+One caution for the future runs. There the rain is mapped at the level of zones of about
+1000 km², so day-to-day rain within a zone is smoothed and the heavy-rain path acts less
+often than in the history. Future results are changes relative to the same climate model's
+own past, so this is consistent within a run.
 
 ### Rivers below the model in autumn since 2021: not a slow recovery
 
@@ -838,18 +868,19 @@ model lets them. `autumntest.py` looked for where the difference sits. It is som
 else.
 
 Measured against modelled flow, relative to 2011-2020, median of 142 Czech gauges
-(`autumn_years.csv`):
+(`autumn_years.csv`, model now; the model before the heavy-rain path in
+`autumn_years_before_flood.csv`):
 
 | | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 |
 |---|---|---|---|---|---|---|---|
-| August-December, low flow (exceeded 90 % of days) | -3 % | -20 % | -19 % | -14 % | -25 % | -29 % | -17 % |
-| August-December, typical flow | -7 % | -8 % | -21 % | -11 % | -9 % | -34 % | -14 % |
-| August-December, high flow (exceeded 10 % of days) | -1 % | -9 % | -25 % | -6 % | -24 % | -30 % | -20 % |
-| February-June, typical flow | +12 % | 0 % | -6 % | -4 % | -16 % | -9 % | -4 % |
+| August-December, low flow (exceeded 90 % of days) | -2 % | -16 % | -11 % | -15 % | -23 % | -18 % | -19 % |
+| August-December, typical flow | -5 % | 0 % | -12 % | -14 % | -13 % | -24 % | -18 % |
+| August-December, high flow (exceeded 10 % of days) | -3 % | 0 % | -22 % | -9 % | -20 % | -29 % | -20 % |
+| February-June, typical flow | +12 % | -1 % | -6 % | 0 % | -12 % | -5 % | +1 % |
 
 * **It starts in 2020-2021 and stays.** From 2006 to 2019 the same figure moves around
   zero, mostly within ±12 %. Since 2021 rivers run 10-30 % below the model from August to
-  January, and about 10 % below in spring.
+  January, and 0-12 % below in spring.
 * **It is the same at low, typical and high flow.** A slow recovery would show at low flow
   after dry summers. This shows at all levels, after wet summers (2021, 2023, 2024) as much
   as after dry ones.
@@ -857,11 +888,14 @@ Measured against modelled flow, relative to 2011-2020, median of 142 Czech gauge
   August-December is unrelated to how wet the season was (correlation -0.17; a season 30 %
   wetter than normal shifts it by 2 points). The wet autumns of 2002, 2010, 2014 and 2020
   show no such shortfall (`autumn_wetness.csv`).
-* **It is everywhere, most in the small catchments of the east.** Flysch -26 %, culm
-  -22 %, the other rock groups -16 to -17 %; smallest quarter of catchments -23 %, largest
-  -17 % (`autumn_groups.csv`). Relative errors are largest where autumn flow is a few
-  millimetres: the Velička at Strážnice gave 5-9 mm from August to December in 2021, 2022
-  and 2025, the model 15-45 mm.
+* **It is everywhere, a little more in the flysch of the east.** Flysch -20 %, culm -17 %,
+  the other rock groups -12 to -16 %; the four size classes of catchments -13 to -18 %
+  (`autumn_groups.csv`; before the heavy-rain path flysch -26 % and the smallest quarter of
+  catchments -23 %). Relative errors are largest where autumn flow is a few millimetres:
+  the Velička at Strážnice gave 5-9 mm from August to December in 2021, 2022 and 2025, the
+  model 18-44 mm.
+
+The checks below were made with the model before the heavy-rain path.
 
 What was checked, and what it showed:
 
@@ -922,7 +956,7 @@ What changed downstream: low flow of the Dyje at Znojmo is now right (Q355 2.9 m
 rivers got worse:
 
 * **Jihlava below Dalešice:** Q355 at Ivančice 1.4 against 2.2 m³/s (before 2.9, which was
-  30 % too high). The model has about 10-11 % too little water on the Jihlava (1981-2010
+  30 % too high). The model has about 7-9 % too little water on the Jihlava (1981-2010
   and 2011-2025) and the fitted rule passes the shortage on.
 * **Svratka at Židlochovice:** 3.0 against 4.1 m³/s (before 3.3). Most of the gap is the
   Svitava, which joins above the gauge and is 0.75 m³/s short.
@@ -931,10 +965,12 @@ A fitted rule describes how a dam was run in the years of record. It is less sur
 written rule once the climate leaves that range.
 
 **Consequence for everything below:** the decline from 1961-1990 to 2011-2025 is
-reproduced (mean flow about 95 %, low flow fully), but partly because two errors cancel:
-the model is 3-6 % too dry in 2011-2020 and 10 % too wet in 2021-2025, and it gives too
-little water in large summer floods. What is left besides is a step in 1991 (1991-2010 is
-4-10 % short, most in spring, least in summer; `gap_blocks.csv`). Differences between
+reproduced (mean flow almost fully, low flow to within 2-3 points), but partly because two
+errors cancel: the model is 3-5 % too dry in 2011-2020 and 10 % too wet in 2021-2025. With
+the heavy-rain path, now in the model, large summer floods carry more water than before but
+still too little (September 2024: 74 % of the measured volume). What is left besides is a
+step in 1991 (1991-2010 is 3-10 % short, most in spring, least in summer;
+`gap_blocks.csv`). Differences between
 measures at the same time are much less affected.
 
 ## 3. The past: 1961-2025
@@ -945,33 +981,33 @@ Basin averages, simulated (mm per year; temperature in °C):
 
 | period | precipitation | potential evaporation | actual evaporation | runoff | groundwater recharge | temperature |
 |---|---|---|---|---|---|---|
-| 1961-1990 | 648 | 633 | 513 | 160 | 114 | 7.7 |
-| 1991-2020 | 661 | 692 | 532 | 146 | 103 | 8.7 |
-| 2011-2025 | 637 | 724 | 538 | 118 | 87 | 9.4 |
-| 2015-2019 | 582 | 743 | 512 | 92 | 68 | 9.6 |
+| 1961-1990 | 648 | 633 | 517 | 160 | 109 | 7.7 |
+| 1991-2020 | 661 | 692 | 535 | 146 | 99 | 8.7 |
+| 2011-2025 | 637 | 724 | 540 | 118 | 84 | 9.4 |
+| 2015-2019 | 582 | 743 | 515 | 93 | 67 | 9.6 |
 
 * Precipitation barely changed (-2 %); evaporative demand rose by 14 % with +1.7 °C. Of
-  every 100 mm of rain, 79 evaporated in 1961-1990 and 85 in 2011-2025 (88 in 2015-2019).
+  every 100 mm of rain, 80 evaporated in 1961-1990 and 85 in 2011-2025 (88 in 2015-2019).
   Runoff is the small remainder, so it fell by 26 % and recharge by 23 %. Measured flows
   say the real fall was about 28 %.
-* Driest years by runoff: 2018 (68 mm), then 2022 (80) and 1990 (82). The 2015-2019
+* Driest years by runoff: 2018 (71 mm), then 2022 (80) and 2025 (83). The 2015-2019
   sequence stands out by length, not by a single record year.
 * The decline is climatic, not caused by water use: natural and actual runs fall alike
-  (outlet mean flow -28 % and -29 %). The history of water use is examined in section 2.
+  (outlet mean flow -27 % and -28 %). The history of water use is examined in section 2.
 
 Flow at the main profiles (m³/s; simulated actual, observed in brackets):
 
 | profile | mean 1961-1990 | mean 2011-2025 | Q355 1961-1990 | Q355 2011-2025 |
 |---|---|---|---|---|
-| Morava, Olomouc | 28.9 (28.4) | 20.5 (21.2) | 6.7 (6.5) | 4.5 (4.3) |
-| Morava, Kroměříž | 55.2 (52.9) | 39.2 (39.7) | 11.1 (11.0) | 7.1 (8.1) |
-| Morava, Strážnice | 65.2 (61.2) | 46.6 (44.7) | 12.6 (12.8) | 8.1 (7.8) |
-| Bečva, Dluhonice | 19.3 (16.9) | 14.5 (14.2) | 1.9 (2.2) | 1.3 (1.8) |
-| Svratka, Židlochovice | 16.7 (15.4) | 11.6 (12.3) | 4.2 (4.6) | 3.0 (4.1) |
-| Jihlava, Ivančice | 10.1 (11.1) | 6.7 (7.5) | 1.8 (2.4) | 1.4 (2.2) |
-| Dyje, Znojmo | 8.4 (10.2) | 6.2 (7.4) | 2.9 (3.5) | 2.9 (2.8) |
-| Dyje, Ladná | 38.1 | 26.5 (28.5) | 9.3 | 8.4 (8.4) |
-| Morava + Dyje, outlet | 108.8 | 77.6 | 24.4 | 18.4 |
+| Morava, Olomouc | 28.6 (28.4) | 20.3 (21.2) | 6.0 (6.5) | 4.2 (4.3) |
+| Morava, Kroměříž | 54.6 (52.9) | 38.8 (39.7) | 9.8 (11.0) | 6.9 (8.1) |
+| Morava, Strážnice | 64.5 (61.2) | 46.2 (44.7) | 11.0 (12.8) | 7.9 (7.8) |
+| Bečva, Dluhonice | 19.0 (16.9) | 14.2 (14.2) | 2.1 (2.2) | 1.4 (1.8) |
+| Svratka, Židlochovice | 17.0 (15.4) | 11.9 (12.3) | 4.0 (4.6) | 3.0 (4.1) |
+| Jihlava, Ivančice | 10.4 (11.1) | 6.8 (7.5) | 1.9 (2.4) | 1.4 (2.2) |
+| Dyje, Znojmo | 8.6 (10.2) | 6.4 (7.4) | 2.9 (3.5) | 2.9 (2.8) |
+| Dyje, Ladná | 38.8 | 27.3 (28.5) | 9.5 | 8.4 (8.4) |
+| Morava + Dyje, outlet | 108.9 | 78.0 | 22.6 | 18.2 |
 
 (The upper Dyje is too dry in the model before 1990. The Austrian precipitation records
 of that time look too low against Czech stations nearby.)
@@ -982,8 +1018,8 @@ of that time look too low against Czech stations nearby.)
 **The human footprint** (actual minus natural, 1991-2020):
 
 * Reservoirs raise low flow below the big dams, more than threefold: Q355 of the Dyje at
-  Znojmo 0.9 -> 2.9 m³/s, Svratka at Židlochovice 2.1 -> 3.3, Dyje at Ladná 4.9 -> 8.5. At
-  the outlet 15.4 -> 19.6 m³/s. On the Jihlava at Ivančice the model gives 1.1 -> 1.45, which
+  Znojmo 0.9 -> 2.9 m³/s, Svratka at Židlochovice 1.8 -> 3.3, Dyje at Ladná 4.5 -> 8.6. At
+  the outlet 14.4 -> 19.4 m³/s. On the Jihlava at Ivančice the model gives 1.05 -> 1.5, which
   is too little (observed 2.4; see the reservoir rules above).
 * Water use takes 2.3 m³/s of mean flow at the outlet (2.3 %). Locally it matters more: the
   Svitava at Bílovice loses 16 % of its mean flow to Brno's wells at Březová.
@@ -999,26 +1035,27 @@ Share of stream length without flow for more than 30 days a year:
 
 | stream order | length | 1961-1990 | 1991-2020 | 2011-2025 | 2015-2019 |
 |---|---|---|---|---|---|
-| 1 (headwater lines on the map) | 15,045 km | 75 % | 82 % | 84 % | 89 % |
-| 2 | 8,095 km | 26 % | 34 % | 39 % | 48 % |
-| 3 | 4,525 km | 2 % | 3 % | 4 % | 7 % |
+| 1 (headwater lines on the map) | 15,045 km | 72 % | 79 % | 81 % | 86 % |
+| 2 | 8,095 km | 23 % | 31 % | 35 % | 43 % |
+| 3 | 4,525 km | 1 % | 2 % | 3 % | 5 % |
 
 * Most first-order lines on the 1:10 000 map are seasonal even in a wet period; that is
   normal for this map scale.
 * The change is in duration and reach: stream length dry for more than half the year
-  more than doubled, from 3,600 km (1961-1990) to 8,500 km (2015-2019). Second-order streams,
-  which people know as permanent brooks, are where the drought years bite: 3,900 km dry for
-  over a month, against 2,100 km before.
+  more than doubled, from 3,500 km (1961-1990) to 7,700 km (2015-2019). Second-order streams,
+  which people know as permanent brooks, are where the drought years bite: 3,500 km dry for
+  over a month, against 1,900 km before.
 * Per-reach results for all 55,611 reaches: `data/results/reach_stats_hist.parquet`
   (mean, summer and low flow, dry days per period).
 
 How far to trust this. No observations of headwater drying were available, so the
 dry-day count at a particular brook is indicative only. The nearest check is the gauges on
 small streams (77 gauges under 150 km²): days with almost no flow (below 5 % of the mean)
-rose from 1.4 % to 7.3 % of days between 1961-1990 and 2015-2019; the model gives 1.1 %
-and 8.3 %. So both levels are close, and the increase in the model is somewhat larger than
-the observed one: the table may overstate the change in drying a little rather than
-understate it.
+rose from 1.4 % to 7.3 % of days between 1961-1990 and 2015-2019; the model gives 0.6 %
+and 5.9 %. So the model has fewer such days than the gauges in both periods, and its
+increase is a little smaller (5.3 against 5.9 points): the table may understate drying a
+little rather than overstate it. (Before the heavy-rain path the model gave 1.1 % and
+8.3 %.)
 
 ## 5. The future baseline: 1971-2100, 68 climate-model runs
 
@@ -1034,11 +1071,11 @@ Today's reservoirs and water use, climate from 33 runs of the middle path (SSP2-
 | **middle path** temperature | +1.6 °C | +2.1 °C | +2.7 °C |
 | precipitation | +4 % | +3 % | +3 % |
 | evaporative demand | +8 % | +10 % | +12 % |
-| runoff | -2 % (-13 to +9) | -6 % (-21 to +7) | -8 % (-22 to +7) |
+| runoff | -2 % (-13 to +9) | -6 % (-21 to +7) | -9 % (-22 to +6) |
 | **high emissions** temperature | +1.8 °C | +3.1 °C | +5.4 °C |
 | precipitation | +3 % | +1 % | 0 % |
 | evaporative demand | +9 % | +13 % | +22 % |
-| runoff | -5 % (-21 to +13) | -14 % (-29 to +1) | -21 % (-51 to -7) |
+| runoff | -5 % (-21 to +13) | -15 % (-29 to 0) | -22 % (-50 to -7) |
 
 Groundwater recharge changes like runoff. The reference years 1981-2010 have the vegetation
 of their time and the future keeps today's greener one, so 1-2 points of the change are
@@ -1047,7 +1084,11 @@ today's measured level, which is higher than in 1981-2010, so part of the rise i
 has already happened. The extra water from the bark-beetle clear-cuts fades out by 2036.
 The wind correction changed the median runoff change by at most half a point: the future runs scale the
 demand to the observed level of 1981-2010 and keep wind at its seasonal cycle of
-1991-2020, so the correction moves the starting level a little and not the trend.
+1991-2020, so the correction moves the starting level a little and not the trend. The
+heavy-rain path changed the median runoff change by less than a point in every period
+(2041-2070: -6.4 % against -6.0 % on the middle path, -14.6 % against -14.5 % on the high
+path). In the future runs the rain is mapped to zones of about 1000 km², so the path acts
+there less often than in the history (section "Large floods").
 
 ![profiles](fig/future_profiles.png)
 ![map of low-flow change](fig/future_q355_map.png)
@@ -1056,26 +1097,29 @@ Flow at main profiles in 2041-2070 (median, 10-90 % range in brackets):
 
 | profile | mean flow, middle | mean flow, high | summer flow, middle | summer flow, high | Q355, middle | Q355, high |
 |---|---|---|---|---|---|---|
-| Morava, Olomouc | -6 % | -12 % | -16 % | -26 % | -19 % (-42 to +2) | -30 % (-50 to -2) |
-| Morava, Strážnice | -6 % | -14 % | -20 % | -28 % | -23 % (-44 to -1) | -36 % (-56 to -6) |
-| Bečva, Dluhonice | -5 % | -12 % | -23 % | -31 % | -28 % (-49 to -2) | -45 % (-60 to -17) |
-| Svratka, Židlochovice | -9 % | -17 % | -18 % | -27 % | -14 % (-25 to +4) | -20 % (-32 to -4) |
-| Dyje, Ladná | -8 % | -19 % | -17 % | -27 % | -5 % (-22 to +4) | -6 % (-24 to 0) |
-| Morava + Dyje, outlet | -6 % | -15 % | -18 % | -28 % | -19 % (-31 to 0) | -25 % (-41 to -6) |
+| Morava, Olomouc | -7 % | -13 % | -17 % | -26 % | -22 % (-41 to -1) | -34 % (-52 to -8) |
+| Morava, Strážnice | -6 % | -14 % | -21 % | -26 % | -24 % (-42 to -2) | -37 % (-52 to -9) |
+| Bečva, Dluhonice | -5 % | -13 % | -21 % | -28 % | -33 % (-49 to -8) | -46 % (-58 to -20) |
+| Svratka, Židlochovice | -9 % | -17 % | -18 % | -28 % | -11 % (-18 to -1) | -14 % (-26 to -3) |
+| Dyje, Ladná | -9 % | -19 % | -18 % | -26 % | -6 % (-19 to 0) | -7 % (-24 to 0) |
+| Morava + Dyje, outlet | -7 % | -15 % | -18 % | -25 % | -16 % (-28 to -3) | -24 % (-36 to -9) |
 
 * **Mean flow falls at the median, and summer and low flows fall in most runs.**
   Winters get wetter, summers evaporate more. On the high-emission path 89 % of runs have
-  less runoff in 2041-2070 and 63 % have over 10 % less (middle path: 82 % and 39 %).
+  less runoff in 2041-2070 and 60 % have over 10 % less (middle path: 82 % and 39 %).
 * **The spread between climate models is larger than the difference between the paths**
   until about 2060. Precipitation decides: across the runs, 1 % less precipitation means
   2 % less runoff, and 1 °C of warming means about 3.7 % less.
 * **Below the big dams low flow holds** as long as the reservoirs can keep their minimum
-  release (Dyje at Znojmo and Ladná: -2 to -6 % at the median in 2041-2070). In the driest
+  release (Dyje at Znojmo and Ladná: -2 to -7 % at the median in 2041-2070). In the driest
   tenth of the high-emission runs Vranov runs empty already by mid-century (Q355 at Znojmo
-  -71 %). By 2071-2100 on the high-emission path this happens in half of the runs: Q355 at
-  Znojmo -65 % at the median, and at Ladná -78 % in the driest tenth.
-* **Unregulated rivers lose most**: the Bečva -28 % to -45 % of Q355 by mid-century; by
-  2071-2100 on the high-emission path the Morava at Strážnice -49 % (-68 to -26).
+  -66 %). By 2071-2100 on the high-emission path Q355 at Znojmo falls by more than half in
+  14 of the 35 runs (-99 % in the driest tenth, -5 % at the median), and at Ladná by 76 %
+  in the driest tenth. Before the heavy-rain path this happened in 20 of the 35 runs and
+  the median at Znojmo was -65 %; the median sits close to the edge where Vranov empties,
+  so it moves a lot with small changes.
+* **Unregulated rivers lose most**: the Bečva -33 % to -46 % of Q355 by mid-century; by
+  2071-2100 on the high-emission path the Morava at Strážnice -48 % (-65 to -33).
 
 ### Why the median is probably too optimistic
 
@@ -1088,10 +1132,13 @@ Flow at main profiles in 2041-2070 (median, 10-90 % range in brackets):
    change to -4.6 % with the sensitivity above gives runoff in 2041-2070 of about -23 %
    (middle path) and -27 % (high) against 1981-2010 (median of the runs). That is
    about today's situation made permanent (the past run gives -26 % for 2011-2025).
-3. **The water model itself** reproduces the past decline of mean and low flow, but gives
-   too little water in large summer floods, and since 2021 the rivers run about 10 % below
-   it for a reason not found (section 2). If heavy rain days become more frequent, a model
-   that soaks up too much of them overstates what reaches soil and groundwater.
+3. **The water model itself** reproduces the past decline of mean flow and most of that of
+   low flow, but still gives too little water in large summer floods (39-74 % of the
+   measured volume when heavy rain fell on dry soil, with the heavy-rain path), and since
+   2021 the rivers run about 10 % below it for a reason not found (section 2). In the future
+   runs the rain is smoothed over zones of about 1000 km², so the heavy-rain path acts less
+   often there. If heavy rain days become more frequent, a model that soaks up too much of
+   them overstates what reaches soil and groundwater.
 4. Humidity, wind and sunshine are held at today's values; most models project sunnier,
    drier summers here, which would add evaporative demand.
 
@@ -1101,36 +1148,42 @@ For planning: use the lower half of the range, not the median.
 
 Each measure was run under the observed climate 1991-2020 and under six climate-model runs
 chosen to span the ensemble from driest to wettest. The six are chosen again at each rerun;
-this time one changed (CMCC-CM2-SR5 on the middle path in place of MRI-ESM2-0 on the high
-path, both with about 18 % less runoff), so the future ranges below are close to, but not
-exactly, like for like with earlier versions. Sizes and rules are in
+this time one changed (NorESM2-LM on the middle path in place of BCC-CSM2-MR on the high
+path, with about 26 % and 28 % less summer flow at the outlet in 2041-2070;
+`data/results/measure_models.csv`), so the
+future ranges below are close to, but not exactly, like for like with earlier versions. Sizes and rules are in
 [METHODS.md](METHODS.md), section 8; several are assumptions, because design values or
 operating rules are not public.
 
 ![low flow](fig/measures_q355.png)
 
-Change of Q355 in m³/s, observed climate (baseline: Strážnice 9.2, Ladná 8.5, outlet 20.0):
+Change of Q355 in m³/s, observed climate (baseline: Strážnice 8.7, Ladná 8.9, outlet 19.5):
 
 | measure | Morava, Strážnice | Dyje, Ladná | outlet | mean flow at outlet |
 |---|---|---|---|---|
 | Danube -> Dyje transfer, 2 m³/s | 0 | +2.0 | +2.0 | +2.0 |
 | Danube -> Dyje transfer, 4 m³/s | 0 | +4.0 | +4.0 | +4.0 |
-| reservoirs on all 28 protected sites (612 mil. m³) | +4.1 | +1.1 | +4.6 | -0.04 |
-| six new reservoirs (71 mil. m³) | 0 | +0.3 | +0.15 | 0 |
-| Nové Mlýny +35 cm | 0 | +0.56 | +0.19 | 0 |
-| water-saving operating rules | 0 | -0.06 | +0.2 | 0 |
-| winter high flows into alluvial aquifers | +0.3 | 0 | +0.2 | -0.1 |
-| water use -20 % | 0 | +0.1 | +0.2 | +0.4 |
-| drains closed on half of the drained cropland | +0.1 | 0 | +0.2 | -0.6 |
-| 10 % of cropland to grass and forest | 0 | 0 | +0.06 | -0.1 |
+| reservoirs on all 28 protected sites (612 mil. m³) | +4.2 | +2.1 | +5.0 | -0.03 |
+| six new reservoirs (71 mil. m³) | 0 | +0.02 | +0.05 | 0 |
+| Nové Mlýny +35 cm | 0 | +0.2 | +0.54 | 0 |
+| water-saving operating rules | 0 | 0 | +0.1 | 0 |
+| winter high flows into alluvial aquifers | +0.2 | 0 | +0.3 | -0.1 |
+| water use -20 % | 0 | +0.02 | +0.1 | +0.4 |
+| drains closed on half of the drained cropland | +0.05 | 0 | +0.02 | -0.5 |
+| 10 % of cropland to grass and forest | 0 | 0 | 0 | -0.1 |
 | ponds and wetlands on 1 % of farmland | 0 | 0 | 0 | -0.2 |
-| soil care (+15 % water held for plants) | -0.15 | -0.1 | -0.3 | -2.8 |
-| half of the rapeseed replaced by clover and alfalfa | -0.1 | 0 | -0.3 | -1.4 |
-| crop mix of 1989 with today's yields | -0.2 | -0.06 | -0.4 | -1.7 |
-| mixed forest on the beetle clearings (assumed 12 % less evaporation there) | +0.13 | +0.4 | +0.3 | +1.5 |
-| everything combined except the 28 sites, the crop and forest changes (with the 4 m³/s transfer) | +0.2 | +4.6 | +5.0 | +0.9 |
-| *stress:* irrigation +40 mil. m³ a year | 0 | -0.15 | -1.1 | -1.1 |
-| *stress:* Dukovany +60 % | 0 | -0.05 | -0.3 | -0.6 |
+| soil care (+15 % water held for plants) | -0.08 | -0.4 | -0.08 | -2.9 |
+| half of the rapeseed replaced by clover and alfalfa | -0.1 | -0.2 | -0.2 | -1.4 |
+| crop mix of 1989 with today's yields | -0.2 | -0.3 | -0.2 | -1.7 |
+| mixed forest on the beetle clearings (assumed 12 % less evaporation there) | +0.13 | 0 | +0.3 | +1.4 |
+| everything combined except the 28 sites, the crop and forest changes (with the 4 m³/s transfer) | +0.2 | +4.3 | +5.0 | +1.0 |
+| *stress:* irrigation +40 mil. m³ a year | 0 | -0.6 | -1.1 | -1.1 |
+| *stress:* Dukovany +60 % | 0 | -0.35 | -0.15 | -0.6 |
+
+Q355 at Ladná is set by the releases of Nové Mlýny and moves by a few tenths of a m³/s
+between reruns; several measures changed there by 0.2-0.4 m³/s with the heavy-rain path
+(for example Nové Mlýny +35 cm: +0.56 before, +0.2 now; six new reservoirs: +0.3 before,
++0.02 now). Read the small numbers in that column as uncertain.
 
 ![summer flow](fig/measures_summer.png)
 ![mean flow](fig/measures_mean.png)
@@ -1139,47 +1192,47 @@ What the runs say:
 
 * **Transfers deliver what they bring.** The Danube water passes through Vranov and Nové
   Mlýny to the lower Dyje; nothing reaches the Morava above the confluence. In the six
-  future climate runs 3.1-4.0 of the 4 m³/s show in Q355 at the outlet.
+  future climate runs 3.4-4.0 of the 4 m³/s show in Q355 at the outlet.
 * **Storage works where it is and in proportion to its size.** The six new reservoirs lift
-  low flow on their own streams several-fold (Vlára below Vlachovice 0.01 -> 0.31 m³/s,
-  Svratka below Borovnice 0.23 -> 0.47) and the outlet by less than 1 %. All 28 protected
+  low flow on their own streams several-fold (Vlára below Vlachovice 0.02 -> 0.30 m³/s,
+  Svratka below Borovnice 0.20 -> 0.48) and the outlet by less than 1 %. All 28 protected
   sites together would raise the Morava's low flow by almost half; that is the ceiling of
   the storage option and no one proposes building all of them. Under future climates the
-  gain holds (outlet +1.8 to +7.1 m³/s across the six runs).
-* **More storage needs a matching rule.** Nové Mlýny +35 cm adds 0.6 m³/s at Ladná under
-  the observed climate (0.2 at the outlet) and between 0 and 0.7 under the six future
+  gain holds (outlet +2.0 to +7.3 m³/s across the six runs).
+* **More storage needs a matching rule.** Nové Mlýny +35 cm adds 0.2 m³/s at Ladná under
+  the observed climate (0.5 at the outlet) and between 0 and 0.7 under the six future
   climates. The gain depends on the operating rule, and that rule is an assumption.
-* **Water-saving rules change little** (low flow at the outlet +0.2 m³/s, summer flow
-  -0.3). The big dams now follow rules fitted to their records, which already keep
+* **Water-saving rules change little** (low flow at the outlet +0.1 m³/s, summer flow
+  -0.4). The big dams now follow rules fitted to their records, which already keep
   storage high; the measure only removes the autumn drawdown and starts saving earlier.
   Its benefit would be fewer reservoir failures in multi-year droughts, which Q355 does
   not show.
-* **Landscape measures help the field, not the river.** Better soil keeps 3.4 mm more water
+* **Landscape measures help the field, not the river.** Better soil keeps 3.5 mm more water
   a year for crops; that water evaporates, so runoff falls by 3.6 mm (-3 % at the outlet)
-  and recharge by 2.6 mm. Closing drains raises recharge (+0.8 mm) and summer flow slightly.
+  and recharge by 2.4 mm. Closing drains raises recharge (+0.65 mm) and summer flow slightly.
   Converting cropland and adding ponds changes river flow by less than 1 %. These
   measures have other benefits the model does not count: yield stability, erosion, floods,
   water quality, local springs.
 * **Less rapeseed does not give more water.** Sowing clover and alfalfa on half of the
   rapeseed area raises evaporation by 1.8 mm a year and lowers runoff by the same amount
-  (mean flow at the outlet -1.4 %, low flow -0.3 m³/s). The crop mix of 1989 costs 2.2 mm.
+  (mean flow at the outlet -1.4 %, low flow -0.2 m³/s). The crop mix of 1989 costs 2.2 mm.
   Perennial fodder is green and transpiring all summer; rapeseed and winter wheat are
   stubble from July. The case for a more varied rotation is soil, erosion and
   biodiversity, not river flow. (Literature crop coefficients; see section 2.)
 * **Mixed forest on the beetle clearings adds water.** If the areas cleared since 2018
   (14 % of the forest) grow back as mixed and broadleaved stands instead of spruce, and
-  such stands evaporate 12 % less over the year (assumed), evaporation falls by 2.0 mm a
-  year and runoff rises by 2.0 mm (mean flow at the outlet +1.5 %, low flow +0.3 m³/s,
-  recharge +1.6 mm). It is the only land measure here that raises mean flow. The size
+  such stands evaporate 12 % less over the year (assumed), evaporation falls by 1.9 mm a
+  year and runoff rises by 1.9 mm (mean flow at the outlet +1.4 %, low flow +0.3 m³/s,
+  recharge +1.4 mm). It is the only land measure here that raises mean flow. The size
   rests on the assumed 12 %.
 
 ![where landscape measures act](fig/measures_landscape_map.png)
 
-* **Demand is small against the climate signal.** Saving 20 % everywhere adds 0.2 m³/s of
-  low flow at the outlet; the climate took about 6 m³/s since 1961-1990. Dukovany's
-  expansion takes 0.6 m³/s of mean flow; Dalešice covers it from storage, so low flow of
-  the Jihlava at Ivančice falls by only 0.03 m³/s. In the worst of the six future runs
-  the outlet loses 0.3 m³/s of low flow.
+* **Demand is small against the climate signal.** Saving 20 % everywhere adds 0.1 m³/s of
+  low flow at the outlet; the model's Q355 there fell by about 4.4 m³/s between 1961-1990
+  and 2011-2025. Dukovany's expansion takes 0.6 m³/s of mean flow; Dalešice covers it from
+  storage, so low flow of the Jihlava at Ivančice falls by only 0.04 m³/s. In the worst of
+  the six future runs the outlet loses 0.4 m³/s of low flow.
 * **Irrigation growth is the main demand-side risk**: 40 mil. m³ a year more costs
   2.5 m³/s of summer flow on the lower Dyje and 1.1 m³/s of low flow at the outlet.
 
@@ -1195,7 +1248,7 @@ baseline itself, because the model's bias affects both sides of each comparison.
 |---|---|---|
 | mean flow and its year-to-year course above 100 km² | low flow on small catchments (factor of 2) | dry days of a particular brook |
 | low flow on the large rivers since 1990 | size of change over decades (matched for 1961-1990 to 2011-2025, partly by errors that cancel; a step in 1991 not explained) | local groundwater levels |
-| | flow in large summer floods (about half the measured volume when heavy rain falls on dry soil) and from August to January since 2021 (10-30 % too high) | |
+| | flow in large summer floods (40-75 % of the measured volume when heavy rain falls on dry soil, with the heavy-rain path now in the model; less in the future runs, where rain is smoothed over zones of about 1000 km²) and from August to January since 2021 (10-30 % too high) | |
 | ranking of measures | flow day by day below large dams (rules fitted to records; only Vranov's is documented) | effect of closing drains (many old drains no longer work) |
 | direction of future change in summer and low flow | future mean flow (depends on precipitation, where models disagree and missed the last 15 years) | effect of a well field on one spring |
 
@@ -1229,11 +1282,13 @@ model in MODFLOW 6 runs for the whole basin with rock properties from textbook r
    with a yearly factor from the professional stations. Homogenised station histories
    (instrument changes, relocations) from ČHMÚ would replace the factor by a proper
    record. The remaining shortfall of 1991-2010 should be checked against rain-gauge and
-   flow-gauge histories. The model gives too little water in large summer floods
-   (September 2024: 2.9 times the normal September flow against 5.1 measured). The rain
-   is not short; the model soaks up too much of it. A heavy-rain path that halves the
-   error and improves the fit of 2011-2025 is tested and ready; adopting it means a refit
-   and the full rerun. Since 2021 rivers run 10-30 % below the model from August to
+   flow-gauge histories. The model gave too little water in large summer floods; the rain
+   is not short, the model soaked up too much of it. A heavy-rain path is now in the model:
+   September 2024 carries 4.2 times the normal September flow against 5.1 measured (2.9
+   before), and the fit of 2011-2025 is better. It costs 2-3 points of the low-flow decline
+   and makes typical September flow fit worse; long wet spells are still short of water.
+   A soil that passes on more water at middle wetness would be the next step for those.
+   Since 2021 rivers run 10-30 % below the model from August to
    January; rain, boreholes, vegetation and parameters do not explain it. Satellite
    evaporation for 2021-2025, the gauges' rating curves after 2020 and water use on small
    streams in dry years are the checks left.

@@ -76,12 +76,31 @@ water balance (`voda/model/core.py`, close to HBV/BILAN):
        ->  upper zone (quick flow, interflow)  ->  percolation
        ->  fast groundwater store  +  slow groundwater store (multi-year memory)  ->  base flow
        ->  uptake by valley-floor vegetation in dry spells
+    heavy rain: part of the day's rain and melt above a threshold  ->  fast store
 
 Under a snow cover the evaporative demand is cut to a quarter (snow reflects most of the
 radiation and seals the ground; what is left stands for sublimation). The cover counts as
 complete from 10 mm of snow water. The quarter is assumed, not fitted. The model's days
 with snow agree with snow-depth readings at 37 stations: 44-100 days a year in 1961-1990
 depending on altitude (model 40-106), and 23-35 days fewer in 2011-2025 (model 24-36 fewer).
+
+Heavy-rain path (in the model since 9 December 2026). Two terms in the soil step
+(`soil_step`, `rain_cap`, `rain_share` in `voda/model/params.py`):
+
+* On a day with more than `soil_step` = 5 mm of rain and melt the soil is filled in steps of
+  at most 5 mm instead of once a day, so it wets during the day and passes on more of the later
+  water. This is a numerical correction; the 5 mm are set, not fitted.
+* A share `rain_share` of the day's rain and melt above `rain_cap` goes straight to the fast
+  store of the unit, past the soil. It stands for rain faster than the soil can take in,
+  wet valley floors, tracks and drains. Fitted: 21 % (0.214) of the water above 29 mm
+  (29.15 mm) a day.
+
+Without these terms the model turned 4-26 % of the rain of seven large floods into flood
+water where the gauges show 14-37 %, though its rain field holds as much rain as ERA5 and
+E-OBS (`voda/model/floodtest.py`, `flood_events_before.csv`). With them the flood volume of
+September 2024 rose from 47 % to 74 % of the measured one, of August 2002 from 36 % to 51 %
+and of June 2013 from 28 % to 39 % (`flood_events.csv`). Long wet spells without very heavy
+days hardly change.
 
 The vegetation season follows temperature (`voda/model/pheno.py`): the monthly tables of crop
 coefficient and interception are read at a position shifted by 4 days per K in spring
@@ -125,8 +144,9 @@ Vegetation and land cover have a history (`voda/prep/veg_history.py`, read by
   mean of the forest factor: 0.96 in 2021-2023, back to 1 by 2036. The table runs to 2042,
   so future runs carry the fading.
 
-Parameters are not fitted per catchment. One global vector of 42 fitted coefficients, plus
-one fixed (`esnow` = 0.25, the demand under snow, assumed), is mapped to units through
+Parameters are not fitted per catchment. One global vector of 46 coefficients, of which 44
+are fitted and two are set (`esnow` = 0.25, the demand under snow, assumed; `soil_step` =
+5 mm, the step of the heavy-rain path), is mapped to units through
 physical attributes (`voda/model/params.py`): soil store = plant-available
 water capacity (SoilGrids 250 m + pedotransfer) x root factor of the class; percolation and
 groundwater recession by hydrogeological group (crystalline, flysch, Neogene, Culm,
@@ -135,7 +155,7 @@ alluvium. Ungauged units and tiny streams therefore get parameters by the same r
 gauged ones.
 
 Valley floors: on a small share of every unit (3 %, more on Quaternary alluvium; two of
-the 42 coefficients) vegetation reaches shallow groundwater. The evaporative demand that
+the fitted coefficients) vegetation reaches shallow groundwater. The evaporative demand that
 the soil could not meet is taken there from base flow, up to 70 % of it. This is what makes
 low flows collapse in hot dry summers. Without it the yearly minimum flow varied half as
 much between wet and dry years as observed (section 5).
@@ -250,23 +270,24 @@ in 1992, 2003, 2018, 2022). Two fits:
    in the first version the split-sample test showed that the model reproduced only about
    two thirds of the observed decline in mean flow and little of the decline in low flows;
    a model used for climate projections should have seen the 2015-2019 drought. (With the
-   changes to demand, snow and clear-cuts and the corrected wind the split-sample fit gives
-   -25 % mean flow and -29 % Q355 against -28 % and -31 % observed, and the final fit -26 %
-   and -32 %.)
+   changes to demand, snow and clear-cuts, the corrected wind and the heavy-rain path the
+   split-sample fit gives -27 % mean flow and -27 % Q355 against -28 % and -31 % observed,
+   and the final fit -27 % and -29 %.)
    All experiments use this fit.
    What remains independent for it: gauges not used in calibration, published statistics,
    groundwater, snow.
 
-Results (median KGE of daily flow, calibrated / other gauges): 1981-2010 0.69 / 0.64,
-1962-1980 0.68 / 0.63, 2011-2025 0.61 / 0.52; the split-sample fit gives 0.69, 0.68 and
-0.62 on the calibrated gauges. Published 1991-2020 statistics at 134 gauges:
-mean flow median ratio 1.05, 88 % of gauges within 30 %; Q355 median ratio 0.97, 55 % within
-30 %, 78 % within a factor of two (catchments above 300 km²: 0.95, 68 % within 30 %).
-Naturalised monthly flows: median KGE 0.78 (165 stations). Groundwater: median rank
-correlation of simulated storage with observed level 0.53 (544 boreholes) and with spring
-yield 0.60 (51). Snow water equivalent: r = 0.89 (113 stations). Annual minimum 7-day flow,
-year to year: median correlation 0.69, spread ratio 0.91 (before the valley-floor uptake
-and the low-flow term: 0.57 and 0.53). Daily KGE is 0.01-0.03 lower than before that
+Results (median KGE of daily flow, calibrated / other gauges): 1981-2010 0.70 / 0.67,
+1962-1980 0.68 / 0.62, 2011-2025 0.64 / 0.56; the split-sample fit gives 0.71, 0.67 and
+0.64 on the calibrated gauges (`data/logs/validate.log`, `validate_split.log`). Published
+1991-2020 statistics at 134 gauges: mean flow median ratio 1.05, 88 % of gauges within
+30 %; Q355 median ratio 1.03, 54 % within 30 %, 79 % within a factor of two (catchments
+above 300 km²: 0.95, 73 % within 30 %, 88 % within a factor of two). Naturalised monthly
+flows: median KGE 0.79 (165 stations). Groundwater: median rank correlation of simulated
+storage with observed level 0.49 (544 boreholes) and with spring yield 0.59 (51). Snow
+water equivalent: r = 0.89 (113 stations). Annual minimum 7-day flow, year to year: median
+correlation 0.70, spread ratio 0.88 (before the valley-floor uptake and the low-flow term:
+0.57 and 0.53). Daily KGE is 0.01-0.03 lower than before that
 change; this was accepted for the gain in dry years.
 
 The vegetation history (section 3) and the reservoir rules (section 4) were first added
@@ -274,12 +295,20 @@ without fitting again: neither is tuned to flow at the calibration gauges, the c
 simulated runoff was below 2 %, and the calibration gauges are by selection hardly
 affected by reservoirs. After the changes to evaporative demand, snow and clear-cuts
 (sections 2 and 3) both fits were repeated with all of these in place, and once more after
-the wind correction (section 2; 9 December 2026). Parameters: `data/model/calib/theta.json`
-(final fit) and `theta_split_sample.json` (split-sample fit); the fits before the wind
-correction are kept as `theta_before_wind.json` and `theta_split_sample_before_wind.json`.
-The scores above are from the fit with the corrected wind. Against the fit before it the
-daily KGE is 0.00-0.03 lower, most at the gauges not used for calibration in 2011-2025
-(0.52 against 0.55).
+the wind correction (section 2; 9 December 2026), and once more after the heavy-rain path
+was switched on (section 3; the same day). Parameters: `data/model/calib/theta.json`
+(final fit) and `theta_split_sample.json` (split-sample fit). The fits before the
+heavy-rain path are kept as `theta_before_flood.json` and
+`theta_split_sample_before_flood.json`, those before the wind correction as
+`theta_before_wind.json` and `theta_split_sample_before_wind.json`. The trial fits of the
+heavy-rain path are in `data/model/calib_flood/`, a control refit without it in
+`data/model/calib_ctrl/`, the comparison in `flood_test.csv`. The scores above are from the
+fit with the corrected wind and the heavy-rain path. The wind correction alone had lowered
+the daily KGE by 0.00-0.03, most at the gauges not used for calibration in 2011-2025 (0.55
+to 0.52); the heavy-rain path raised it again (1981-2010 0.69 / 0.64, 1962-1980
+0.68 / 0.63 and 2011-2025 0.61 / 0.52 before it). It lowered two other checks: Q355 within
+a factor of two at catchments above 300 km² (98 % before) and the correlation with borehole
+levels (0.53 before).
 
 Validation (`voda/model/validate.py`):
 
@@ -334,11 +363,18 @@ of years was fetched for cross-checking.
   for wind the corrected field), then a monthly ratio to the observed PET of 1981-2010.
   The wind correction therefore moves the starting level of the demand a little and not its
   trend (median runoff change 2041-2070: -6.0 % and -14.5 %, before -5.9 % and -14.3 %).
+  With the heavy-rain path the change is -6.4 % and -14.6 % (`future_basin_change.csv`).
   The radiation factor follows the
   measurements up to 2025 and then stays at its mean of 2016-2025: the clearer air of
   today is assumed to stay. Most models project slightly drier and
   sunnier summers in Central Europe, so this choice is on the low side for PET. The CO2
   effect on stomata, which works the other way, is available as a switch and is off.
+
+The heavy-rain path (section 3) acts on daily rain above 29 mm. In the future runs the rain
+is mapped to the 26 sub-basins (about 1000 km² each) and spread to units with monthly
+ratios, so day-to-day rain within a sub-basin is smoothed and the path acts less often than
+in the history. Results are changes against the same model's own past, so this is
+consistent within a run.
 
 Each model run uses today's reservoirs and water use throughout, so differences between
 periods are the effect of climate alone. Results are read as change relative to the same
@@ -371,7 +407,8 @@ How a measure looks depends on the operating rule that goes with it. More storag
 inflow brings nothing at low flow if the release target stays as it is; the rules above are
 assumptions made here, not the operator's. Measures are run under the observed climate 1991-2020
 and under six climate-model runs chosen to span the ensemble (driest to wettest change in
-low flow).
+summer flow at the outlet, 2041-2070 against 1981-2010; `voda/model/project.py`,
+`data/results/measure_models.csv`).
 
 ## 9. Groundwater model (MODFLOW 6)
 
@@ -403,17 +440,17 @@ hydrogeological region at finer resolution.
 
 ## 10. Main limitations
 
-1. **The model reproduces about 95 % of the observed drying of mean flow and all of low
-   flow, partly because errors cancel.** At 96 gauges with long records, mean flow fell by
-   28 % between 1961-1990 and 2011-2025; the model gives 26 %. Low flow (Q355) fell by
-   31 %; the model gives 32 % (29 % in the split-sample fit; 28 % before the wind
-   correction, 24 % before the changes to demand, snow and clear-cuts, 4 % before
-   valley-floor uptake was added). Against observations, simulated mean flow is between
-   8 % low and 5 % high in the five-year blocks before 1990, 2 % low in 2015-2019 and 5 %
-   high in 2020-2024; minimum flows are 0-23 % low before 1990 and 14 % high in 2020-2024.
-   Measured against modelled mean flow, relative to 1961-1990, 1991-2010 is 4-10 % short,
-   beginning with a step in 1991; 2011-2020 is 3-6 % above the model and 2021-2025 10 %
-   short.
+1. **The model reproduces almost all of the observed drying of mean flow and about nine
+   tenths of that of low flow, partly because errors cancel.** At 96 gauges with long
+   records, mean flow fell by 28 % between 1961-1990 and 2011-2025; the model gives 27 %.
+   Low flow (Q355) fell by 31 %; the model gives 29 % (27 % in the split-sample fit; 32 %
+   before the heavy-rain path, 28 % before the wind correction, 24 % before the changes to
+   demand, snow and clear-cuts, 4 % before valley-floor uptake was added). Against
+   observations, simulated mean flow is between 7 % low and 4 % high in the five-year
+   blocks before 1990, 1 % low in 2015-2019 and 3 % high in 2020-2024; minimum flows are
+   5-16 % low before 1990 and 2 % high in 2020-2024. Measured against modelled mean flow,
+   relative to 1961-1990, 1991-2010 is 3-10 % short, beginning with a step in 1991;
+   2011-2020 is 3-5 % above the model and 2021-2025 10 % short.
    Checked: interpolated precipitation follows the stations
    (change at 48 long-record stations -1.6 %, model -2.2 %), though single stations range
    from -17 % to +14 %, so the basin change is uncertain by about 1.5 points; the longer
@@ -424,17 +461,18 @@ hydrogeological region at finer resolution.
    fell by 17 %, about half of it not for real, and the correction rests on a yearly factor,
    not on homogenised station records; it leaves -6 % where the published homogenised
    record has -8 to -9 %). Still open: radiation before 1984 rests on one station;
-   the step of 1991 (rain gauges, rating curves); large summer floods carry too little
-   water in the model (September 2024: 2.9 times the normal September flow against 5.1
-   measured; without 2013, 2020 and 2024 summer flow matches). `floodtest.py` shows the
-   rain is not short (the model field holds as much as ERA5 and E-OBS in seven floods) and
-   the model turns 4-26 % of it into flood water where the rivers show 14-37 %. Two
-   optional kernel terms correct about half of this and are off in the published model:
-   `soil_step` (more than this many mm of water in a day fill the soil in steps, so the
-   soil wets during the day; set to 5 in the test, not fitted) and `rain_cap`, `rain_share`
-   (this share of the day's rain and melt above the cap goes straight to the fast store of
-   the unit; fitted 29 mm and 0.21). Trial fits are in `data/model/calib_flood/`, a control
-   refit without the terms in `data/model/calib_ctrl/`, the comparison in `flood_test.csv`.
+   the step of 1991 (rain gauges, rating curves); large summer floods still carry too
+   little water in the model. `floodtest.py` shows the rain is not short (the model field
+   holds as much as ERA5 and E-OBS in seven floods); before the heavy-rain path the model
+   turned 4-26 % of it into flood water where the rivers show 14-37 %. The heavy-rain path
+   (section 3: `soil_step` 5 mm, set; `rain_cap` 29 mm and `rain_share` 0.21, fitted) is
+   now in the model and removes about half of the shortfall in September 2024 (4.2 times
+   the normal September flow against 5.1 measured; 2.9 before) and less in the other
+   floods; long wet spells without very heavy days hardly change. It costs 2-3 points of
+   the low-flow decline (-29 % against -31 % measured, -32 % before) and makes typical
+   September flow fit worse (fall 1961-1990 to 2011-2025: measured 29 %, model 11 %,
+   before 18 %). In the future runs it acts less often because the rain is smoothed over
+   sub-basins (section 7).
    Since 2021 the rivers run 10-30 % below the model from August to January;
    `autumntest.py` rules out the rain field, groundwater storage, vegetation factors and
    every model parameter tested, and finds no break against Austrian gauges. The cause is
@@ -443,7 +481,7 @@ hydrogeological region at finer resolution.
    fitted to measured outflow and storage, which describes how the dams were run in
    the years of record and may not hold in a drier climate or after a change of manual; seventeen
    keep a generic rule. Low flow of the Jihlava below Dalešice and of the Svratka at
-   Židlochovice is 28-37 % too low (2011-2025). The
+   Židlochovice is 28-35 % too low (2011-2025). The
    simulated inflow to the big dams is peakier than the measured one.
 3. Water use before 1980 is an assumed rise, 1980-1997 follows national sector totals, and
    use outside Czechia is missing. Private wells are estimates; the borehole records give the place of about 9 % of them.
@@ -464,9 +502,11 @@ hydrogeological region at finer resolution.
    Future runs keep that vegetation and the fading of the clearings. The model has
    5-7 % too little water west of Brno and about 17 % too much in the east (mean flow
    1981-2010).
-9. Low flow of the Svitava (deep Cretaceous aquifer) is 57 % too low, of the Bečva 18 %
+9. Low flow of the Svitava (deep Cretaceous aquifer) is 57 % too low, of the Bečva 12 %
    (Q355 1991-2020).
    Before 1990 the upper Dyje is 20-25 % too dry; Austrian precipitation records of that
    time look low against neighbouring Czech stations (ratio 0.89-0.93 against 0.98).
-10. Near-zero flows on rivers over 150 km² are slightly too frequent before 1990 (0.4 % of
-    days against 0.3 % observed) and right in 2015-2019 (2.4 % against 2.4 %).
+10. Near-zero flows are too rare in the model: on rivers over 150 km² 0.1 % of days
+    against 0.3 % observed before 1990 and 1.3 % against 2.4 % in 2015-2019; on streams
+    under 150 km² 0.6 % against 1.4 % and 5.9 % against 7.3 % (before the heavy-rain path
+    the model was close: 0.4 % and 2.4 %, 1.1 % and 8.3 %).
