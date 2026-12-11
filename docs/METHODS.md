@@ -410,6 +410,28 @@ and under six climate-model runs chosen to span the ensemble (driest to wettest 
 summer flow at the outlet, 2041-2070 against 1981-2010; `voda/model/project.py`,
 `data/results/measure_models.csv`).
 
+**Scoring on the two goals** (`voda/model/goals.py`). Each measure is scored against today's
+system under the same climate.
+
+* *Water held in the basin*: the daily sum over the basin of water in soils and wetlands
+  (all land classes), groundwater (both slow stores and the fast store above them),
+  reservoirs and recharge aquifers, in mm and mil. m³ (1 mm = 25.4 mil. m³). Reported as the
+  mean of the period and as the mean of the lowest day of each year. A reservoir counts
+  from the year it was built. New ponds hold only their detention (150 mm) in the model;
+  their standing water is added at an assumed mean depth of 1 m.
+* *Small streams*: dry days a year (flow below 0.05 l/s) of the 23,140 km of streams of
+  order 1 and 2, from the reach model of section 6, weighted by length; also the length dry
+  for more than 90 days. The reference is each reach's own dry days in 1961-1990 of the
+  historical run. The rule that switches reaches off uses the base flow of 1961-1990 of the
+  historical run in every run, with measures and with climate models alike, so the counts
+  are comparable.
+* Observed climate: 1986-2025, scored for 1991-2020, 2011-2025 and 2015-2019. Climate
+  models: the six selected runs; the measure runs start in 2031 from the state of a run
+  with today's system and are scored for 2041-2070.
+* Not covered: reaches inside a unit feel land measures in that unit and everything
+  upstream of the unit, but not wells or intakes inside it; reservoirs act from their
+  unit downstream. Channel and valley-floor storage is not modelled.
+
 ## 9. Groundwater model (MODFLOW 6)
 
 The groundwater side of the surface model is conceptual (two linear stores per unit).

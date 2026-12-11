@@ -76,14 +76,15 @@ floods"), except where a section says otherwise.
   precipitation than 1981-2010; only 3 % of model runs are that dry in those years. If
   precipitation stays where it is now, runoff in 2041-2070 is 23-27 % below 1981-2010, not
   6-15 %. The ensemble median should be read as the optimistic half.
-* **Measures.** Only added water or added storage changes low flow on the large rivers: a
-  Danube transfer (+2 or +4 m³/s on the lower Dyje, as much as is brought in) or reservoirs
-  on all 28 protected sites (+4 m³/s on the Morava, an upper bound). Six new reservoirs
-  help their own streams several-fold and the outlet by less than 1 %. Landscape measures
-  keep water in the soil for crops; they do not raise river low flows and they lower mean
-  flow by up to 3 %. Replacing half the rapeseed with clover and alfalfa lowers mean flow
-  by 1.4 %. Mixed forest on the beetle clearings (assumed to evaporate 12 % less there)
-  raises it by 1.4 %. Saving 20 % of water use adds less than 1 % to low flow.
+* **Measures, scored on two goals: more water held in the basin, and small streams no
+  drier than in 1961-1990.** The basin holds 627 mil. m³ less than in 1961-1990 (9 %) and
+  small streams are dry 100 days a year instead of 77. No tested measure brings the streams back:
+  the best takes back 8 % of the extra dry days. Reservoirs on all 28 protected sites would
+  hold 391 mil. m³ (62 % of the loss) and reach no small stream. Soil care holds 263 mil. m³
+  in the soil for crops and leaves small streams slightly drier. Mixed forest on the beetle
+  clearings and closed drains help both goals by a few per cent. On the large rivers only
+  added water or storage lifts low flow: a Danube transfer (+2 or +4 m³/s on the lower
+  Dyje) or the 28 sites (+4 m³/s on the Morava, an upper bound).
 
 ## 1. What was built
 
@@ -1146,7 +1147,138 @@ For planning: use the lower half of the range, not the median.
 
 ## 6. Measures
 
-Each measure was run under the observed climate 1991-2020 and under six climate-model runs
+The first version of this section scored each measure by the flow leaving the basin. That
+is not the aim. The aims are:
+
+1. **more water held in the basin**, and
+2. **small streams no drier than they used to be.**
+
+Every measure is now scored on both. River flow at the main profiles follows as the third
+view.
+
+**How the two goals are measured.** *Water held* is the water stored in soils and wetlands,
+in groundwater, in reservoirs and in recharge aquifers, as a mean over the period, in
+mil. m³ (1 mm over the basin is 25.4 mil. m³). It is a stock. Less outflow is not the
+same thing: outflow also falls when water evaporates. *Small streams* are the streams of
+order 1 and 2 on the 1:10 000 map, 23,140 km; the score is their dry days a year (flow
+below 0.05 l/s), weighted by length. The reference for both is 1961-1990, the earliest
+thirty years the model covers. Records start in 1961, so "before 1961" itself cannot be
+computed; and the landscape before drainage and straightened streams is not reconstructed.
+Method: [METHODS.md](METHODS.md), section 8.
+
+### Where the basin stands
+
+| | 1961-1990 | 1991-2020 | 2011-2025 | 2015-2019 | 2041-2070, six climate models |
+|---|---|---|---|---|---|
+| water held in the basin, mil. m³ | 7,052 | 6,759 | 6,426 | 5,863 | 6,276 (5,036 to 7,634) |
+|   in soils and wetlands | 5,220 | 4,936 | 4,730 | 4,383 | 4,498 (3,812 to 5,026) |
+|   in groundwater | 1,556 | 1,372 | 1,251 | 1,054 | 1,340 (854 to 2,135) |
+|   in reservoirs | 277 | 452 | 444 | 426 | 438 (370 to 473) |
+| lowest point of the year, mil. m³ | 4,946 | 4,483 | 4,140 | 3,560 | 3,813 (2,799 to 5,178) |
+| rain reaching groundwater, mm a year | 109 | 99 | 84 | 67 | 97 (62 to 152) |
+| evaporation, mm a year | 517 | 535 | 540 | 515 | 555 (532 to 655) |
+| small streams (orders 1 and 2): dry days a year | 77 | 89 | 100 | 125 | 106 (55 to 156) |
+|   order 1 | 104 | 119 | 133 | 162 | 139 (75 to 194) |
+|   order 2 | 25 | 34 | 40 | 56 | 45 (17 to 85) |
+| small streams dry more than 90 days a year, km | 8,652 | 9,831 | 10,864 | 13,089 | 11,925 (6,457 to 16,331) |
+
+Today's reservoirs and water use throughout, except that reservoirs appear in the year
+they were built. The last column is the median and range of six climate-model runs
+(their own 1991-2020 gives 83 dry days and 6,951 mil. m³; the observed climate gives 89
+and 6,759).
+
+* In 2011-2025 the basin held 627 mil. m³ less than in 1961-1990 (9 %):
+  490 less in soils, 305 less in groundwater, 168 more in reservoirs built since.
+* Small streams were dry 100 days a year instead of 77. Small streams run on groundwater, and
+  the rain reaching it fell from 109 to 84 mm a year, because evaporation rose by
+  23 mm and rain fell by 11 mm.
+* For 2041-2070, with today's system, the six climate models give 6,276 mil. m³ and 106
+  dry days in the median, about where the basin stands now. The range is wide: 55 days in
+  the one run with a third more rain, 156 in the driest. Five of the six stay above the 77
+  days of 1961-1990. The models expect more rain than the last fifteen years brought
+  (section 5), so the median is on the hopeful side.
+
+### What each measure does for the two goals
+
+Change against today's system. Observed climate 2011-2025; the columns "2041-2070" give the
+lowest and highest result of six climate-model runs. For dry days, minus is better.
+
+| measure | water held, mil. m³ | of it: soil / groundwater / reservoirs / ponds | share of the loss put back | 2041-2070 | small streams, dry days a year | share of the extra dry days taken back | 2041-2070 |
+|---|---|---|---|---|---|---|---|
+| reservoirs on all 28 protected sites (612 mil. m³) | +391 | 0 / 0 / +391 / 0 | +62 % | +221 to +468 | 0 | 0 % | 0 to 0 |
+| six new reservoirs (71 mil. m³) | +51 | 0 / 0 / +51 / 0 | +8 % | +35 to +57 | 0 | 0 % | 0 to 0 |
+| Nové Mlýny +35 cm | +8 | 0 / 0 / +8 / 0 | +1 % | +6 to +8 | 0 | 0 % | 0 to 0 |
+| water-saving operating rules | +18 | 0 / 0 / +18 / 0 | +3 % | +11 to +23 | 0 | 0 % | 0 to 0 |
+| winter high flows into alluvial aquifers | +4 | 0 / 0 / +4 / 0 | +1 % | +3 to +12 | 0 | 0 % | 0 to 0 |
+| Danube -> Dyje transfer, 4 m³/s | -1 | 0 / 0 / -1 / 0 | 0 % | -1 to 0 | 0 | 0 % | 0 to 0 |
+| water use -20 % | +3 | 0 / 0 / +3 / 0 | 0 % | +1 to +6 | 0 | 0 % | 0 to 0 |
+| soil care (+15 % water held for plants) | +225 | +263 / -36 / -2 / 0 | +36 % | +173 to +252 | +2.4 | -10 % | +0.9 to +2.8 |
+| ponds and wetlands on 1 % of farmland | +122 | -16 / -5 / 0 / +143 | +19 % | +119 to +126 | +0.3 | -1 % | +0.2 to +0.3 |
+| mixed forest on the beetle clearings | +43 | +24 / +17 / +3 / 0 | +7 % | +41 to +45 | -1.8 | +8 % | -1.8 to -1.3 |
+| drains closed on half of the drained cropland | +13 | +6 / +7 / 0 / 0 | +2 % | +7 to +26 | -0.3 | +1 % | -0.4 to -0.2 |
+| 10 % of cropland to grass and forest | -41 | -40 / 0 / 0 / 0 | -6 % | -44 to -39 | +0.1 | 0 % | +0.1 to +0.2 |
+| half of the rapeseed replaced by clover and alfalfa | -52 | -28 / -22 / -2 / 0 | -8 % | -39 to -26 | +1.7 | -7 % | +0.8 to +1.1 |
+| crop mix of 1989 with today's yields | -76 | -44 / -30 / -2 / 0 | -12 % | -59 to -34 | +2.4 | -10 % | +0.8 to +1.7 |
+| everything combined except the 28 sites, the crop and forest changes | +380 | +184 / -32 / +85 / +143 | +61 % | +309 to +427 | +2.3 | -10 % | +0.8 to +2.8 |
+| *stress:* irrigation +40 mil. m³ a year | -1 | 0 / 0 / -1 / 0 | 0 % | -3 to 0 | 0 | 0 % | 0 to 0 |
+| *stress:* Dukovany +60 % | -4 | 0 / 0 / -4 / 0 | -1 % | -11 to -2 | 0 | 0 % | 0 to 0 |
+
+Ponds are counted at an assumed mean depth of 1 m (143 km² of new ponds and wetlands);
+the model itself holds only their detention.
+
+What the runs say:
+
+* **No tested measure brings the small streams back.** The best single one takes back
+  8 % of the 23 extra dry days.
+* **Reservoirs hold the most water and reach no small stream.** All 28 protected sites
+  would hold 391 mil. m³ (62 % of the loss), the six planned ones 51. They
+  stand on streams of order 3 and above. Below them low flow rises several-fold (next
+  subsection); above them nothing changes.
+* **Soil care holds water where crops use it.** Soils hold 263 mil. m³ more. That water
+  evaporates through the crop (+3.1 mm a year), groundwater gets 2.1 mm less, and small
+  streams are dry 2.4 days longer. For the field that is the aim. For the brook it is a
+  loss.
+* **Mixed forest and closed drains serve both goals.** Mixed stands on the beetle
+  clearings: +43 mil. m³ and 1.8 fewer dry days. Drains closed on half the drained
+  cropland: +13 mil. m³ and 0.3 days. Both send more water to groundwater (+1.3 and
+  +0.4 mm a year).
+* **Ponds hold water and evaporate it.** Counted at 1 m depth they hold 143 mil. m³. Open
+  water evaporates more than a field, so soils and groundwater around them lose
+  21 mil. m³ and small streams get 0.3 days drier.
+* **Crop changes and more grass and forest lower both.** Clover, alfalfa, grass and trees
+  stay green all summer and draw the soil down: 41 to 76 mil. m³ less, and up to
+  2.4 more dry days.
+* **Transfers and savings do neither.** Danube water and lower demand pass down the large
+  rivers. They are tools for the Dyje and the Morava, not for retention.
+* **Everything combined** holds 380 mil. m³ more (61 % of the loss) and leaves small streams
+  2.3 days drier, because soil care outweighs the rest.
+* **Under the six future climates** every effect keeps its sign. Reservoirs fill less in
+  the dry runs (the 28 sites hold 221 to 468 mil. m³). The crop changes and soil care
+  cost small streams about half as many days as under 2011-2025.
+
+**What it would take.** To bring the small streams back under today's climate, about
+25 mm more of the year's rain would have to reach groundwater. The tested measures move
+that by -2.1 to +1.3 mm. The list was drawn up for river flow. It holds nothing aimed at
+headwater streams themselves.
+
+**Limits that matter for these two goals.**
+
+* Soil care is modelled as 15 % more water held for plants and nothing else. In the field
+  it also lets storm rain soak in instead of running off. With that, the result for
+  streams could turn positive. The sign of this one result rests on the assumption.
+* Restored channels, small check dams, beaver wetlands and infiltration strips are not in
+  the model. The reach model has no storage in the channel or the valley floor.
+* Dry days of a single brook are indicative (section 4). Differences between runs are
+  firmer than the levels.
+* A reach inside a catchment unit does not feel wells or intakes in that unit, only those
+  upstream of the unit.
+
+Tables: `goals_reference.csv`, `goals_measures.csv`, `goals_measures_runs.csv`. Code:
+`voda/model/goals.py`.
+
+### Flow in the large rivers
+
+Each measure was also run under the observed climate 1991-2020 and under six climate-model runs
 chosen to span the ensemble from driest to wettest. The six are chosen again at each rerun;
 this time one changed (NorESM2-LM on the middle path in place of BCC-CSM2-MR on the high
 path, with about 26 % and 28 % less summer flow at the outlet in 2041-2070;

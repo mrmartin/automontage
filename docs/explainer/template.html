@@ -229,7 +229,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><strong>The bark-beetle clear-cuts are measurable, and they add water.</strong> Where much of a catchment was cut in 2018–2023, summer flow rose 16 % against the model. That is about +4 % of basin flow now, and it fades as the forest regrows.</li>
     <li><strong>Reservoirs raise low flow up to threefold below the big dams,</strong> and they follow their own rules in the model. The Morava above the Dyje has little storage and shows the decline most.</li>
     <li><strong>The future median is no longer mild.</strong> Runoff in 2041–2070 is 6.4 % (middle path) to 14.6 % (high path) below 1981–2010, and that is still on the hopeful side: climate models expect a little more rain, and the last 15 years were drier than 97 % of their runs.</li>
-    <li><strong>Only added water or added storage lifts low flow on the large rivers.</strong> Landscape and crop measures help the field and do not raise river flow. Mixed forest on the beetle clearings is the one exception, and it is small.</li>
+    <li><strong>No tested measure brings the small streams back.</strong> The basin holds 9 % less water than in 1961–1990 and small streams are dry 100 days a year instead of 77. Reservoirs hold the most water but reach no small stream. Soil care holds water for crops, not for brooks. Mixed forest and closed drains help both goals, by a few per cent. Only added water or storage lifts low flow on the large rivers.</li>
   </ul>
   </div>
 </section>
@@ -675,30 +675,46 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
 </section>
 
 <section id="measures">
-  <p class="kicker">Tested interventions</p>
-  <h2>What would improve the water situation?</h2>
-  <p class="text">Eighteen measures and stress cases, each run under the observed climate 1991–2020 and under six climate-model runs chosen to span the ensemble. Several sizes and operating rules are assumptions, because design values are not public.</p>
+  <p class="kicker">Tested interventions · scored on two goals</p>
+  <h2>What would hold more water and bring the small streams back?</h2>
+  <p class="text">Flow leaving the basin is not the aim. The aims are more water held in the basin, and small streams no drier than they used to be. Every measure is scored on both, against 1961–1990, the earliest thirty years the model covers. River flow at the main profiles is the third view.</p>
+  <div class="gauges">
+    <div><div class="big dry" id="g-store"></div><div class="cap" id="g-store-c"></div></div>
+    <div><div class="big dry" id="g-days"></div><div class="cap" id="g-days-c"></div></div>
+    <div><div class="big" id="g-best"></div><div class="cap" id="g-best-c"></div></div>
+  </div>
   <figure>
-    <h4 id="m-title">Change in low flow Q355</h4>
+    <h4 id="m-title"></h4>
     <p class="sub" id="m-sub"></p>
+    <div class="seg" role="group" aria-label="Goal" id="seg-goal">
+      <button type="button" data-k="store" aria-pressed="true">Water held in the basin</button><button type="button" data-k="streams" aria-pressed="false">Small streams</button><button type="button" data-k="flow" aria-pressed="false">River flow</button>
+    </div>
+    <div id="m-flow" hidden>
     <div class="seg" role="group" aria-label="Profile" id="seg-prof">
       <button type="button" data-k="S" aria-pressed="false">Morava, Strážnice</button><button type="button" data-k="L" aria-pressed="false">Dyje, Ladná</button><button type="button" data-k="O" aria-pressed="true">Outlet</button>
     </div>
     <div class="seg" role="group" aria-label="Statistic" id="seg-stat">
       <button type="button" data-k="q355" aria-pressed="true">Low flow Q355</button><button type="button" data-k="q_summer" aria-pressed="false">Summer flow</button><button type="button" data-k="q_mean" aria-pressed="false">Mean flow</button>
     </div>
+    </div>
     <div id="c-measures"></div>
-    <figcaption>Bars: observed climate 1991–2020. Black whiskers (low flow only): lowest to highest result under six future climates. Differences between measures are more reliable than the baseline itself, because the model's bias affects both sides of each comparison.</figcaption>
+    <figcaption id="m-cap"></figcaption>
   </figure>
   <div class="text">
   <ul>
-    <li><strong>Transfers deliver what they bring.</strong> Danube water passes through Vranov and Nové Mlýny to the lower Dyje. Nothing reaches the Morava above the confluence.</li>
-    <li><strong>Storage works where it is, in proportion to its size.</strong> Six new reservoirs lift low flow on their own streams several-fold (Vlára below Vlachovice 0.02 → 0.30 m³/s) and the outlet by under 1 %. All 28 protected sites would raise the Morava's low flow by half; that is the ceiling of the option.</li>
-    <li><strong>Landscape measures help the field.</strong> Better soil keeps 3.5 mm more water a year for crops. That water evaporates, so runoff falls by 3.6 mm (−3 % at the outlet). Their other benefits are not counted here: yields, erosion, floods, water quality, local springs.</li>
-    <li><strong>Mixed forest on the beetle clearings gives a little back.</strong> About 15 % of the forest was cut since 2018. If it regrows as mixed stands that evaporate 12 % less than spruce (an assumption), runoff rises by 1.9 mm a year: +1.4 % of mean flow and +1.7 % of low flow at the outlet. It is the only landscape measure that raises mean flow.</li>
-    <li><strong>Less rapeseed does not give more water.</strong> Clover and alfalfa on half the rapeseed area raise evaporation by 1.8 mm a year. Perennial fodder transpires all summer; rapeseed is stubble from July. The case for a varied rotation is soil and biodiversity.</li>
-    <li><strong>Irrigation growth is the main demand-side risk:</strong> 40 mil. m³ a year more costs 2.5 m³/s of summer flow on the lower Dyje.</li>
+    <li><strong>No tested measure brings the small streams back.</strong> <span id="t-ggap"></span> The best measure takes back 8 % of the extra dry days.</li>
+    <li><strong>Reservoirs hold the most water and reach no small stream.</strong> All 28 protected sites would hold 391 mil. m³ (62 % of the loss), the six planned ones 51. They stand on larger streams. Below them low flow rises several-fold (Vlára below Vlachovice 0.02 → 0.30 m³/s); above them nothing changes.</li>
+    <li><strong>Soil care holds water where crops use it.</strong> Soils hold 263 mil. m³ more. That water evaporates through the crop (+3.1 mm a year), so groundwater gets 2.1 mm less and small streams are dry 2.4 days longer. For the field this is the aim; for the brook it is a loss.</li>
+    <li><strong>Mixed forest and closed drains serve both goals.</strong> Mixed stands on the beetle clearings: +43 mil. m³ and 1.8 fewer dry days. Drains closed on half the drained cropland: +13 mil. m³ and 0.3 days. Both send more water to groundwater.</li>
+    <li><strong>Ponds hold water and evaporate it.</strong> 143 km² of ponds and wetlands hold about 143 mil. m³ at an assumed depth of 1 m. Open water evaporates more than a field, so soils and groundwater around them lose 21 mil. m³ and small streams get 0.3 days drier.</li>
+    <li><strong>Crop changes and more grass and forest lower both.</strong> Clover, alfalfa, grass and trees stay green all summer and draw the soil down: 41–76 mil. m³ less, and up to 2.4 more dry days.</li>
+    <li><strong>Transfers and savings do neither.</strong> Danube water and lower demand pass down the large rivers. They are tools for the Dyje and the Morava (third view), not for retention.</li>
+    <li><strong>What it would take.</strong> <span id="t-gneed"></span></li>
+    <li><strong>The climate models put 2041–2070 near today, with a wide range.</strong> <span id="t-gfut"></span></li>
   </ul>
+  </div>
+  <div class="note">
+    <p><strong>How sure is this?</strong> Differences between measures are firmer than the levels. Four limits matter for these two goals. The model counts soil care as 15 % more water held for plants and nothing else; in the field it also lets storm rain soak in instead of running off, and with that the result for streams could turn positive. Measures aimed at headwater streams themselves are not in the model: restored channels, small check dams, beaver wetlands, infiltration strips. Dry days of a single brook are indicative; no field survey of drying was available. And the reference is 1961–1990, because records start in 1961; the landscape before drainage and straightened streams is not reconstructed.</p>
   </div>
 </section>
 
@@ -756,7 +772,8 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
       <li>Dry days of a particular brook</li>
       <li>Local groundwater levels</li>
       <li>Effect of closing drains: many old drains no longer work</li>
-      <li>Effect of a well field on one spring</li></ul></div>
+      <li>Effect of a well field on one spring</li>      <li>Effect of soil care on small streams: the sign rests on one assumption</li>
+    </ul></div>
   </div>
   <h3>Known errors</h3>
   <div class="text"><ul>
@@ -1273,28 +1290,76 @@ const ML = [
   ['Combined', [['all_improvements', 'Everything except the 28 sites and crop changes']]]
 ];
 const PN = {S: 'Morava at Strážnice', L: 'Dyje at Ladná', O: 'Morava + Dyje outlet'}, SN = {q355: 'low flow Q355', q_summer: 'summer flow (June–September)', q_mean: 'mean flow'};
-let mP = 'O', mS = 'q355';
+const G = D.goals, GR = G.ref, gapStore = GR.h61.store - GR.h11.store, gapDays = GR.h11.days - GR.h61.days;
+const th = v => Math.round(v).toLocaleString('en-US');
+let mG = 'store', mP = 'O', mS = 'q355';
 function drawMeasures() {
   const rr = []; let base = null;
   ML.forEach(g => {
     rr.push({group: g[0]});
     g[1].forEach(it => {
-      const o = D.measures[it[0]] && D.measures[it[0]][mP]; if (!o || !o[mS]) return;
-      const v = o[mS][0]; base = o[mS][1];
-      let t = '<b>' + it[1] + '</b><br>' + PN[mP] + ', ' + SN[mS] + '<br>' + sgn(v, 2) + ' m³/s (' + sgn(100 * v / base, 0) + ' %)';
-      const r = {label: it[1], bar: v, val: sgn(v, Math.abs(v) < 1 ? 2 : 1)};
-      if (mS === 'q355' && o.fut) { r.wh = [o.fut[0], o.fut[2]]; t += '<br>six future climates: ' + sgn(o.fut[0], 2) + ' to ' + sgn(o.fut[2], 2); }
-      const bal = D.mbal[it[0]]; if (bal && (bal[0] || bal[1])) t += '<br>basin: evaporation ' + sgn(bal[0], 1) + ' mm, runoff ' + sgn(bal[1], 1) + ' mm';
-      r.tip = t; rr.push(r);
+      const k = it[0], gm = G.m[k];
+      if (mG === 'store' && gm) {
+        const v = gm.store;
+        let t = '<b>' + it[1] + '</b><br>water held: ' + sgn(v, 0) + ' mil. m³ (' + sgn(gm.reg, 0) + ' % of the loss since 1961–1990)';
+        t += '<br>soil ' + sgn(gm.soil, 0) + ' · groundwater ' + sgn(gm.gw, 0) + ' · reservoirs ' + sgn(gm.res, 0) + (gm.pond ? ' · ponds ' + sgn(gm.pond, 0) + ' (assumed 1 m deep)' : '');
+        const r = {label: it[1], bar: v, val: sgn(v, 0)};
+        if (gm.f) { r.wh = [gm.f.min[0], gm.f.max[0]]; t += '<br>six future climates: ' + sgn(gm.f.min[0], 0) + ' to ' + sgn(gm.f.max[0], 0); }
+        r.tip = t; rr.push(r);
+      } else if (mG === 'streams' && gm) {
+        const v = -gm.days;
+        let t = '<b>' + it[1] + '</b><br>small streams: ' + (v === 0 ? 'no change' : Math.abs(v).toFixed(1) + (v > 0 ? ' fewer' : ' more') + ' dry days a year') + '<br>' + sgn(gm.und, 0) + ' % of the ' + gapDays.toFixed(0) + ' extra dry days since 1961–1990';
+        if (gm.km90) t += '<br>length dry over 90 days: ' + sgn(gm.km90, 0) + ' km';
+        t += '<br>recharge ' + sgn(gm.rech, 1) + ' mm, evaporation ' + sgn(gm.aet, 1) + ' mm a year';
+        const r = {label: it[1], bar: v, val: Math.abs(v) < .05 ? '0' : sgn(v, 1)};
+        if (gm.f) { r.wh = [-gm.f.max[1], -gm.f.min[1]]; t += '<br>six future climates: ' + sgn(-gm.f.max[1], 1) + ' to ' + sgn(-gm.f.min[1], 1) + ' days'; }
+        r.tip = t; rr.push(r);
+      } else if (mG === 'flow') {
+        const o = D.measures[k] && D.measures[k][mP]; if (!o || !o[mS]) return;
+        const v = o[mS][0]; base = o[mS][1];
+        let t = '<b>' + it[1] + '</b><br>' + PN[mP] + ', ' + SN[mS] + '<br>' + sgn(v, 2) + ' m³/s (' + sgn(100 * v / base, 0) + ' %)';
+        const r = {label: it[1], bar: v, val: sgn(v, Math.abs(v) < 1 ? 2 : 1)};
+        if (mS === 'q355' && o.fut) { r.wh = [o.fut[0], o.fut[2]]; t += '<br>six future climates: ' + sgn(o.fut[0], 2) + ' to ' + sgn(o.fut[2], 2); }
+        const bal = D.mbal[k]; if (bal && (bal[0] || bal[1])) t += '<br>basin: evaporation ' + sgn(bal[0], 1) + ' mm, runoff ' + sgn(bal[1], 1) + ' mm';
+        r.tip = t; rr.push(r);
+      }
     });
   });
-  const dom = mS === 'q_mean' ? [-4.5, 5] : [-3, 8];
-  rows('c-measures', {d: dom, ticks: mS === 'q_mean' ? [-4, -2, 0, 2, 4] : [-2, 0, 2, 4, 6, 8], tFmt: k => sgn(k, 0), labW: '42%', valW: '56px', rows: rr});
-  $('#m-title').textContent = 'Change in ' + SN[mS] + ', ' + PN[mP];
-  $('#m-sub').textContent = 'm³/s against a baseline of ' + base.toFixed(1) + ' m³/s';
+  $('#m-flow').hidden = mG !== 'flow';
+  if (mG === 'store') {
+    rows('c-measures', {d: [-100, 450], ticks: [-100, 0, 100, 200, 300, 400], tFmt: k => sgn(k, 0), labW: '42%', valW: '56px', rows: rr});
+    $('#m-title').textContent = 'Goal 1: change in water held in the basin';
+    $('#m-sub').textContent = 'mil. m³, mean of 2011–2025. The basin holds ' + th(gapStore) + ' mil. m³ less than in 1961–1990.';
+    $('#m-cap').textContent = 'Water in soils and wetlands, groundwater, reservoirs and recharge aquifers. Bars: observed climate 2011–2025. Black whiskers: lowest to highest result in 2041–2070 under six climate models. Hover for the split by store. Water standing in new ponds is counted at an assumed depth of 1 m.';
+  } else if (mG === 'streams') {
+    rows('c-measures', {d: [-3.5, 3.5], ticks: [-3, -2, -1, 0, 1, 2, 3], tFmt: k => sgn(k, 0), labW: '42%', valW: '56px', rows: rr});
+    $('#m-title').textContent = 'Goal 2: dry days a year taken back on small streams';
+    $('#m-sub').textContent = 'Days a year, 2011–2025. Right: fewer dry days. Left: more. The gap to 1961–1990 is ' + gapDays.toFixed(0) + ' days.';
+    $('#m-cap').textContent = 'Streams of order 1 and 2: 23,140 km, weighted by length. A reach counts as dry below 0.05 l/s. Bars: observed climate 2011–2025. Black whiskers: 2041–2070 under six climate models. Reservoirs, transfers and water use act on larger streams and do not reach these.';
+  } else {
+    const dom = mS === 'q_mean' ? [-4.5, 5] : [-3, 8];
+    rows('c-measures', {d: dom, ticks: mS === 'q_mean' ? [-4, -2, 0, 2, 4] : [-2, 0, 2, 4, 6, 8], tFmt: k => sgn(k, 0), labW: '42%', valW: '56px', rows: rr});
+    $('#m-title').textContent = 'Change in ' + SN[mS] + ', ' + PN[mP];
+    $('#m-sub').textContent = 'm³/s against a baseline of ' + base.toFixed(1) + ' m³/s, observed climate 1991–2020';
+    $('#m-cap').textContent = 'Bars: observed climate 1991–2020. Black whiskers (low flow only): lowest to highest result under six future climates. Low flow at Ladná is set by the releases of Nové Mlýny and shifts by a few tenths of a m³/s between model versions.';
+  }
 }
+(function () {
+  const best = Object.entries(G.m).filter(e => !/all|_all/.test(e[0])).sort((a, b) => b[1].und - a[1].und)[0][1];
+  $('#g-store').textContent = sgn(-100 * gapStore / GR.h61.store, 0) + ' %';
+  $('#g-store-c').textContent = 'water held in soils, groundwater and reservoirs, 2011–2025 against 1961–1990 (−' + th(gapStore) + ' mil. m³)';
+  $('#g-days').textContent = GR.h11.days.toFixed(0);
+  $('#g-days-c').textContent = 'dry days a year on small streams, up from ' + GR.h61.days.toFixed(0) + ' in 1961–1990';
+  $('#g-best').textContent = best.und.toFixed(0) + ' %';
+  $('#g-best-c').textContent = 'of the extra dry days taken back by the best tested measure';
+  $('#t-ggap').textContent = 'In 2011–2025 the basin held ' + th(gapStore) + ' mil. m³ less than in 1961–1990: ' + th(GR.h61.soil - GR.h11.soil) + ' less in soils, ' + th(GR.h61.gw - GR.h11.gw) + ' less in groundwater, ' + th(GR.h11.res - GR.h61.res) + ' more in reservoirs built since. Streams of order 1 and 2 were dry ' + GR.h11.days.toFixed(0) + ' days a year instead of ' + GR.h61.days.toFixed(0) + '.';
+  const rech = Object.entries(G.m).filter(e => !/all/.test(e[0])).map(e => e[1].rech);
+  $('#t-gneed').textContent = 'Small streams run on groundwater. The rain reaching it fell from ' + GR.h61.rech.toFixed(0) + ' to ' + GR.h11.rech.toFixed(0) + ' mm a year, because evaporation rose by ' + (GR.h11.aet - GR.h61.aet).toFixed(0) + ' mm. The tested measures move it by ' + sgn(Math.min(...rech), 1) + ' to ' + sgn(Math.max(...rech), 1) + ' mm. Closing the gap needs about ' + (GR.h61.rech - GR.h11.rech).toFixed(0) + ' mm more.';
+  const f = GR.f41_median, lo = GR.f41_min, hi = GR.f41_max;
+  if (f) $('#t-gfut').textContent = 'With today\'s system the six climate models give ' + f.days.toFixed(0) + ' dry days a year on small streams in the median (' + lo.days.toFixed(0) + ' to ' + hi.days.toFixed(0) + '; today ' + GR.h11.days.toFixed(0) + ', 1961–1990 ' + GR.h61.days.toFixed(0) + ') and ' + th(f.store) + ' mil. m³ held (' + th(lo.store) + ' to ' + th(hi.store) + '). Five of the six stay drier than 1961–1990. The models expect more rain than the last fifteen years brought, so the median is on the hopeful side. Every measure keeps its sign.';
+})();
 drawMeasures();
-[['seg-prof', k => { mP = k; }], ['seg-stat', k => { mS = k; }]].forEach(p => {
+[['seg-goal', k => { mG = k; }], ['seg-prof', k => { mP = k; }], ['seg-stat', k => { mS = k; }]].forEach(p => {
   $('#' + p[0]).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; p[1](b.dataset.k); [...b.parentNode.children].forEach(x => x.setAttribute('aria-pressed', x === b)); drawMeasures(); });
 });
 

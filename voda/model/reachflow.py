@@ -70,7 +70,7 @@ def _unit_reaches(quick, base, wq, wb, area, nxt_local, order_local, up_rank_len
 
 
 def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, periods: dict, beta=0.35,
-                     dry_threshold_ls=0.05, summer=(6, 7, 8, 9), ref_period=None):
+                     dry_threshold_ls=0.05, summer=(6, 7, 8, 9), ref_period=None, base_ref_units=None):
     """Compute STATS for each reach and period.
 
     res: result of Basin.run(..., outputs=('runoff','quick','base'), class_yield=True) over ALL units
@@ -79,17 +79,26 @@ def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, pe
     periods: {name: (start, end)}
     ref_period: (start, end) used to define the reference base flow of each unit (default: whole run), so
                 that the active-network rule means the same thing in every period of the run
+    base_ref_units: (N,) reference base flow of each unit from another run (reference_base); with it the
+                active-network rule of a run with measures, or with another climate, is the one of the
+                historical run. Only the days inside the periods are then worked through.
     Returns DataFrame indexed by rid with columns '<period>:<stat>'.
     """
     time = res["time"]
     nt = len(time)
+    use = None
+    if base_ref_units is not None:
+        use = np.zeros(nt, bool)
+        for a_, b_ in periods.values():
+            use |= (time >= pd.Timestamp(a_)) & (time <= pd.Timestamp(b_))
     cls = res["class_yield"]                       # (N,K,nt)
     quick_u, base_u, q_u = res["quick"], res["base"], res["q"]
     frac_u = basin.attrs["frac"]
     rf = rattrs.set_index("rid").reindex(reaches.rid)[["f_forest", "f_grass", "f_crop", "f_crop_drained", "f_builtup",
                                                        "f_water"]].values
-    pm = {k: (time >= pd.Timestamp(a)) & (time <= pd.Timestamp(b)) for k, (a, b) in periods.items()}
-    is_summer = np.isin(time.month, summer)
+    tsel = time if use is None else time[use]
+    pm = {k: (tsel >= pd.Timestamp(a)) & (tsel <= pd.Timestamp(b)) for k, (a, b) in periods.items()}
+    is_summer = np.isin(tsel.month, summer)
     refmask = np.ones(nt, bool) if ref_period is None else \
         (time >= pd.Timestamp(ref_period[0])) & (time <= pd.Timestamp(ref_period[1]))
     cols = [f"{p}:{s}" for p in periods for s in STATS]
@@ -116,6 +125,8 @@ def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, pe
         ys = np.empty_like(y)
         for k in range(y.shape[0]):
             ys[k] = np.convolve(y[k], kern, mode="same")
+        if use is not None:
+            ys = ys[:, use]
         num = f @ ys                                 # (nr,nt)
         den = frac_u[u] @ ys + 1e-6                  # (nt,)
         wq = (num + 1e-6) / den
@@ -134,7 +145,11 @@ def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, pe
         up_rank_len = np.empty(nr)
         up_rank_len[desc] = cum / max(length.sum(), 1.0)
         base = base_u[u].astype(np.float64)
-        base_ref = float(np.quantile(base[refmask], 0.75))
+        if base_ref_units is None:
+            base_ref = float(np.quantile(base[refmask], 0.75))
+        else:
+            base_ref = float(base_ref_units[u])
+            base = base[use]
         # routed inflows from upstream units enter at the reach their outlet reach points to
         ins, at = [], []
         outlet_local = int(desc[0])
@@ -145,12 +160,14 @@ def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, pe
                 vpos = np.asarray(vr)
                 vo = vpos[np.argmax(reaches.up_area_km2.values[vpos])]
                 tgt = local.get(int(nxt[vo]), outlet_local)
-            ins.append(q_u[v].astype(np.float64))
+            ins.append(q_u[v].astype(np.float64) if use is None else q_u[v][use].astype(np.float64))
             at.append(tgt)
-        inflow = np.array(ins) if ins else np.zeros((0, nt))
+        ntu = len(base)
+        inflow = np.array(ins) if ins else np.zeros((0, ntu))
         inflow_at = np.array(at, np.int64) if at else np.zeros(0, np.int64)
-        out = np.zeros((nr, nt))
-        _unit_reaches(quick_u[u].astype(np.float64), base, wq.astype(np.float64), wb.astype(np.float64), area,
+        out = np.zeros((nr, ntu))
+        quick = quick_u[u].astype(np.float64) if use is None else quick_u[u][use].astype(np.float64)
+        _unit_reaches(quick, base, wq.astype(np.float64), wb.astype(np.float64), area,
                       nxt_local, order_local, up_rank_len, beta, base_ref, inflow, inflow_at, out)
         thr = dry_threshold_ls / 1000.0
         c = 0
@@ -165,3 +182,35 @@ def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, pe
             result[pos, c + 5] = o.max(1)
             c += len(STATS)
     return pd.DataFrame(result, index=reaches.rid.values, columns=cols)
+
+
+def reference_base(base_u, time, ref_period=("1961-01-01", "1990-12-31")) -> np.ndarray:
+    """Base flow of each unit exceeded a quarter of the time in the reference period (mm/d)."""
+    m = (time >= pd.Timestamp(ref_period[0])) & (time <= pd.Timestamp(ref_period[1]))
+    return np.quantile(base_u[:, m].astype(np.float64), 0.75, axis=1)
+
+
+SMALL = (1, 2)       # stream orders counted as small streams
+
+
+def drying_summary(st: pd.DataFrame, ref: pd.Series, reaches: pd.DataFrame, period: str, worse_by=10.0) -> dict:
+    """Dry days of small streams in one period of one run, against the reference dry days of the same reaches.
+
+    st: reach statistics of the run; ref: dry days per reach in the reference period of the historical run.
+    Lengths in km. 'worse_km': length that is dry at least worse_by more days a year than in the reference.
+    """
+    r = reaches.set_index("rid")
+    d = st[f"{period}:dry_days"].reindex(r.index).astype(float)
+    ref = ref.reindex(r.index).astype(float)
+    out = {}
+    for name, sel in (("o1", r.strahler == 1), ("o2", r.strahler == 2), ("small", r.strahler.isin(SMALL))):
+        L = r.length_m[sel].values / 1e3
+        dd, rr = d[sel].values, ref[sel].values
+        out[f"{name}:km"] = L.sum()
+        out[f"{name}:dry_days"] = float((dd * L).sum() / L.sum())
+        out[f"{name}:ref_dry_days"] = float((rr * L).sum() / L.sum())
+        out[f"{name}:dry90_km"] = float(L[dd > 90].sum())
+        out[f"{name}:dry30_km"] = float(L[dd > 30].sum())
+        out[f"{name}:ref_dry90_km"] = float(L[rr > 90].sum())
+        out[f"{name}:worse_km"] = float(L[dd > rr + worse_by].sum())
+    return out

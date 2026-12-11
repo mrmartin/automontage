@@ -29,8 +29,8 @@ CLASS_NAMES = ["forest", "grass", "cropland", "cropland_drained", "builtup", "wa
 
 # index of the per-unit output fluxes
 SNOW_COVER_MM = 10.0      # snow water at which the ground counts as fully covered
-OUT_NAMES = ["runoff", "quick", "base", "aet", "recharge", "swe", "soil_rel", "drain", "lz", "pet_eff"]
-(O_RUNOFF, O_QUICK, O_BASE, O_AET, O_RECH, O_SWE, O_SOIL, O_DRAIN, O_LZ, O_PET) = range(10)
+OUT_NAMES = ["runoff", "quick", "base", "aet", "recharge", "swe", "soil_rel", "drain", "lz", "pet_eff", "soil_mm", "uz"]
+(O_RUNOFF, O_QUICK, O_BASE, O_AET, O_RECH, O_SWE, O_SOIL, O_DRAIN, O_LZ, O_PET, O_SOILMM, O_UZ) = range(12)
 RIP_CAP = 0.7      # largest share of base flow that valley-floor vegetation can take
 
 
@@ -74,6 +74,7 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
         swe_u = 0.0
         soil_u = 0.0
         soil_w = 0.0
+        soil_abs = 0.0   # water held in soils and wetlands, mm over the unit
         pet_u = 0.0
         for k in range(K_CLASSES):
             f = frac[k, jf]
@@ -113,6 +114,7 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
                     ro = s - smax[k]
                     s = smax[k]
                 S[k] = s
+                soil_abs += f * s
                 aet_u += f * ev
                 direct_u += f * ro
                 if cls_out is not None:
@@ -183,6 +185,7 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
             drain_u += f * dq
             aet_u += f * (ea + ei)
             soil_u += f * s / sm
+            soil_abs += f * s
             soil_w += f
             if cls_out is not None:
                 cls_out[k, t] = eff + dr + dq
@@ -230,6 +233,10 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
             out[O_LZ, t] = LZ1 + LZ2
         if out_mask[O_PET]:
             out[O_PET, t] = pet_u
+        if out_mask[O_SOILMM]:
+            out[O_SOILMM, t] = soil_abs
+        if out_mask[O_UZ]:
+            out[O_UZ, t] = UZ
     state[2 * K_CLASSES] = UZ
     state[2 * K_CLASSES + 1] = LZ1
     state[2 * K_CLASSES + 2] = LZ2

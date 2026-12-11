@@ -46,6 +46,27 @@ for a in fq[fq.name.isin(nm)].itertuples():
     M.setdefault(a.measure,{}).setdefault(nm[a.name],{})['fut']=[round(a._4,2) if False else round(a.min,2),round(a.median,2),round(a.max,2)]
 D['measures']=M
 bal=pd.read_csv(T+'measures_basin_balance.csv'); D['mbal']={a.measure:[a.d_aet_mm,a.d_runoff_mm,a.d_recharge_mm] for a in bal.itertuples()}
+# the two goals: water held in the basin, small streams no drier than in 1961-1990
+gr=pd.read_csv(T+'goals_reference.csv'); gm=pd.read_csv(T+'goals_measures.csv')
+def _gref(case,per):
+    a=gr[(gr.case==case)&(gr.period==per)].iloc[0]; f=a.store_total_mil_m3/a.store_total
+    return dict(store=round(float(a.store_total_mil_m3),1),soil=round(float(a.store_soil*f),1),gw=round(float(a.store_groundwater*f),1),res=round(float((a.store_reservoirs+a.store_aquifers)*f),1),
+                days=round(float(a['small:dry_days']),1),o1=round(float(a['o1:dry_days']),1),o2=round(float(a['o2:dry_days']),1),dry90=round(float(a['small:dry90_km'])),rech=round(float(a.recharge_mm),1),aet=round(float(a.aet_mm),1))
+G=dict(ref={'h61':_gref('history','1961-1990'),'h91':_gref('history','1991-2020'),'h11':_gref('history','2011-2025'),'h15':_gref('history','2015-2019')},m={})
+for st in ('median','min','max'):
+    c="today's system, six climate models (%s)"%st
+    if len(gr[gr.case==c]): G['ref']['f41_'+st]=_gref(c,'2041-2070'); G['ref']['f91_'+st]=_gref(c,'1991-2020')
+o=gm[(gm.case=='observed climate')&(gm.period=='2011-2025')].set_index('measure')
+for mname,a in o.iterrows():
+    G['m'][mname]=dict(store=round(float(a.d_store_mil_m3),3),soil=round(float(a.d_store_soil_mil_m3),1),gw=round(float(a.d_store_groundwater_mil_m3),1),
+                       res=round(float(a.d_store_reservoirs_mil_m3+a.d_store_aquifers_mil_m3),1),pond=round(float(a.d_store_ponds_mil_m3),1),
+                       reg=round(float(a.store_regained_pct),1),days=round(float(a.d_small_dry_days),2),und=round(float(a.drying_undone_pct),1),
+                       km90=round(float(a.d_small_dry90_km)),rech=round(float(a.d_recharge_mm),2),aet=round(float(a.d_aet_mm),2))
+f=gm[(gm.case=='six climate models')&(gm.period=='2041-2070')]
+for a in f.itertuples():
+    if a.measure in G['m']:
+        G['m'][a.measure].setdefault('f',{})[a.stat]=[round(float(a.d_store_mil_m3),1),round(float(a.d_small_dry_days),2),round(float(a.drying_undone_pct),1)]
+D['goals']=G
 v=pd.read_csv(T+'validation_summary.csv'); D['kge']=[dict(p=a.period,c=bool(a.calibrated),n=int(a.n),k=round(a.kge,3)) for a in v.itertuples()]
 h=pd.read_csv(T+'hist_profiles.csv'); D['prof']=[dict(n=a.profile,r=a.river,p=a.period,qn=a.q_mean_natural,qa=a.q_mean_actual,ln=a.q355_natural,la=a.q355_actual,qo=(None if pd.isna(a.q_mean_observed) else a.q_mean_observed),lo=(None if pd.isna(a.q355_observed) else a.q355_observed)) for a in h.itertuples()]
 # --- water use, forest, demand: series kept from the previous payload, tests refreshed from the tables
