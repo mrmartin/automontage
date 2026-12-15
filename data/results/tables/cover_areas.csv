@@ -1,0 +1,70 @@
+source,cover,km2,pct
+"model classes (ESA WorldCover 2021, 10 m)",forest,9961.7,39.25
+"model classes (ESA WorldCover 2021, 10 m)",grass,4259.4,16.78
+"model classes (ESA WorldCover 2021, 10 m)",cropland,8268.84,32.58
+"model classes (ESA WorldCover 2021, 10 m)",cropland_drained,1806.45,7.12
+"model classes (ESA WorldCover 2021, 10 m)",builtup,906.36,3.57
+"model classes (ESA WorldCover 2021, 10 m)",water,176.62,0.7
+CORINE Land Cover 2018 (100 m),Non-irrigated arable land,11053.13,43.55
+CORINE Land Cover 2018 (100 m),Coniferous forest,3840.14,15.13
+CORINE Land Cover 2018 (100 m),Mixed forest,2133.53,8.41
+CORINE Land Cover 2018 (100 m),Land principally occupied by agriculture with significant areas of natural vegetation,1909.55,7.52
+CORINE Land Cover 2018 (100 m),Broad-leaved forest,1857.88,7.32
+CORINE Land Cover 2018 (100 m),Pastures,1463.29,5.77
+CORINE Land Cover 2018 (100 m),Discontinuous urban fabric,1359.6,5.36
+CORINE Land Cover 2018 (100 m),Transitional woodland-shrub,572.8,2.26
+CORINE Land Cover 2018 (100 m),Complex cultivation patterns,362.79,1.43
+CORINE Land Cover 2018 (100 m),Vineyards,286.18,1.13
+CORINE Land Cover 2018 (100 m),Industrial or commercial units,185.11,0.73
+CORINE Land Cover 2018 (100 m),Water bodies,116.06,0.46
+CORINE Land Cover 2018 (100 m),Fruit trees and berry plantations,86.88,0.34
+CORINE Land Cover 2018 (100 m),Sport and leisure facilities,38.3,0.15
+CORINE Land Cover 2018 (100 m),Natural grasslands,23.77,0.09
+CORINE Land Cover 2018 (100 m),Mineral extraction sites,21.93,0.09
+CORINE Land Cover 2018 (100 m),Road and rail networks and associated land,15.75,0.06
+CORINE Land Cover 2018 (100 m),Construction sites,13.75,0.05
+CORINE Land Cover 2018 (100 m),Airports,11.43,0.05
+CORINE Land Cover 2018 (100 m),Green urban areas,7.49,0.03
+CORINE Land Cover 2018 (100 m),Inland marshes,5.86,0.02
+CORINE Land Cover 2018 (100 m),Water courses,5.01,0.02
+CORINE Land Cover 2018 (100 m),Continuous urban fabric,4.43,0.02
+CORINE Land Cover 2018 (100 m),Dump sites,4.13,0.02
+CORINE Land Cover 2018 (100 m),Sparsely vegetated areas,0.35,0.0
+CORINE Land Cover 2018 (100 m),Moors and heathland,0.34,0.0
+CORINE Land Cover 2018 (100 m),Permanently irrigated land,0.08,0.0
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",winter wheat,2918.51,11.5
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",perennial fodder,1184.91,4.67
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",winter rapeseed,1171.88,4.62
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",spring barley,877.01,3.46
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",silage maize,859.19,3.39
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",grain maize,670.15,2.64
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",winter barley,527.79,2.08
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",sunflower,342.97,1.35
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",fallow,299.94,1.18
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",poppy,214.38,0.84
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",pulses,208.56,0.82
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",sugar beet,200.51,0.79
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",spring wheat,159.56,0.63
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",oats,141.09,0.56
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",triticale,98.81,0.39
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",potatoes,88.18,0.35
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",rye,75.65,0.3
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",vegetables,36.16,0.14
+"crops on arable land (sown areas 2021-2025, national mix with regional pattern)",annual fodder,0.0,0.0
+arable land,tile-drained part,1806.45,7.12
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",smrk,4373.18,17.23
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",borovice,1379.69,5.44
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",buk,647.51,2.55
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",ostatní listnaté,571.8,2.25
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",Holina,477.17,1.88
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",habr,344.67,1.36
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",bříza,341.69,1.35
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",dub,287.89,1.13
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",modřín,281.92,1.11
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",akát,256.02,1.01
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",jedle,223.14,0.88
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",olše,217.16,0.86
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",javor,156.4,0.62
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",jasan,143.45,0.57
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",lípa,133.49,0.53
+"tree species (share of stocked forest area, forest plans of the Czech part, applied to all forest)",topoly nešlechtěné,70.73,0.28

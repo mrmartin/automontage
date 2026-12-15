@@ -1,0 +1,61 @@
+cover,label,basis,zone,rain_mm,evaporation_mm,fast_runoff_mm,to_groundwater_mm,evaporation_pct,fast_runoff_pct,to_groundwater_pct,soil_water_mm,groundwater_store_mm
+forest,"forest, today's mix of species",fitted class,basin,661.2,513.5,48.7,99.0,77.7,7.4,15.0,212.1,54.2
+forest,"forest, today's mix of species",fitted class,driest third,537.5,493.5,1.8,42.2,91.8,0.3,7.9,179.3,31.4
+forest,"forest, today's mix of species",fitted class,wettest third,824.5,526.7,134.2,163.6,63.9,16.3,19.8,247.8,80.5
+forest_conifer,"conifer forest (spruce, pine)",assumed 12 % apart,basin,661.2,522.4,46.1,92.8,79.0,7.0,14.0,206.3,50.7
+forest_conifer,"conifer forest (spruce, pine)",assumed 12 % apart,driest third,537.5,497.9,1.5,38.0,92.6,0.3,7.1,173.0,28.3
+forest_conifer,"conifer forest (spruce, pine)",assumed 12 % apart,wettest third,824.5,540.0,127.9,156.6,65.5,15.5,19.0,242.9,77.1
+forest_broadleaved,"broadleaved or mixed forest (beech, oak)",assumed 12 % apart,basin,661.2,494.6,54.6,112.0,74.8,8.3,16.9,224.0,61.9
+forest_broadleaved,"broadleaved or mixed forest (beech, oak)",assumed 12 % apart,driest third,537.5,482.8,2.5,52.1,89.8,0.5,9.7,192.9,38.8
+forest_broadleaved,"broadleaved or mixed forest (beech, oak)",assumed 12 % apart,wettest third,824.5,498.7,148.1,177.7,60.5,18.0,21.5,257.5,87.7
+clearcut,fresh forest clear-cut,fitted to gauges,basin,661.2,358.5,100.0,202.7,54.2,15.1,30.7,285.1,117.2
+clearcut,fresh forest clear-cut,fitted to gauges,driest third,537.5,383.4,15.3,138.7,71.3,2.9,25.8,268.8,104.2
+clearcut,fresh forest clear-cut,fitted to gauges,wettest third,824.5,327.3,240.9,256.3,39.7,29.2,31.1,302.5,127.7
+grass,meadow and pasture,fitted class,basin,661.2,507.4,56.4,97.3,76.7,8.5,14.7,120.9,53.9
+grass,meadow and pasture,fitted class,driest third,537.5,488.6,3.7,45.1,90.9,0.7,8.4,105.8,33.6
+grass,meadow and pasture,fitted class,wettest third,824.5,522.7,148.5,153.3,63.4,18.0,18.6,137.2,76.0
+crop,"arable land, today's mix of crops",fitted class,basin,661.2,510.7,51.9,98.6,77.2,7.8,14.9,207.1,54.1
+crop,"arable land, today's mix of crops",fitted class,driest third,537.5,492.2,2.1,43.1,91.6,0.4,8.0,182.1,32.0
+crop,"arable land, today's mix of crops",fitted class,wettest third,824.5,523.6,141.3,159.6,63.5,17.1,19.4,234.3,78.7
+crop_drained,arable land with tile drains,fitted class,basin,661.2,495.2,86.6,79.4,74.9,13.1,12.0,197.9,43.8
+crop_drained,arable land with tile drains,fitted class,driest third,537.5,487.5,9.8,40.1,90.7,1.8,7.5,180.3,29.8
+crop_drained,arable land with tile drains,fitted class,wettest third,824.5,497.5,204.7,122.2,60.3,24.8,14.8,215.7,59.5
+crop_winter_wheat,winter wheat,literature coefficients,basin,661.2,495.5,56.9,108.8,74.9,8.6,16.4,214.6,59.9
+crop_winter_wheat,winter wheat,literature coefficients,driest third,537.5,482.9,3.0,51.6,89.8,0.6,9.6,191.3,38.0
+crop_winter_wheat,winter wheat,literature coefficients,wettest third,824.5,502.6,152.6,169.3,61.0,18.5,20.5,239.7,83.6
+crop_spring_barley,spring barley,literature coefficients,basin,661.2,468.5,65.7,127.0,70.9,9.9,19.2,227.3,71.0
+crop_spring_barley,spring barley,literature coefficients,driest third,537.5,465.5,4.8,67.1,86.6,0.9,12.5,206.4,49.7
+crop_spring_barley,spring barley,literature coefficients,wettest third,824.5,466.0,171.6,186.9,56.5,20.8,22.7,249.6,92.5
+crop_winter_rapeseed,winter rapeseed,literature coefficients,basin,661.2,505.8,53.1,102.3,76.5,8.0,15.5,211.0,56.0
+crop_winter_rapeseed,winter rapeseed,literature coefficients,driest third,537.5,489.6,2.3,45.6,91.1,0.4,8.5,186.3,33.5
+crop_winter_rapeseed,winter rapeseed,literature coefficients,wettest third,824.5,516.2,144.2,164.1,62.6,17.5,19.9,237.6,80.8
+crop_grain_maize,maize,literature coefficients,basin,661.2,511.6,52.4,97.2,77.4,7.9,14.7,197.1,53.8
+crop_grain_maize,maize,literature coefficients,driest third,537.5,492.1,2.6,42.7,91.6,0.5,8.0,171.3,32.1
+crop_grain_maize,maize,literature coefficients,wettest third,824.5,525.3,141.8,157.4,63.7,17.2,19.1,225.9,78.0
+crop_sugar_beet,sugar beet,literature coefficients,basin,661.2,529.4,46.5,85.3,80.1,7.0,12.9,187.7,46.9
+crop_sugar_beet,sugar beet,literature coefficients,driest third,537.5,501.3,1.8,34.4,93.3,0.3,6.4,161.1,25.9
+crop_sugar_beet,sugar beet,literature coefficients,wettest third,824.5,552.6,128.0,143.9,67.0,15.5,17.4,217.6,71.2
+crop_potatoes,potatoes,literature coefficients,basin,661.2,503.2,54.9,103.1,76.1,8.3,15.6,205.0,57.1
+crop_potatoes,potatoes,literature coefficients,driest third,537.5,487.3,2.8,47.3,90.7,0.5,8.8,180.4,35.4
+crop_potatoes,potatoes,literature coefficients,wettest third,824.5,513.3,147.8,163.4,62.3,17.9,19.8,232.1,80.9
+crop_sunflower,sunflower,literature coefficients,basin,661.2,491.7,58.6,111.0,74.4,8.9,16.8,210.7,61.7
+crop_sunflower,sunflower,literature coefficients,driest third,537.5,480.8,3.5,53.2,89.5,0.7,9.9,186.6,39.8
+crop_sunflower,sunflower,literature coefficients,wettest third,824.5,496.3,156.2,172.1,60.2,18.9,20.9,237.2,85.2
+crop_perennial_fodder,"clover, alfalfa and grass on arable land",literature coefficients,basin,661.2,554.1,38.2,68.9,83.8,5.8,10.4,178.0,37.2
+crop_perennial_fodder,"clover, alfalfa and grass on arable land",literature coefficients,driest third,537.5,513.3,0.8,23.4,95.5,0.1,4.3,150.2,17.5
+crop_perennial_fodder,"clover, alfalfa and grass on arable land",literature coefficients,wettest third,824.5,591.6,108.0,124.9,71.8,13.1,15.1,209.4,61.6
+crop_fallow,fallow (weedy),literature coefficients,basin,661.2,520.2,48.7,92.4,78.7,7.4,14.0,201.7,50.5
+crop_fallow,fallow (weedy),literature coefficients,driest third,537.5,497.7,1.7,38.0,92.6,0.3,7.1,175.3,28.3
+crop_fallow,fallow (weedy),literature coefficients,wettest third,824.5,536.6,133.9,153.9,65.1,16.2,18.7,230.5,75.9
+bare,bare soil all year,literature coefficient,basin,661.2,318.3,113.8,229.2,48.1,17.2,34.7,281.0,133.5
+bare,bare soil all year,literature coefficient,driest third,537.5,348.6,21.6,167.3,64.9,4.0,31.1,273.2,125.7
+bare,bare soil all year,literature coefficient,wettest third,824.5,283.3,265.3,276.0,34.4,32.2,33.5,290.1,137.7
+builtup,"built-up area (houses, gardens, streets)",fitted class,basin,661.2,387.8,157.6,115.8,58.7,23.8,17.5,139.0,64.5
+builtup,"built-up area (houses, gardens, streets)",fitted class,driest third,537.5,390.9,86.5,60.1,72.7,16.1,11.2,126.0,44.6
+builtup,"built-up area (houses, gardens, streets)",fitted class,wettest third,824.5,379.2,272.5,172.8,46.0,33.1,21.0,152.4,85.2
+sealed,"sealed surface (parking lot, roof, road)",class limit,basin,661.2,27.8,633.4,0.0,4.2,95.8,0.0,0.0,0.4
+sealed,"sealed surface (parking lot, roof, road)",class limit,driest third,537.5,36.2,501.3,0.0,6.7,93.3,0.0,0.0,0.4
+sealed,"sealed surface (parking lot, roof, road)",class limit,wettest third,824.5,15.5,809.0,0.0,1.9,98.1,0.0,0.0,0.4
+water,open water and wetland,class,basin,661.2,559.4,101.8,0.0,84.6,15.4,0.0,71.3,0.4
+water,open water and wetland,class,driest third,537.5,527.4,10.1,0.0,98.1,1.9,0.0,45.2,0.4
+water,open water and wetland,class,wettest third,824.5,578.3,246.2,0.0,70.1,29.9,0.0,99.0,0.4
