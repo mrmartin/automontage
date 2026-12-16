@@ -1,0 +1,9 @@
+portfolio,models,days_median,days_min,days_max,store_median,store_min,store_max,d_days_median,d_days_min,d_days_max,d_store_median,d_store_min,d_store_max
+today's system,6,123.66,64.61,181.57,6275.93,5036.1,7634.05,,,,,,
+everything for the streams,6,96.2,40.77,152.89,6865.06,5495.55,8463.62,-27.66,-29.42,-23.84,589.12,459.45,829.57
+everything for stored water,6,100.53,42.95,158.06,7518.64,6122.79,9147.87,-23.05,-24.36,-21.66,1242.71,1086.69,1513.82
+"half of everything, for the streams",6,106.13,49.14,163.15,6603.49,5289.3,8095.89,-17.61,-18.65,-15.47,327.56,253.2,461.84
+"half of everything, for both goals",6,108.28,50.09,165.81,6931.69,5599.67,8447.25,-15.35,-16.05,-14.52,655.75,563.57,813.2
+"no change of crops or land use, full",6,101.81,45.24,158.5,6722.73,5381.02,8271.61,-21.85,-23.07,-19.37,446.8,344.92,637.56
+"no change of crops or land use, half",6,108.74,51.24,165.75,6543.61,5239.55,8019.83,-14.92,-15.81,-13.37,267.68,203.45,385.78
+25 mil. m3 of retention where it works best,6,116.92,58.4,174.47,6366.06,5099.5,7765.97,-6.61,-7.09,-6.21,90.13,63.4,131.92

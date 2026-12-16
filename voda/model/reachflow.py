@@ -23,9 +23,28 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from numba import njit
+from numba import njit, prange
 
-STATS = ["q_mean", "q_summer", "q355", "q330", "dry_days", "q_max"]
+STATS = ["q_mean", "q_summer", "q355", "q330", "dry_days", "q_max", "dry_base"]
+# dry_days: days with less than the threshold in the channel, whatever the source of the water.
+# dry_base: days on which groundwater does not feed the reach. Storm pulses do not count as flow: the fast
+#           runoff of the unit is left out and what enters from upstream units is taken as its lowest value
+#           of the last BASE_WINDOW days. A brook that runs only for a day after rain is dry by this count.
+BASE_WINDOW = 5
+
+
+@njit(cache=True, parallel=True)
+def trailing_min(q, w):
+    """Lowest value of the last w days, for each row of q (N, nt)."""
+    out = np.empty_like(q)
+    for u in prange(q.shape[0]):
+        for t in range(q.shape[1]):
+            m = q[u, t]
+            for j in range(1, w):
+                if t - j >= 0 and q[u, t - j] < m:
+                    m = q[u, t - j]
+            out[u, t] = m
+    return out
 
 
 @njit(cache=True)
@@ -110,6 +129,7 @@ def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, pe
     kern = np.ones(5, np.float32) / 5
     groups = reaches.groupby("uid").indices
     up_units = pd.Series(np.arange(basin.n)).groupby(basin.down).apply(list).to_dict()
+    qb_u = trailing_min(q_u, BASE_WINDOW)
     for u, pos in groups.items():
         pos = np.asarray(pos)
         nr = len(pos)
@@ -151,7 +171,7 @@ def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, pe
             base_ref = float(base_ref_units[u])
             base = base[use]
         # routed inflows from upstream units enter at the reach their outlet reach points to
-        ins, at = [], []
+        ins, insb, at = [], [], []
         outlet_local = int(desc[0])
         for v in up_units.get(u, []):
             vr = groups.get(v)
@@ -161,6 +181,7 @@ def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, pe
                 vo = vpos[np.argmax(reaches.up_area_km2.values[vpos])]
                 tgt = local.get(int(nxt[vo]), outlet_local)
             ins.append(q_u[v].astype(np.float64) if use is None else q_u[v][use].astype(np.float64))
+            insb.append(qb_u[v].astype(np.float64) if use is None else qb_u[v][use].astype(np.float64))
             at.append(tgt)
         ntu = len(base)
         inflow = np.array(ins) if ins else np.zeros((0, ntu))
@@ -169,6 +190,9 @@ def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, pe
         quick = quick_u[u].astype(np.float64) if use is None else quick_u[u][use].astype(np.float64)
         _unit_reaches(quick, base, wq.astype(np.float64), wb.astype(np.float64), area,
                       nxt_local, order_local, up_rank_len, beta, base_ref, inflow, inflow_at, out)
+        outb = np.zeros((nr, ntu))
+        _unit_reaches(np.zeros(ntu), base, wq.astype(np.float64), wb.astype(np.float64), area, nxt_local, order_local,
+                      up_rank_len, beta, base_ref, np.array(insb) if insb else np.zeros((0, ntu)), inflow_at, outb)
         thr = dry_threshold_ls / 1000.0
         c = 0
         for p, m in pm.items():
@@ -180,6 +204,7 @@ def reach_statistics(basin, res, reaches: pd.DataFrame, rattrs: pd.DataFrame, pe
             result[pos, c + 3] = np.quantile(o, 1 - 330 / 365.25, axis=1)
             result[pos, c + 4] = (o < thr).sum(1) / years
             result[pos, c + 5] = o.max(1)
+            result[pos, c + 6] = (outb[:, m] < thr).sum(1) / years
             c += len(STATS)
     return pd.DataFrame(result, index=reaches.rid.values, columns=cols)
 
@@ -193,16 +218,29 @@ def reference_base(base_u, time, ref_period=("1961-01-01", "1990-12-31")) -> np.
 SMALL = (1, 2)       # stream orders counted as small streams
 
 
-def drying_summary(st: pd.DataFrame, ref: pd.Series, reaches: pd.DataFrame, period: str, worse_by=10.0) -> dict:
+def drying_summary(st: pd.DataFrame, ref, reaches: pd.DataFrame, period: str, worse_by=10.0) -> dict:
     """Dry days of small streams in one period of one run, against the reference dry days of the same reaches.
 
     st: reach statistics of the run; ref: dry days per reach in the reference period of the historical run.
     Lengths in km. 'worse_km': length that is dry at least worse_by more days a year than in the reference.
     """
     r = reaches.set_index("rid")
+    out = {}
+    if isinstance(ref, pd.DataFrame):               # columns dry_days, dry_base: both counts
+        if "dry_base" in ref and f"{period}:dry_base" in st:
+            db = st[f"{period}:dry_base"].reindex(r.index).astype(float)
+            rb = ref["dry_base"].reindex(r.index).astype(float)
+            for name, sel in (("o1", r.strahler == 1), ("o2", r.strahler == 2), ("small", r.strahler.isin(SMALL))):
+                L = r.length_m[sel].values / 1e3
+                dd, rr = db[sel].values, rb[sel].values
+                out[f"{name}:dry_base"] = float((dd * L).sum() / L.sum())
+                out[f"{name}:ref_dry_base"] = float((rr * L).sum() / L.sum())
+                out[f"{name}:dry90_base_km"] = float(L[dd > 90].sum())
+                out[f"{name}:ref_dry90_base_km"] = float(L[rr > 90].sum())
+                out[f"{name}:worse_base_km"] = float(L[dd > rr + worse_by].sum())
+        ref = ref["dry_days"]
     d = st[f"{period}:dry_days"].reindex(r.index).astype(float)
     ref = ref.reindex(r.index).astype(float)
-    out = {}
     for name, sel in (("o1", r.strahler == 1), ("o2", r.strahler == 2), ("small", r.strahler.isin(SMALL))):
         L = r.length_m[sel].values / 1e3
         dd, rr = d[sel].values, ref[sel].values

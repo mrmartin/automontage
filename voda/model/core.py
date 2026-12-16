@@ -29,15 +29,21 @@ CLASS_NAMES = ["forest", "grass", "cropland", "cropland_drained", "builtup", "wa
 
 # index of the per-unit output fluxes
 SNOW_COVER_MM = 10.0      # snow water at which the ground counts as fully covered
-OUT_NAMES = ["runoff", "quick", "base", "aet", "recharge", "swe", "soil_rel", "drain", "lz", "pet_eff", "soil_mm", "uz"]
-(O_RUNOFF, O_QUICK, O_BASE, O_AET, O_RECH, O_SWE, O_SOIL, O_DRAIN, O_LZ, O_PET, O_SOILMM, O_UZ) = range(12)
+OUT_NAMES = ["runoff", "quick", "base", "aet", "recharge", "swe", "soil_rel", "drain", "lz", "pet_eff", "soil_mm", "uz", "ret"]
+(O_RUNOFF, O_QUICK, O_BASE, O_AET, O_RECH, O_SWE, O_SOIL, O_DRAIN, O_LZ, O_PET, O_SOILMM, O_UZ, O_RET) = range(13)
 RIP_CAP = 0.7      # largest share of base flow that valley-floor vegetation can take
+RET_DEPTH_MM = 500.0   # mean depth of small retention features (ASSUMED): their water surface is capacity / depth
+RET_KC = 1.05          # open-water evaporation of the retention features, as for the water class
 
 
 @njit(cache=True, fastmath=True)
 def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
-          k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, veg, vidx, state, out, out_mask, cls_out):
-    """Run one unit through time. state = [swe(K), S(K), UZ, LZ1, LZ2] updated in place.
+          k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, rcap, veg, vidx, state, out, out_mask, cls_out):
+    """Run one unit through time. state = [swe(K), S(K), UZ, LZ1, LZ2, R] updated in place.
+    R: small retention store (measures; see snow_p[9:12]). With capacity rcap (mm over the unit) it takes the
+    share rcatch of the day's fast runoff while there is room, loses open-water evaporation on its water
+    surface and lets the share rkinf of its content a day soak to groundwater. soak: share of the runoff of
+    sealed surfaces led into the ground instead of the sewer.
     veg (K, nv): vegetation-history factor on kc and interception capacity, read at vidx[t]
     (one column of ones when vegetation is held constant). frac (K, nv // 12 or 1): land-cover
     shares by year, read at vidx[t] // 12."""
@@ -47,11 +53,13 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
     sstep = snow_p[5]
     icap = snow_p[6]
     xshare = snow_p[7]
+    rkinf, rcatch, soak = snow_p[9], snow_p[10], snow_p[11]
     swe = state[0:K_CLASSES]
     S = state[K_CLASSES:2 * K_CLASSES]
     UZ = state[2 * K_CLASSES]
     LZ1 = state[2 * K_CLASSES + 1]
     LZ2 = state[2 * K_CLASSES + 2]
+    R = state[2 * K_CLASSES + 3]
     for t in range(nt):
         p = P[t]
         tt = T[t]
@@ -70,6 +78,7 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
         eff_u = 0.0      # effective water reaching the unit stores
         direct_u = 0.0   # impervious + open-water direct runoff
         drain_u = 0.0
+        soak_u = 0.0
         aet_u = 0.0
         swe_u = 0.0
         soil_u = 0.0
@@ -131,6 +140,9 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
             # --- impervious share
             dr = imperv[k] * water
             water -= dr
+            if soak > 0.0 and dr > 0.0:
+                soak_u += f * soak * dr
+                dr -= soak * dr
             # --- rain too heavy for the soil to take in: a share of the day's water above 'icap' runs off
             dx = 0.0
             if xshare > 0.0 and water > icap:
@@ -196,14 +208,30 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
         q0 = k0 * (UZ - uzl) if UZ > uzl else 0.0
         q1 = k1 * UZ
         UZ -= q0 + q1
-        rech = perc * (1.0 - loss)       # 'loss' leaves the surface catchment as deep/regional flow
+        rech = perc * (1.0 - loss) + soak_u       # 'loss' leaves the surface catchment as deep/regional flow
+        quick = direct_u + drain_u + q0 + q1
+        if rcap > 0.0:
+            cin = rcatch * quick
+            if cin > rcap - R:
+                cin = rcap - R
+            if cin < 0.0:
+                cin = 0.0
+            R += cin
+            quick -= cin
+            ev = pe * RET_KC * R / RET_DEPTH_MM
+            if ev > R:
+                ev = R
+            R -= ev
+            aet_u += ev
+            inf = rkinf * R
+            R -= inf
+            rech += inf
         LZ1 += rech * (1.0 - fslow)
         LZ2 += rech * fslow
         b1 = k2 * LZ1
         b2 = k3 * LZ2
         LZ1 -= b1
         LZ2 -= b2
-        quick = direct_u + drain_u + q0 + q1
         base = b1 + b2
         # vegetation of valley floors reaches the shallow groundwater: on the share 'rip' of the unit
         # the evaporative demand the soil could not meet is taken from base flow
@@ -237,37 +265,40 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
             out[O_SOILMM, t] = soil_abs
         if out_mask[O_UZ]:
             out[O_UZ, t] = UZ
+        if out_mask[O_RET]:
+            out[O_RET, t] = R
     state[2 * K_CLASSES] = UZ
     state[2 * K_CLASSES + 1] = LZ1
     state[2 * K_CLASSES + 2] = LZ2
+    state[2 * K_CLASSES + 3] = R
 
 
 @njit(parallel=True, cache=True, fastmath=True)
 def run_units(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
-              k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, veg, vidx, state, out, out_mask):
+              k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, rcap, veg, vidx, state, out, out_mask):
     """All units. veg (N,K,nv), vidx (nt,): vegetation-history factors (see _unit). Shapes: P,T,PET (N,nt); frac,smax,beta,ddf,imperv,kd,fd (N,K) or (K,);
     kc,imax (K,366->12 months index via doy holding month 0..11); unit params (N,).
     state (N, 2K+3); out (n_out, N, nt) with out_mask (n_out,) selecting which to fill."""
     n = P.shape[0]
     for u in prange(n):
         _unit(P[u], T[u], PET[u], doy, frac[u], smax[u], beta[u], lp[u], kc, imax, ddf[u], imperv,
-              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u], rip[u],
+              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u], rip[u], rcap[u],
               veg[u], vidx, state[u], out[:, u, :], out_mask, None)
 
 
 @njit(parallel=True, cache=True, fastmath=True)
 def run_units_classes(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
-                      k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, veg, vidx, state, out, out_mask, cls_out):
+                      k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, rcap, veg, vidx, state, out, out_mask, cls_out):
     """As run_units, additionally storing per-class water yield (N,K,nt) for reach-level downscaling."""
     n = P.shape[0]
     for u in prange(n):
         _unit(P[u], T[u], PET[u], doy, frac[u], smax[u], beta[u], lp[u], kc, imax, ddf[u], imperv,
-              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u], rip[u],
+              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u], rip[u], rcap[u],
               veg[u], vidx, state[u], out[:, u, :], out_mask, cls_out[u])
 
 
 def initial_state(n_units: int, smax: np.ndarray, lz1=20.0, lz2=150.0) -> np.ndarray:
-    st = np.zeros((n_units, 2 * K_CLASSES + 3), dtype=np.float32)
+    st = np.zeros((n_units, 2 * K_CLASSES + 4), dtype=np.float32)
     st[:, K_CLASSES:2 * K_CLASSES] = 0.6 * smax
     st[:, 2 * K_CLASSES + 1] = lz1
     st[:, 2 * K_CLASSES + 2] = lz2

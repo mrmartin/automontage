@@ -1,0 +1,36 @@
+portfolio,ret_catch,days_to_soak,dryb_small,goal2_pct,store_total,goal1_pct
+everything for the streams,0.5,10,88.14,94.06,7015.28,94.08
+everything for stored water,0.5,10,93.36,77.35,7666.43,197.97
+"half of everything, for the streams",0.5,10,98.68,60.3,6757.29,52.92
+"half of everything, for both goals",0.5,10,101.28,51.97,7083.26,104.92
+"no change of crops or land use, full",0.5,10,95.35,70.97,6842.69,66.54
+"no change of crops or land use, half",0.5,10,102.16,49.14,6679.57,40.52
+25 mil. m3 of retention where it works best,0.5,10,110.64,21.99,6513.41,14.01
+everything for the streams,0.25,10,90.46,86.64,6956.6,84.72
+everything for stored water,0.25,10,95.68,69.9,7608.68,188.75
+"half of everything, for the streams",0.25,10,101.15,52.38,6717.99,46.65
+"half of everything, for both goals",0.25,10,103.83,43.8,7042.55,98.43
+"no change of crops or land use, full",0.25,10,97.65,63.6,6785.72,57.45
+"no change of crops or land use, half",0.25,10,104.71,41.0,6639.07,34.06
+25 mil. m3 of retention where it works best,0.25,10,112.8,15.07,6488.78,10.08
+everything for the streams,0.75,10,86.61,98.96,7054.18,100.28
+everything for stored water,0.75,10,91.8,82.33,7704.83,204.09
+"half of everything, for the streams",0.75,10,96.88,66.07,6784.59,57.27
+"half of everything, for both goals",0.75,10,99.4,57.98,7111.73,109.47
+"no change of crops or land use, full",0.75,10,93.82,75.85,6880.25,72.54
+"no change of crops or land use, half",0.75,10,100.3,55.11,6707.81,45.02
+25 mil. m3 of retention where it works best,0.75,10,109.09,26.96,6529.62,16.59
+everything for the streams,0.5,30,88.52,92.84,6970.48,86.93
+everything for stored water,0.5,30,93.73,76.15,7622.32,190.93
+"half of everything, for the streams",0.5,30,99.7,57.04,6720.22,47.0
+"half of everything, for both goals",0.5,30,102.27,48.79,7046.27,99.02
+"no change of crops or land use, full",0.5,30,95.73,69.73,6798.42,59.48
+"no change of crops or land use, half",0.5,30,103.16,45.94,6642.52,34.61
+25 mil. m3 of retention where it works best,0.5,30,111.91,17.94,6481.99,8.99
+everything for the streams,0.5,3,87.79,95.18,7063.37,101.75
+everything for stored water,0.5,3,93.01,78.45,7713.93,205.55
+"half of everything, for the streams",0.5,3,97.78,63.18,6810.53,61.41
+"half of everything, for both goals",0.5,3,100.39,54.82,7136.81,113.47
+"no change of crops or land use, full",0.5,3,94.99,72.1,6890.4,74.15
+"no change of crops or land use, half",0.5,3,101.26,52.02,6733.32,49.09
+25 mil. m3 of retention where it works best,0.5,3,109.58,25.38,6560.72,21.56

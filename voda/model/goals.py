@@ -89,7 +89,10 @@ def _inputs():
     re = pd.read_parquet(project.ROOT / "data/model/reaches.parquet")
     ra = pd.read_parquet(project.ROOT / "data/model/reach_attrs.parquet")
     base_ref = np.load(project.ROOT / "data/model/reach_base_ref.npy")
-    ref_dry = pd.read_parquet(OUT / "hist_reaches.parquet")["1961-1990:dry_days"]
+    hr = pd.read_parquet(OUT / "hist_reaches.parquet")
+    ref_dry = pd.DataFrame({"dry_days": hr["1961-1990:dry_days"]})
+    if "1961-1990:dry_base" in hr:
+        ref_dry["dry_base"] = hr["1961-1990:dry_base"]
     return re, ra, base_ref, ref_dry
 
 
@@ -109,7 +112,8 @@ def reference():
     st = reachflow.reach_statistics(b, res, re, ra, {p: _dates(p) for p in periods}, base_ref_units=base_ref)
     st.index.name = "rid"
     st.to_parquet(OUT / "hist_reaches.parquet")
-    rows, sto, _ = _score(b, res, h, periods, re, ra, base_ref, st["1961-1990:dry_days"])
+    rows, sto, _ = _score(b, res, h, periods, re, ra, base_ref,
+                          pd.DataFrame({"dry_days": st["1961-1990:dry_days"], "dry_base": st["1961-1990:dry_base"]}))
     sto.resample("MS").mean().round(3).to_parquet(OUT / "hist_storage_m.parquet")
     pd.DataFrame(rows).assign(climate="hist", measure="history").to_parquet(OUT / "hist_scores.parquet")
     print("reference done")

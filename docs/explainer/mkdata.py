@@ -67,6 +67,33 @@ for a in f.itertuples():
     if a.measure in G['m']:
         G['m'][a.measure].setdefault('f',{})[a.stat]=[round(float(a.d_store_mil_m3),1),round(float(a.d_small_dry_days),2),round(float(a.drying_undone_pct),1)]
 D['goals']=G
+# levers, surrogate and optimiser
+import os
+lr=pd.read_csv(T+'levers_runs.csv'); le=pd.read_csv(T+'levers_effects.csv'); lc=pd.read_csv(T+'levers_chosen.csv')
+lref=pd.read_csv(T+'levers_reference.csv').set_index('item'); lfit=pd.read_csv(T+'levers_surrogate_fit.csv').set_index('output')
+def _lvlab(r):
+    k=r.lever
+    geo={'ret_crystalline':('crystalline rock',9131),'ret_flysch':('the flysch',6187),'ret_neogene':('the Neogene basins',6606),'ret_culm':('the Culm',2168),'ret_cretaceous_perm':('Cretaceous and Permian rock',1287)}
+    if k in geo: return 'Retention in %s, %d mil. m³'%(geo[k][0],round(6*geo[k][1]/1000))
+    if k=='fodder': return 'Perennial fodder %d %% of arable land (today %d %%)'%(round(100*r.value),round(100*r.today))
+    if k=='spring': return 'Spring cereals %d %% of arable land (today %d %%)'%(round(100*r.value),round(100*r.today))
+    return {'drains':'All tile drains closed','forest_mix':'All conifer stands to broadleaved or mixed','unseal':'All runoff of sealed surfaces soaked away',
+            'soil_cap':'Soil care: 20 % more water held for plants','to_grass':'30 % of arable land to grass','to_forest':'20 % of arable land to forest',
+            'ponds':'Ponds and wetlands on 3 % of farmland'}[k]
+LV=dict(today=dict(store=round(float(lref.loc['today (2011-2025)','store_mil_m3']),1),days=round(float(lref.loc['today (2011-2025)','days_without_groundwater_flow']),1),any=round(float(lref.loc['today (2011-2025)','days_any_flow']),1)),
+        ref=dict(store=round(float(lref.loc['1961-1990','store_mil_m3']),1),days=round(float(lref.loc['1961-1990','days_without_groundwater_flow']),1),any=round(float(lref.loc['1961-1990','days_any_flow']),1)),
+        fit=dict(n=int(len(lr)),days=[round(float(lfit.loc['dryb_small','rmse']),1),round(float(lfit.loc['dryb_small','r2']),2)],store=[round(float(lfit.loc['store_total','rmse'])),round(float(lfit.loc['store_total','r2']),2)]),
+        runs=[[round(float(a.goal1_pct),1),round(float(a.goal2_pct),1),int(a.front),0 if str(a.round)=='0' else 1] for a in lr.itertuples()],
+        eff=[dict(n=_lvlab(a),s=round(float(a.d_store_mil_m3)),g1=round(float(a.goal1_pct),1),d=round(float(a.d_days_without_groundwater_flow),1),g2=round(float(a.goal2_pct),1),q=round(float(a.d_q355_outlet),2)) for a in le.itertuples()],
+        port=[dict(n=a.portfolio.replace('m3','m³'),g1=round(float(a.goal1_pct)),g2=round(float(a.goal2_pct)),days=round(float(a.days_without_groundwater_flow)),km=round(float(a.goal2_km_pct)),q=round(float(a.q355_outlet_pct)),qm=round(float(a.qmean_outlet_pct)),
+                   ret=round(float(a.retention_mil_m3)),forest=round(float(a.forest_converted_km2)),drains=round(float(a.drains_closed_km2)),seal=round(float(a.sealed_soaked_km2)),spring=round(100*float(a.spring)),fodder=round(100*float(a.fodder)),soil=round(float(a.soil_care_pct)),ponds=round(float(a.ponds_km2)),tofor=round(float(a.arable_to_forest_km2))) for a in lc.itertuples()])
+if os.path.exists(T+'levers_chosen_future.csv'):
+    lf=pd.read_csv(T+'levers_chosen_future.csv')
+    LV['fut']={a.portfolio.replace('m3','m³'):[round(float(a.days_median)),round(float(a.days_min)),round(float(a.days_max)),int(a.models)] for a in lf.itertuples()}
+if os.path.exists(T+'levers_chosen_assumptions.csv'):
+    la=pd.read_csv(T+'levers_chosen_assumptions.csv')
+    LV['ass']={n.replace('m3','m³'):[round(float(g.goal2_pct.min())),round(float(g.goal2_pct.max()))] for n,g in la.groupby('portfolio')}
+D['levers']=LV
 v=pd.read_csv(T+'validation_summary.csv'); D['kge']=[dict(p=a.period,c=bool(a.calibrated),n=int(a.n),k=round(a.kge,3)) for a in v.itertuples()]
 h=pd.read_csv(T+'hist_profiles.csv'); D['prof']=[dict(n=a.profile,r=a.river,p=a.period,qn=a.q_mean_natural,qa=a.q_mean_actual,ln=a.q355_natural,la=a.q355_actual,qo=(None if pd.isna(a.q_mean_observed) else a.q_mean_observed),lo=(None if pd.isna(a.q355_observed) else a.q355_observed)) for a in h.itertuples()]
 # --- water use, forest, demand: series kept from the previous payload, tests refreshed from the tables

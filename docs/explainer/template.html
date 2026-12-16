@@ -229,7 +229,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><strong>The bark-beetle clear-cuts are measurable, and they add water.</strong> Where much of a catchment was cut in 2018–2023, summer flow rose 16 % against the model. That is about +4 % of basin flow now, and it fades as the forest regrows.</li>
     <li><strong>Reservoirs raise low flow up to threefold below the big dams,</strong> and they follow their own rules in the model. The Morava above the Dyje has little storage and shows the decline most.</li>
     <li><strong>The future median is no longer mild.</strong> Runoff in 2041–2070 is 6.4 % (middle path) to 14.6 % (high path) below 1981–2010, and that is still on the hopeful side: climate models expect a little more rain, and the last 15 years were drier than 97 % of their runs.</li>
-    <li><strong>No tested measure brings the small streams back.</strong> The basin holds 9 % less water than in 1961–1990 and small streams are dry 100 days a year instead of 77. Reservoirs hold the most water but reach no small stream. Soil care holds water for crops, not for brooks. Mixed forest and closed drains help both goals, by a few per cent. Only added water or storage lifts low flow on the large rivers.</li>
+    <li><strong>Both goals are within reach in the model, at a very large scale.</strong> The basin holds 9 % less water than in 1961–1990 and small streams are dry 100 days a year instead of 77. No single measure changes that much. An optimiser over fourteen levers finds that broadleaved forest in place of conifers, small retention in the flysch, soaking away sealed runoff and closed drains, all near their technical maximum, close 71 % of the stream gap; with crop changes 94 %. Half the programme closes about half. Reservoirs hold the most water but reach no small stream.</li>
   </ul>
   </div>
 </section>
@@ -702,7 +702,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   </figure>
   <div class="text">
   <ul>
-    <li><strong>No tested measure brings the small streams back.</strong> <span id="t-ggap"></span> The best measure takes back 8 % of the extra dry days.</li>
+    <li><strong>No single measure at its tested size brings the small streams back.</strong> <span id="t-ggap"></span> The best takes back 8 % of the extra dry days. What a full programme can do is in the second part below.</li>
     <li><strong>Reservoirs hold the most water and reach no small stream.</strong> All 28 protected sites would hold 391 mil. m³ (62 % of the loss), the six planned ones 51. They stand on larger streams. Below them low flow rises several-fold (Vlára below Vlachovice 0.02 → 0.30 m³/s); above them nothing changes.</li>
     <li><strong>Soil care holds water where crops use it.</strong> Soils hold 263 mil. m³ more. That water evaporates through the crop (+3.1 mm a year), so groundwater gets 2.1 mm less and small streams are dry 2.4 days longer. For the field this is the aim; for the brook it is a loss.</li>
     <li><strong>Mixed forest and closed drains serve both goals.</strong> Mixed stands on the beetle clearings: +43 mil. m³ and 1.8 fewer dry days. Drains closed on half the drained cropland: +13 mil. m³ and 0.3 days. Both send more water to groundwater.</li>
@@ -713,8 +713,47 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><strong>The climate models put 2041–2070 near today, with a wide range.</strong> <span id="t-gfut"></span></li>
   </ul>
   </div>
-  <div class="note">
-    <p><strong>How sure is this?</strong> Differences between measures are firmer than the levels. Four limits matter for these two goals. The model counts soil care as 15 % more water held for plants and nothing else; in the field it also lets storm rain soak in instead of running off, and with that the result for streams could turn positive. Measures aimed at headwater streams themselves are not in the model: restored channels, small check dams, beaver wetlands, infiltration strips. Dry days of a single brook are indicative; no field survey of drying was available. And the reference is 1961–1990, because records start in 1961; the landscape before drainage and straightened streams is not reconstructed.</p>
+    <h3>What it would take: fourteen levers and an optimiser</h3>
+  <p class="text">The list above has fixed sizes. Here every measure is a lever that can sit anywhere between today and a technical maximum. Two things the list lacked are added: small retention that soaks storm runoff into the ground, placed by rock type, and soaking away the runoff of sealed surfaces. <span id="t-lvn"></span></p>
+  <p class="text"><strong>A fairer count for goal 2.</strong> The count used above takes any water in the channel as flow, also the pulse after a shower. From here on a small stream flows only when groundwater feeds it. <span id="t-lvref"></span></p>
+  <div class="two">
+    <figure>
+      <h4>Both goals at once: every model run</h4>
+      <p class="sub">Share of each gap to 1961–1990 closed, %. One dot is one lever setting run with the model.</p>
+      <div class="legend" id="lg-lvruns"></div>
+      <div class="chart" id="c-lvruns"></div>
+      <figcaption>The upper right corner is both goals met. Random settings (grey) scatter widely; the optimiser's settings (blue) line the edge. Hover the red dots for the named portfolios.</figcaption>
+    </figure>
+    <figure>
+      <h4 id="lv-title">Each lever alone, at the end of its range</h4>
+      <p class="sub" id="lv-sub"></p>
+      <div class="seg" role="group" aria-label="Goal" id="seg-lv">
+        <button type="button" data-k="g2" aria-pressed="true">Small streams</button><button type="button" data-k="g1" aria-pressed="false">Water held</button>
+      </div>
+      <div id="c-lveff"></div>
+      <figcaption>Observed climate 2011–2025. Retention: 6 mm over the area of each rock type. Right is towards the goal.</figcaption>
+    </figure>
+  </div>
+  <figure>
+    <h4>Portfolios found by the optimiser</h4>
+    <p class="sub">Model runs, observed climate 2011–2025. "Half of everything" lets every lever go half of the way to the end of its range.</p>
+    <div class="tw"><table id="t-lvport"></table></div>
+    <figcaption id="cap-lvport"></figcaption>
+  </figure>
+  <div class="text">
+  <ul>
+    <li><strong>In the model both goals are within reach, but only with nearly everything at its maximum.</strong> All helpful levers at the end of their range close 94 % of both gaps. Half of everything closes 60 % of the stream gap, a quarter 41 %.</li>
+    <li><strong>The optimum is not subtle.</strong> Every lever that helps goes to its limit; no clever mix beats that. What the search adds is the order: forest conversion first (28 % of the stream gap alone), retention in the flysch (22 %), soaking away sealed runoff (19 %), more spring cereals (13 %), less perennial fodder (8 %).</li>
+    <li><strong>Where retention is built decides what it does.</strong> The flysch of the east lets little water into the ground, so most rain runs off fast and holding it back pays. 37 mil. m³ there take back 6.8 days; 55 mil. m³ on crystalline rock take back 1.8. Returns fall off fast: the best 25 mil. m³ close 22 % of the gap, 100 mil. m³ close 30 %.</li>
+    <li><strong>Without touching crops or land use,</strong> the full programme (drains, forest, retention, sealed surfaces) closes 71 % of the stream gap and half of it 49 %.</li>
+    <li><strong>Two levers serve one goal and hurt the other.</strong> Soil care and ponds add the most stored water and cost small streams 4 and 1 days. Stored water can be pushed to twice its gap; the streams then stop at 77 %.</li>
+    <li><strong>The large rivers gain too:</strong> low flow at the outlet +22 % and mean flow +10 % with the full programme, because less water evaporates.</li>
+    <li><strong>Under six climate models the gains hold.</strong> <span id="t-lvfut"></span></li>
+  </ul>
+  </div>
+<div class="note">
+    <p><strong>How sure is this?</strong> The optimiser's answer is as good as the levers it was given. The size of the programme is the finding: the full version means 6,300 km² of conifer forest converted, 150 mil. m³ of small retention, all sealed ground disconnected from the sewers and spring cereals on 40 % of the arable land. No costs are in the model. The two largest levers rest on assumptions: a broadleaved stand evaporates 12 % less than conifers; retention meets half of the storm runoff and soaks away in ten days (<span id="t-lvass"></span>). The crop result runs against soil protection: the model sees that clover and alfalfa use water all summer and does not see erosion.</p>
+    <p>Differences between measures are firmer than the levels. Four limits matter for these two goals. The model counts soil care as 15 % more water held for plants and nothing else; in the field it also lets storm rain soak in instead of running off, and with that the result for streams could turn positive. Measures aimed at headwater streams themselves are not in the model: restored channels, small check dams, beaver wetlands, infiltration strips. Dry days of a single brook are indicative; no field survey of drying was available. And the reference is 1961–1990, because records start in 1961; the landscape before drainage and straightened streams is not reconstructed.</p>
   </div>
 </section>
 
@@ -773,6 +812,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
       <li>Local groundwater levels</li>
       <li>Effect of closing drains: many old drains no longer work</li>
       <li>Effect of a well field on one spring</li>      <li>Effect of soil care on small streams: the sign rests on one assumption</li>
+      <li>Optimised portfolios: sizes are technical maxima, costs are not in the model, and the two largest levers rest on assumptions</li>
     </ul></div>
   </div>
   <h3>Known errors</h3>
@@ -1357,6 +1397,39 @@ function drawMeasures() {
   $('#t-gneed').textContent = 'Small streams run on groundwater. The rain reaching it fell from ' + GR.h61.rech.toFixed(0) + ' to ' + GR.h11.rech.toFixed(0) + ' mm a year, because evaporation rose by ' + (GR.h11.aet - GR.h61.aet).toFixed(0) + ' mm. The tested measures move it by ' + sgn(Math.min(...rech), 1) + ' to ' + sgn(Math.max(...rech), 1) + ' mm. Closing the gap needs about ' + (GR.h61.rech - GR.h11.rech).toFixed(0) + ' mm more.';
   const f = GR.f41_median, lo = GR.f41_min, hi = GR.f41_max;
   if (f) $('#t-gfut').textContent = 'With today\'s system the six climate models give ' + f.days.toFixed(0) + ' dry days a year on small streams in the median (' + lo.days.toFixed(0) + ' to ' + hi.days.toFixed(0) + '; today ' + GR.h11.days.toFixed(0) + ', 1961–1990 ' + GR.h61.days.toFixed(0) + ') and ' + th(f.store) + ' mil. m³ held (' + th(lo.store) + ' to ' + th(hi.store) + '). Five of the six stay drier than 1961–1990. The models expect more rain than the last fifteen years brought, so the median is on the hopeful side. Every measure keeps its sign.';
+})();
+/* levers and optimiser */
+(function () {
+  const L = D.levers, gapD = L.today.days - L.ref.days, gapS = L.ref.store - L.today.store;
+  $('#t-lvn').textContent = 'The model ran ' + L.fit.n + ' lever settings. A learned stand-in (linear model plus Gaussian process) was fitted to them; on runs it had not seen it is off by ' + L.fit.days[0].toFixed(1) + ' days and ' + L.fit.store[0] + ' mil. m³. An optimiser searched on the stand-in, and every optimum was run again with the model. All numbers here are model runs.';
+  $('#t-lvref').textContent = 'By that count small streams were without flow ' + L.ref.days.toFixed(0) + ' days a year in 1961–1990 and ' + L.today.days.toFixed(0) + ' in 2011–2025, a gap of ' + gapD.toFixed(0) + ' days (by the earlier count ' + L.ref.any.toFixed(0) + ' and ' + L.today.any.toFixed(0) + '). The stored-water gap is ' + th(gapS) + ' mil. m³.';
+  legend('lg-lvruns', [{name: 'Designed sample', color: 'var(--ink-3)', kind: 'dot'}, {name: 'Optimiser', color: 'var(--s1)', kind: 'dot'}, {name: 'Named portfolios', color: 'var(--staff)', kind: 'dot'}]);
+  const pts = L.runs.map(r => ({x: r[0], y: r[1], color: r[3] ? 'var(--s1)' : 'var(--ink-3)', tip: (r[3] ? '<b>Optimiser run</b>' : '<b>Sample run</b>') + '<br>water held: ' + sgn(r[0], 0) + ' % of the gap<br>small streams: ' + sgn(r[1], 0) + ' % of the gap'}));
+  L.port.forEach(p => pts.push({x: p.g1, y: p.g2, color: 'var(--staff)', tip: '<b>' + p.n + '</b><br>water held: ' + p.g1 + ' % of the gap<br>small streams: ' + p.g2 + ' % of the gap (' + p.days + ' days without flow)'}));
+  scatter('c-lvruns', {x: [-60, 210], y: [-40, 110], xTicks: [-50, 0, 50, 100, 150, 200], yTicks: [-25, 0, 25, 50, 75, 100], xl: 'water held: share of the gap closed, %', yl: 'small streams: share of the gap closed, %', h: 360,
+    label: 'Share of both gaps closed in ' + L.fit.n + ' model runs', pts: pts,
+    extra: (s, X, Y) => { sv('line', {x1: X(100), x2: X(100), y1: Y(-40), y2: Y(110), stroke: 'var(--ink)', 'stroke-width': 1.2, 'stroke-dasharray': '4 4'}, s); sv('line', {x1: X(-60), x2: X(210), y1: Y(100), y2: Y(100), stroke: 'var(--ink)', 'stroke-width': 1.2, 'stroke-dasharray': '4 4'}, s); sv('text', {x: X(100) + 5, y: Y(-40) - 6, fill: 'var(--ink-2)', 'font-size': 11, 'font-family': 'var(--mono)'}, s).textContent = '1961–1990'; }});
+  let k = 'g2';
+  const draw = () => {
+    const e = L.eff.slice().sort((a, b) => b[k] - a[k]);
+    const rr = e.map(x => ({label: x.n, bar: x[k], val: sgn(x[k], 0) + ' %', tip: '<b>' + x.n + '</b><br>small streams: ' + sgn(x.d, 1) + ' days without flow (' + sgn(x.g2, 0) + ' % of the gap)<br>water held: ' + sgn(x.s, 0) + ' mil. m³ (' + sgn(x.g1, 0) + ' % of the gap)<br>low flow at the outlet: ' + sgn(x.q, 2) + ' m³/s'}));
+    rows('c-lveff', k === 'g2' ? {d: [-20, 35], ticks: [-20, -10, 0, 10, 20, 30], tFmt: t => sgn(t, 0), labW: '50%', valW: '52px', rows: rr} : {d: [-45, 65], ticks: [-40, -20, 0, 20, 40, 60], tFmt: t => sgn(t, 0), labW: '50%', valW: '52px', rows: rr});
+    $('#lv-sub').textContent = k === 'g2' ? 'Share of the ' + gapD.toFixed(0) + '-day gap of small streams closed, %' : 'Share of the ' + th(gapS) + ' mil. m³ gap of stored water closed, %';
+  };
+  draw();
+  $('#seg-lv').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; k = b.dataset.k; [...b.parentNode.children].forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+  const t = $('#t-lvport'), F = L.fut;
+  let h = '<tr><th>Portfolio</th><th class="n">Water held: gap closed</th><th class="n">Small streams: gap closed</th><th class="n">Days without flow</th><th class="n">Low flow at the outlet</th>' + (F ? '<th class="n">Days in 2041–2070, six climates</th>' : '') + '</tr>';
+  h += '<tr><td>Today\'s system</td><td class="n">0 %</td><td class="n">0 %</td><td class="n">' + L.today.days.toFixed(0) + '</td><td class="n">0 %</td>' + (F ? '<td class="n">' + F["today's system"][0] + ' (' + F["today's system"][1] + '–' + F["today's system"][2] + ')</td>' : '') + '</tr>';
+  L.port.forEach(p => { const f = F && F[p.n]; h += '<tr><td>' + p.n.charAt(0).toUpperCase() + p.n.slice(1) + '</td><td class="n">' + p.g1 + ' %</td><td class="n">' + p.g2 + ' %</td><td class="n">' + p.days + '</td><td class="n">' + sgn(p.q, 0) + ' %</td>' + (F ? '<td class="n">' + (f ? f[0] + ' (' + f[1] + '–' + f[2] + ')' : '') + '</td>' : '') + '</tr>'; });
+  h += '<tr><td>1961–1990</td><td class="n">100 %</td><td class="n">100 %</td><td class="n">' + L.ref.days.toFixed(0) + '</td><td class="n"></td>' + (F ? '<td class="n"></td>' : '') + '</tr>';
+  t.innerHTML = h;
+  const full = L.port[0];
+  $('#cap-lvport').textContent = 'The full programme for streams: ' + th(full.forest) + ' km² of conifers converted, ' + full.ret + ' mil. m³ of small retention, ' + full.seal + ' km² of sealed ground soaked away, ' + th(full.drains) + ' km² of drains closed, spring cereals on ' + full.spring + ' % and perennial fodder on ' + full.fodder + ' % of arable land, ' + th(full.tofor) + ' km² of arable land to forest. Reservoirs are not among the levers: they add stored water and reach no small stream.';
+  if (F) { const b0 = F["today's system"], f1 = F[L.port[0].n], f2 = F[L.port[2].n]; $('#t-lvfut').textContent = 'In 2041–2070 today\'s system gives ' + b0[0] + ' days without flow in the median (' + b0[1] + ' to ' + b0[2] + '). The full programme gives ' + f1[0] + ' (' + f1[1] + ' to ' + f1[2] + '), half of it ' + f2[0] + ' (' + f2[1] + ' to ' + f2[2] + '). Which climate arrives still matters as much as the programme.'; }
+  else $('#t-lvfut').textContent = '';
+  if (L.ass) { const a1 = L.ass[L.port[0].n], a2 = L.ass[L.port[6].n]; $('#t-lvass').textContent = 'with a quarter to three quarters met, or 3 to 30 days, the full programme closes ' + a1[0] + '–' + a1[1] + ' % of the stream gap and the best 25 mil. m³ of retention ' + a2[0] + '–' + a2[1] + ' %'; }
+  else $('#t-lvass').textContent = 'other values were not tested';
 })();
 drawMeasures();
 [['seg-goal', k => { mG = k; }], ['seg-prof', k => { mP = k; }], ['seg-stat', k => { mS = k; }]].forEach(p => {

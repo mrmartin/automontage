@@ -432,6 +432,37 @@ system under the same climate.
   upstream of the unit, but not wells or intakes inside it; reservoirs act from their
   unit downstream. Channel and valley-floor storage is not modelled.
 
+**Levers, stand-in and optimiser** (`voda/model/levers.py`, `voda/model/leveropt.py`).
+
+| lever | range (today) | what changes in the model | assumed |
+|---|---|---|---|
+| drains | 0-1 (0) | share of drained arable land moved to plain arable | |
+| forest_mix | 0-1 (0) | share of conifer stands turned broadleaved or mixed: forest coefficient and interception scaled | such a stand evaporates 12 % less than conifers; conifers are 63 % of the forest |
+| ret_<rock>, five levers | 0-6 mm over the area of the rock group (0) | a retention store per unit: takes part of the day's fast runoff while there is room, evaporates as open water on its surface, soaks into groundwater | meets half of the fast runoff; a tenth of its content soaks away each day; 0.5 m deep |
+| unseal | 0-1 (0) | share of the runoff of sealed surfaces sent to groundwater | no loss on the way |
+| soil_cap | 0-0.2 (0) | plant-available water capacity of arable land | only the capacity changes |
+| fodder | 0.03-0.30 (0.12) | share of perennial fodder on arable land | FAO-56 coefficients, canopy of 2016-2025; other crops keep their proportions |
+| spring | 0.05-0.40 (0.12) | share of spring cereals on arable land | as above |
+| to_grass, to_forest | 0-0.3, 0-0.2 (0) | share of arable land moved to the grass or forest class | |
+| ponds | 0-0.03 (0) | share of farmland moved to the water class | standing water counted at 1 m depth |
+
+* Evaluation: 1996-2025 from the state of today's system in 1996, scored for 2011-2025. One run takes
+  about 15 s.
+* Goal 2 is counted here as days on which groundwater does not feed the reach (`dry_base`): the unit's
+  fast runoff is left out and inflow from upstream units enters as its lowest value of the last five
+  days. The reference of 1961-1990 was recomputed with the same count.
+* Sample: today, each lever alone at each end of its range, all at the high end, and a Latin hypercube of
+  settings (122 runs in all). Stand-in: per output, a linear model plus a Gaussian process (RBF kernel
+  with one length scale per lever) on its residuals, inputs scaled to 0-1. Five-fold cross-validation
+  is in `levers_surrogate_fit.csv`.
+* Search: SLSQP from 51 starts on the stand-in, for (a) each goal and their sum with every lever limited
+  to a quarter, a half, three quarters or all of its range, (b) weights between the goals at full
+  range, (c) a fixed volume of retention placed among the rock groups. Each optimum is run with the
+  model and added to the training set; two rounds (30 more runs with the named portfolios).
+* Named portfolios were also run for 2031-2070 under the six climate models (scored 2041-2070) and with
+  other retention assumptions (a quarter or three quarters of the fast runoff met; 3 or 30 days to soak).
+* Not in the search: costs, reservoirs, measures on the channel itself, wells.
+
 ## 9. Groundwater model (MODFLOW 6)
 
 The groundwater side of the surface model is conceptual (two linear stores per unit).
