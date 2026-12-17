@@ -1,0 +1,12 @@
+{"v":5,"createdOnFiles":{"v":1,"at":"2026-12-17T15:46:07Z"},"lists":"css","format":{"v":1,"shared":["project/deck.css"]},
+"title":"Bringing the water back: Morava and Dyje basin",
+"cover":"cover",
+"order":["cover","goals","basin","climate","stored","streams","data","model","validation","landcover","levers","method","standin","single","retention","statement","front","ambition","portfolios","ground","future","robust","first","limits"],
+"sections":{"s1":{"description":"The problem: what the basin has lost since 1961–1990","start":"cover"},
+"s2":{"description":"Data and model: how the basin is simulated and checked","start":"data"},
+"s3":{"description":"The search: fourteen levers, a learned stand-in and an optimiser","start":"levers"},
+"s4":{"description":"Results: what reaches the goals, and at what size","start":"statement"},
+"s5":{"description":"Way forward: what to do first and what to settle next","start":"first"}},
+"faces":{"fraunces":{"family":"Fraunces","href":"https://fonts.googleapis.com/css2?family=Fraunces:wght@300..700&display=swap"},
+"inter":{"family":"Inter","href":"https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"}},
+"designSystems":[]}
