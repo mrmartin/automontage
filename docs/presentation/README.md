@@ -8,3 +8,9 @@ Builds the 24-slide deck on the two goals (water held in the basin, small stream
 * `deck.json`, `deck.css`: the deck's index and shared styles.
 
 Output paths in the scripts point to a scratch folder; change `OUT` to rebuild elsewhere.
+
+## Czech version
+
+* `deck_cs_make.py` makes `deck_build_cs.py` from the English builder by replacing every text
+  (Czech number format: decimal comma, space between thousands; `lang="cs"` on each slide).
+* `cs/deck.json` and `cs/cover.html` are the Czech index and cover, written by hand.

@@ -1,0 +1,12 @@
+{"v":5,"createdOnFiles":{"v":1,"at":"2026-12-17T16:38:59Z"},"lists":"css","format":{"v":1,"shared":["project/deck.css"]},
+"title":"Vrátit vodu do krajiny: povodí Moravy a Dyje",
+"cover":"cover",
+"order":["cover","goals","basin","climate","stored","streams","data","model","validation","landcover","levers","method","standin","single","retention","statement","front","ambition","portfolios","ground","future","robust","first","limits"],
+"sections":{"s1":{"description":"Problém: o co povodí od let 1961–1990 přišlo","start":"cover"},
+"s2":{"description":"Data a model: jak se povodí simuluje a ověřuje","start":"data"},
+"s3":{"description":"Hledání: čtrnáct pák, naučený náhradní model a optimalizátor","start":"levers"},
+"s4":{"description":"Výsledky: co cílů dosáhne a v jakém rozsahu","start":"statement"},
+"s5":{"description":"Další postup: co udělat nejdřív a co vyjasnit","start":"first"}},
+"faces":{"fraunces":{"family":"Fraunces","href":"https://fonts.googleapis.com/css2?family=Fraunces:wght@300..700&display=swap"},
+"inter":{"family":"Inter","href":"https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"}},
+"designSystems":[]}
