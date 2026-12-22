@@ -1,0 +1,73 @@
+code,name,area_ha,stock_m3,stands,share_pct
+SM,smrk ztepilý-Picea abies,48257.45,14788589.0,192672,41.24
+BO,borovice lesní -Pinus sylvestris,17715.14,5011477.0,104188,15.14
+BK,buk lesní-Fagus sylvatica,8997.59,2119051.0,52603,7.69
+DBZ,dub zimní-Quercus petraea,6541.72,1460511.0,47857,5.59
+HB,habr obecný-Carpinus betulus,4877.7,724373.0,49979,4.17
+BR,bříza bělokorá-Betula pendula,4275.8,425313.0,50951,3.65
+MD,modřín evropský-Larix decidua,3940.18,1351288.0,45970,3.37
+AK,trnovník akát-Robinia pseudoacacia,3756.68,484900.0,32387,3.21
+DB,dub letní-Quercus robur,3702.23,679442.0,33679,3.16
+JD,jedle bělokorá-Abies alba,3117.75,1214146.0,22022,2.66
+OL,olše lepkavá-Alnus glutinosa,2257.09,356301.0,23366,1.93
+JS,jasan ztepilý-Fraxinus excelsior,2004.27,358103.0,28534,1.71
+KL,javor klen-Acer pseudoplatanus,1898.77,274091.0,26115,1.62
+LP,lípa srdčitá-Tilia cordata,1790.33,405002.0,24626,1.53
+KR,keře-,811.04,1353.0,15154,0.69
+OS,topol osika-Populus tremula,519.54,62365.0,11529,0.44
+TP,topol bílý-Populus alba,299.69,92670.0,3096,0.26
+VR,vrba bílá-Salix alba,279.46,29543.0,4477,0.24
+JR,jeřáb ptačí-Sorbus aucuparia,253.88,4559.0,5435,0.22
+TPS,topoly šlechtěné-Populus (hybr.),182.51,61020.0,1867,0.16
+JIV,vrba jíva-Salix caprea,175.07,7004.0,4321,0.15
+BB,javor babyka-Acer campestre,154.28,18754.0,5244,0.13
+DG,douglaska tisolistá-Pseudotsuga menziesii,153.82,19032.0,1859,0.13
+TR,třešeň ptačí-Cerasus avium,150.9,17470.0,6329,0.13
+JV,javor mléč-Acer platanoides,121.86,18522.0,2994,0.1
+BOC,borovice černá-Pinus nigra,103.38,26135.0,1082,0.09
+JVJ,javor jasanolistý-Acer negundo,93.61,8942.0,2821,0.08
+TPX,ostatní topoly nešlechtěné-,87.61,24366.0,628,0.07
+TPC,topol černý-Populus nigra,70.54,20471.0,993,0.06
+DBC,dub červený-Quercus rubra,65.63,13016.0,887,0.06
+JL,jilm habrolistý-Ulmus minor,57.63,8348.0,2362,0.05
+ORC,ořešák černý-Juglans nigra,54.84,9391.0,606,0.05
+LTX,ostatní listnaté tvrdé-,50.13,2622.0,1161,0.04
+JSU,jasan úzkolistý-Fraxinus angustifolia,41.77,11140.0,330,0.04
+OLS,olše šedá-Alnus incana,22.6,3014.0,322,0.02
+SOJ,souše jehličnaté-,20.51,7099.0,329,0.02
+JDO,jedle obrovská-Abies grandis,18.78,2265.0,200,0.02
+OR,ořešák královský -Juglans regia,15.87,1782.0,773,0.01
+SMP,smrk pichlavý-Picea pungens,13.45,681.0,194,0.01
+DBP,dub pýřitý-Quercus pubescens,11.78,1330.0,220,0.01
+JLH,jilm horský-Ulmus glabra,8.7,1188.0,245,0.01
+PJ,pajasan žláznatý-Ailanthus altissima,7.81,546.0,267,0.01
+JB,jabloň lesní-Malus sylvestris,6.74,423.0,124,0.01
+JLV,jilm vaz-Ulmus laevis,4.8,671.0,249,0.0
+LMX,ostatní listnaté měkké-,4.68,253.0,280,0.0
+KS,jírovec maďal-Aesculus hippocastanum,4.51,856.0,131,0.0
+VJ,borovice vejmutovka-Pinus strobus,3.77,1213.0,127,0.0
+BRK,jeřáb břek-Sorbus torminalis,3.74,539.0,262,0.0
+CER,dub cer-Quercus cerris,2.93,183.0,24,0.0
+STR,střemcha pozdní-Prunus serotina,2.42,116.0,64,0.0
+KOS,kosodřevina-Pinus mugo,2.02,0.0,3,0.0
+JAL,jalovec obecný-Juniperus communis,1.89,0.0,16,0.0
+STP,střemcha pozdní-Prunus serotina,1.33,12.0,19,0.0
+HR,hrušeň planá-Pyrus pyraster,1.29,80.0,75,0.0
+DBX,duby ostatní-,0.7,108.0,4,0.0
+BL,borovice blatka-Pinus rotundata,0.7,36.0,3,0.0
+JSA,jasan americký-Fraxinus americana,0.68,98.0,3,0.0
+LPV,lípa velkolistá-Tilia platyphyllos,0.5,23.0,13,0.0
+BKS,borovice Banksova-Pinus banksiana,0.49,72.0,7,0.0
+DBS,dub letní slavonský-Quercus robur f. slavonica,0.43,86.0,2,0.0
+SOL,souše listnaté-,0.31,35.0,16,0.0
+KJ,kaštanovník jedlý-Castanea sativa,0.24,2.0,7,0.0
+JDX,jedle ostatní-,0.16,0.0,3,0.0
+JX,ostatní jehličnaté-,0.11,3.0,10,0.0
+SMO,smrk omorika-Picea omorika,0.11,6.0,4,0.0
+OLZ,olše (křestice) zelená-Duschekia alnobetula,0.07,15.0,1,0.0
+BOX,borovice ostatní-,0.04,0.0,2,0.0
+SMS,smrk sivý-Picea glauca,0.03,14.0,2,0.0
+BOP,borovice pokroucená-Pinus contorta,0.02,5.0,1,0.0
+STO,střemcha obecná -Prunus padus,0.02,1.0,1,0.0
+PL,platan javorolistý-Platanus x hispanica,0.01,2.0,1,0.0
+JDJ,jedle ojíněná-Abies concolor,0.0,0.0,1,0.0

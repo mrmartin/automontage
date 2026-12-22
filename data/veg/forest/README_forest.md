@@ -271,3 +271,61 @@ Blocked by the proxy (CONNECT 403), with what each would give:
 
 Intermittent: `apollo.nli.gov.cz` (expired certificate on one backend; not bypassed). Login-only:
 `mze.gov.cz/ssl/app/uhul/DsUhul` (Ssl app) and the eagri.cz path; not attempted.
+
+---
+
+## (e) Stand-level tree species of small-owner forests (added 2026-12-21)
+
+**Source.** The forest institute's plan service `https://gp.nli.gov.cz/DsNli.Lhpo.Service/LhpoService.svc`,
+operation `BboxJprl` over the whole LHO dataset (`Jid=islh_lhc_data`, approved state, `Vypis=true`). For every
+stand record in a map box it returns the page of the forest management book as HTML. One request per 5 km box;
+reference points per stand from `BboxJprlDefBod`. Code: `voda/prep/forest_stands.py`
+(`grid`, `count`, `fetch`, `points`, `tables`). The NLI stand WFS (`wfs_iles`) still fails server-side
+("Map Server Manager queue full", "RPC failed"), so this is the working route to stand data.
+
+**Coverage.** LHO only: forest management guidelines for owners of less than 50 ha (private and small municipal
+forests), plans valid 2014-2025 to 2024-2033, one snapshot per plan. Forests of large owners (Lesy ČR, Vojenské
+lesy, towns, church, large private estates) have their own plans (LHP) and are **not** in this dataset. The state
+forests publish theirs only by compartment through `geoportal.lesycr.cz`, which could not be reached from here
+(connections dropped on the way out); `www.kurovcovamapa.cz` serves only plain HTTP and was not reachable either.
+
+**What each record holds** (one row per canopy layer, `etáž`): stand ID (LHC-oddělení-dílec-porost-skupina-etáž),
+cadastral unit and parcel numbers, forest type (lesní typ), category, layer area, age, stocking, rotation, and per
+tree species: share (%), mean diameter, mean height, stem volume, absolute and relative site class, growing stock
+(m³ per ha and total). Non-forest patches (bezlesí) are kept with their kind.
+
+**Files.**
+
+| File | Content |
+|---|---|
+| `stands_lho.parquet` | one row per stand layer, with point coordinates (S-JTSK, positive axes) and model unit `uid` |
+| `stands_lho_species.parquet` | one row per species in a layer: share, diameter, height, stock, and the area it covers |
+| `stands_lho_units.csv` | per model unit: small-owner forest area, conifer, spruce, pine, beech and oak share, mean age, stock |
+| `stands_lho_species_basin.csv` | basin totals by species: area, stock, number of stands |
+
+Raw answers are kept gzipped per 5 km box in `data/raw/forest/nli/stands/html/` (154 MB, not in git), parsed
+boxes in `data/raw/forest/nli/stands/parsed/`. Downloaded 2026-12-21/22: 261 boxes of 10 km, about 2 hours of
+sequential requests with a 1 s pause.
+
+**Result (basin, Czech part).** 462,241 layer rows from 257 forest units (LHC); 88 % fall inside a model unit (the
+rest lie in the edge boxes outside the basin). Inside: 372,097 forest layers on 122,326 ha plus 34,871
+non-forest patches, in 2,118 model units, 816,536 species rows, 73 species codes. Small-owner forest is about 16 %
+of the forest of the Czech part of the basin.
+
+| species (code) | area, ha | share | growing stock, m³ |
+|---|---|---|---|
+| Norway spruce (SM) | 48,257 | 41.2 % | 14.8 million |
+| Scots pine (BO) | 17,715 | 15.1 % | 5.0 million |
+| European beech (BK) | 8,998 | 7.7 % | 2.1 million |
+| Sessile oak (DBZ) | 6,542 | 5.6 % | 1.5 million |
+| hornbeam (HB) | 4,878 | 4.2 % | 0.7 million |
+| birch (BR) | 4,276 | 3.7 % | 0.4 million |
+| larch (MD) | 3,940 | 3.4 % | 1.4 million |
+| black locust (AK) | 3,757 | 3.2 % | 0.5 million |
+| pedunculate oak (DB) | 3,702 | 3.2 % | 0.7 million |
+| silver fir (JD) | 3,118 | 2.7 % | 1.2 million |
+
+Checks: species shares add to exactly 100 % in every layer; growing stock of spruce rises with age from 14 m³/ha
+(0-20 years) to about 500 m³/ha (80+ years); mean stock 246 m³/ha (national mean about 280). A first download had a
+parser fault that shifted the two growing-stock columns; it was found by this check, fixed, and everything was
+downloaded again.
