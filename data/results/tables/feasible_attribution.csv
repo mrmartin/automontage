@@ -1,0 +1,6 @@
+case,recharge_mm,evaporation_mm,groundwater_mil_m3,small_stream_dry_days
+"today's land, climate 2011-2025",84.4,540.3,1251,117.5
+"today's land, rain of 1961-1970",98.0,563.1,1489,99.6
+"today's land, evaporative demand and temperature of 1961-1970",104.8,512.1,1567,86.4
+"today's land, both",120.6,528.5,1839,71.7
+"historical run 1961-1970",121.6,529.0,1719,70.5

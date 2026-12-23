@@ -14,3 +14,4 @@ data/results/hist_gauges_daily_*.parquet
 data/results/hist_reservoir_volume_daily.parquet
 data/results/runs/fut_*/
 data/results/goals/*_reaches.parquet
+data/results/feasible/*.parquet

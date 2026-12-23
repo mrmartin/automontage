@@ -462,6 +462,20 @@ system under the same climate.
 * Named portfolios were also run for 2031-2070 under the six climate models (scored 2041-2070) and with
   other retention assumptions (a quarter or three quarters of the fast runoff met; 3 or 30 days to soak).
 * Not in the search: costs, reservoirs, measures on the channel itself, wells.
+* Correction, 23 December 2026: in these runs retained and soaked-away water bypassed the percolation limit of the unit
+  (`cperc`). The kernel now applies the limit (`snow_p[12]` = 1): natural percolation comes first, soak-aways next, retention
+  last; what does not fit runs off or waits in the store. Runs without measures are unchanged. Only the named portfolios
+  were run again (`levers_chosen_corrected.csv`).
+
+**Back to 1961-1970** (`voda/model/feasible.py`). Same evaluation as the levers, with the limit on. Reference: dry days per reach
+and groundwater per unit in 1961-1970 of the historical run, same active-network rule. New levers: thinning and
+conversion scale the forest coefficient and interception; residue cover lowers the monthly crop coefficient by 0.5 x cover (60 %) x
+bare share x strength, the bare share falling from 1 at a coefficient of 0.35 to 0 at 1.15; windbreaks scale crop demand; stopped
+pumping (without units on rivers with over 1,000 km² upstream) is added to base flow in steady state after the run. Low,
+central and high effects are in `EFFECT`. A catchment is brought back when 90 % of the extra dry days of its small streams are
+undone; catchments with 5 or fewer extra days are left out. Catchments are scored one by one from basin-wide runs; the
+effort ladder scales all levers of the maximum by 25, 50, 75 and 100 %. The core is the set brought back at 50 % both with low effects and, in
+another run, without saved pumping. Causes: `voda/model/attribution.py` scales the monthly means of 1996-2025 to those of 1961-1970.
 
 ## 9. Groundwater model (MODFLOW 6)
 

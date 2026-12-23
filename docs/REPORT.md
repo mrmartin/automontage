@@ -83,7 +83,10 @@ floods"), except where a section says otherwise.
   fourteen levers (section 6) finds that both goals are within reach in the model only with
   nearly everything at its technical maximum: broadleaved forest in place of conifers, small
   retention in the flysch, sealed runoff soaked into the ground, closed drains and a
-  different crop mix close 94 % of both gaps; half of that programme closes 60 % and 53 %. Reservoirs on all 28 protected sites would
+  different crop mix close 89 % of the stream gap and 80 % of the stored-water gap; half of that programme closes 54 % and 43 %
+  (corrected on 23 December 2026). Against the stricter target of 1961-1970 the basin as a whole cannot be brought back by
+  feasible means (39 % of the stream gap); concentrated work can bring back 306 catchments with 2,944 km of small streams in
+  today's climate. Reservoirs on all 28 protected sites would
   hold 391 mil. m³ (62 % of the loss) and reach no small stream. Soil care holds 263 mil. m³
   in the soil for crops and leaves small streams slightly drier. Mixed forest on the beetle
   clearings and closed drains help both goals by a few per cent. On the large rivers only
@@ -1282,6 +1285,23 @@ Tables: `goals_reference.csv`, `goals_measures.csv`, `goals_measures_runs.csv`. 
 
 ### What it would take: levers, a learned stand-in and an optimiser
 
+> **Correction, 23 December 2026.** In the runs of this subsection the water held back by retention and
+> soak-aways entered the ground without regard to how fast the rock can take it (the daily percolation limit of
+> the model). That was a mistake in the set-up. The portfolios were run again with the limit on; the other tables
+> of this subsection, the climate-model runs included, still show the old values and are too favourable.
+>
+> | portfolio | gap 1: was | now | gap 2: was | now |
+> |---|---|---|---|---|
+> | everything for the streams | 94 % | 80 % | 94 % | 89 % |
+> | everything for stored water | 198 % | 184 % | 77 % | 73 % |
+> | half of everything, for the streams | 53 % | 43 % | 60 % | 54 % |
+> | half of everything, for both goals | 105 % | 95 % | 52 % | 46 % |
+> | no change of crops or land use, full | 67 % | 53 % | 71 % | 66 % |
+> | no change of crops or land use, half | 41 % | 31 % | 49 % | 43 % |
+> | 25 mil. m³ of retention where it works best | 14 % | 7 % | 22 % | 16 % |
+>
+> The next subsection uses the corrected model (`levers_chosen_corrected.csv`).
+
 The list above has fixed sizes and was drawn up for river flow. Here every measure becomes a
 lever that can be set anywhere between today and a technical maximum, two mechanisms the
 list lacked are added, and an optimiser searches for the settings that serve the two goals
@@ -1424,6 +1444,107 @@ they meet a quarter or three quarters of the fast runoff instead of half, or soa
 Tables: `levers_effects.csv`, `levers_portfolios.csv`, `levers_runs.csv` (all 152 runs),
 `levers_surrogate_fit.csv`, `levers_reference.csv`. Code: `voda/model/levers.py`,
 `voda/model/leveropt.py`.
+
+### Back to the 1960s: what is feasible
+
+The question here is stricter: bring groundwater and small streams back to **1961-1970**, with measures that can
+really be carried out. Small streams were then without groundwater-fed flow 70.5 days a year, against 117.5 in
+2011-2025; groundwater held 1,719 mil. m³, against 1,251.
+
+**The loss came from the climate, so it has to be offset; undoing old damage is not enough.** Today's land and
+water use were run with the climate of 1961-1970:
+
+| | recharge, mm a year | groundwater, mil. m³ | dry days |
+|---|---|---|---|
+| today | 84 | 1,251 | 118 |
+| with the rain of 1961-1970 | 98 | 1,489 | 100 |
+| with the evaporative demand of 1961-1970 | 105 | 1,567 | 86 |
+| with both | 121 | 1,839 | 72 |
+| the 1960s themselves | 122 | 1,719 | 71 |
+
+The model does not contain soil compaction or straightened headwater channels, so their part may be missed.
+
+**Two programmes, basin-wide.** *Feasible* is what might be done by about 2050; *maximum* is the technical end.
+
+| lever | feasible | maximum | effect assumed (low / central / high) |
+|---|---|---|---|
+| conifers to broadleaved or mixed | 35 % | 100 % | evaporation -0 / 8 / 15 % |
+| forest kept open by repeated thinning | 35 % | 100 % | evaporation -2 / 5 / 8 % |
+| residue cover on arable land | 60 % | 95 % | FAO-56 mulch rule times 0.25 / 0.6 / 1 |
+| arable land in the shelter of windbreaks | 20 % | 80 % | crop demand -2 / 5 / 10 % |
+| small retention | 2 mm (51 mil. m³) | 6 mm (152 mil. m³) | meets 25 / 50 / 75 % of the fast runoff |
+| sealed surfaces drained into the ground | 35 % | 80 % | |
+| drains closed | 30 % | 100 % | |
+| groundwater pumping stopped | 25 % | 50 % | |
+
+Why 35 % of the conifers: in the small-owner stands 57 % of the conifer area is 60 years or older and comes up for
+felling in the coming decades; not all of it will be replanted with broadleaves.
+
+| programme | dry days | stream gap closed (low to high effects) | groundwater gap closed |
+|---|---|---|---|
+| feasible, everywhere | 99 | 39 % (24 to 55 %) | 35 % |
+| half of the maximum, everywhere | 96 | 45 % (27 to 64 %) | 41 % |
+| maximum, everywhere | 82 | 75 % (44 to 108 %) | 72 % |
+
+**So the whole basin cannot be brought back to the 1960s by feasible means.** Even the technical maximum does it
+only if every effect is at its high end.
+
+**Part of it can.** The effort needed differs from catchment to catchment. A catchment counts as brought back when 90 % of the
+extra dry days of its small streams are undone. 2,128 of 2,478 catchments with small streams have a gap of over 5 days.
+
+![effort by catchment](fig/feasible_catchments.png)
+
+| effort, share of the maximum | catchments brought back | small streams, km | area, km² |
+|---|---|---|---|
+| a quarter | 122 | 1,081 | 994 |
+| half | 306 | 2,944 | 2,715 |
+| three quarters | 540 | 5,212 | 5,151 |
+| full | 740 | 7,275 | 7,348 |
+| *feasible programme, spread over the basin* | *216* | *2,040* | *25,379* |
+
+* **Half effort in 306 catchments (11 % of the basin) brings back more streams than the feasible programme spread over all
+  of it.** Their streams go from 88 dry days to 58 (1960s: 65) and their groundwater from 142 to 166 mil. m³ (1960s: 162).
+* **They are the easier part.** They have lost 24 days since the 1960s, the basin as a whole 47. The centre, the
+  Highlands and the south-west have lost most and are out of reach of these measures.
+* **What does the work there is retention and less pumping.** At full size, alone, retention closes 78 % of the gap of
+  these catchments, less pumping 74 %, conversion 24 %, thinning 23 %, sealed surfaces 16 %, residues 10 %.
+* **The core is 108 catchments (958 km², 1,088 km of small streams).** They come back at half effort even if all effects are at their
+  low end, and also (tested separately) if no pumping is saved. 77 of them lie in the flysch: Rožnovská and Vsetínská Bečva, Senice,
+  Bystřička, Vlára, Brumovka, Velička.
+
+**What half effort means in the 306 catchments:** 8 mil. m³ of small retention (16 km² of pools and wet valley floors at half a
+metre; about 5.4 billion CZK at the ministry's 2024 price of 330 CZK/m² without VAT), 440 km² of conifers converted, 700 km² of
+forest thinned repeatedly, 280 km² of fields under residues, 40 % of sealed ground disconnected, half the drains closed,
+a quarter less groundwater pumped. In the core: 2.9 mil. m³, 6 km², 1.9 billion CZK. Only retention is priced. 14 % of the area of
+the 306 (22 % of the core) lies outside Czechia.
+
+**Will it last?** Six climate-model runs, 2041-2070, median and range:
+
+| | dry days, 306 catchments | their streams at the 1960s level |
+|---|---|---|
+| no measures | 106 (60 to 158) | 1 % (0 to 70 %) |
+| half effort | 76 (40 to 121) | 30 % (4 to 100 %) |
+| full effort | 59 (30 to 99) | 64 % (12 to 100 %) |
+| *1961-1970* | *65* | |
+
+Half effort is enough for today's climate and not for that of mid-century. Holding the level then takes more than half effort,
+and full effort includes converting all conifers, which the age of the stands does not allow before about 2065. Retention and
+pumping can be raised sooner.
+
+**Read with care.**
+
+* Saved pumping is added evenly to the streams of a catchment, and pumping of the 1960s is not in the reference. Without any
+  saved pumping, half effort brings back 217 catchments (2,331 km) instead of 306.
+* Beech against spruce is disputed. A paired study in western Germany found spruce evaporating about 135 mm a year more; the Liz catchment in
+  Šumava found beech drying the soil more in summer. The low case sets the effect to zero.
+* Residue cover gives 10 mm a year more seepage and runoff per mulched field in the model. A seven-year Swiss
+  lysimeter trial of no-till found 8 % more seepage, not significant.
+* Papers were read as search extracts, not in full; the journal sites were not reachable.
+* Retention in the flysch belongs on valley floors. Its slopes slide when wetted; the model does not know this.
+* Single catchments are indicative; the list needs a field check before anything is built.
+
+Tables: `feasible_programmes.csv`, `feasible_catchments.csv` (all catchments with effort and core flag), `feasible_future.csv`,
+`feasible_attribution.csv`. Code: `voda/model/feasible.py`, `voda/model/attribution.py`.
 
 ### Flow in the large rivers
 

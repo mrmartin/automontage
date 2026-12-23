@@ -144,7 +144,7 @@ def build(theta, attrs) -> dict:
     return dict(
         frac=attrs["frac"].astype(f32), smax=smax, beta=beta, lp=np.full(n, p["lp"], f32), kc=kc, imax=imax,
         ddf=ddf, imperv=imperv, snow_p=np.array([p["tsnow"], p["tmelt"], p["scf"], p["rcf"], p["esnow"], p["soil_step"], p["rain_cap"], p["rain_share"],
-                                                       0.0, 0.0, 0.0, 0.0], f32),   # [9:12] retention store and soak-away: measures only (rcap per unit)
+                                                       0.0, 0.0, 0.0, 0.0, 1.0], f32),   # [9:12] retention store and soak-away: measures only (rcap per unit); [12] both obey the percolation limit
         k0=np.full(n, p["k0"], f32), uzl=np.full(n, p["uzl"], f32), k1=np.full(n, p["k1"], f32),
         cperc=cperc.astype(f32), k2=g("k2"), k3=np.full(n, p["k3"], f32), fslow=g("fslow"),
         kd=kd, fd=fd, loss=np.zeros(n, f32), rcap=np.zeros(n, f32), kch=kch,

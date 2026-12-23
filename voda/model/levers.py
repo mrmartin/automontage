@@ -29,6 +29,9 @@ What each lever does in the model, and what is assumed:
   to_grass, to_forest   share of the arable land turned to grass / to forest
   ponds       share of farmland turned to ponds and wetlands; their standing water is counted at an
               ASSUMED mean depth of 1 m (goals.POND_DEPTH_M)
+
+Runs made before 2026-12-23 let retained and soaked-away water bypass the percolation limit of the rock; the
+kernel now applies it (core._unit, 'strict'). Portfolios rerun: tables/levers_chosen_corrected.csv.
 """
 from __future__ import annotations
 

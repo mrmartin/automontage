@@ -43,7 +43,7 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
     R: small retention store (measures; see snow_p[9:12]). With capacity rcap (mm over the unit) it takes the
     share rcatch of the day's fast runoff while there is room, loses open-water evaporation on its water
     surface and lets the share rkinf of its content a day soak to groundwater. soak: share of the runoff of
-    sealed surfaces led into the ground instead of the sewer.
+    sealed surfaces led into the ground instead of the sewer. strict (snow_p[12]): both obey the percolation limit.
     veg (K, nv): vegetation-history factor on kc and interception capacity, read at vidx[t]
     (one column of ones when vegetation is held constant). frac (K, nv // 12 or 1): land-cover
     shares by year, read at vidx[t] // 12."""
@@ -54,6 +54,7 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
     icap = snow_p[6]
     xshare = snow_p[7]
     rkinf, rcatch, soak = snow_p[9], snow_p[10], snow_p[11]
+    strict = snow_p[12]
     swe = state[0:K_CLASSES]
     S = state[K_CLASSES:2 * K_CLASSES]
     UZ = state[2 * K_CLASSES]
@@ -208,6 +209,13 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
         q0 = k0 * (UZ - uzl) if UZ > uzl else 0.0
         q1 = k1 * UZ
         UZ -= q0 + q1
+        # water led into the ground on purpose cannot enter faster than the rock takes it: with 'strict' it shares
+        # the percolation limit of the unit with natural percolation, and what does not fit runs off or waits
+        room = cperc - perc
+        if strict > 0.0 and soak_u > room:
+            direct_u += soak_u - room
+            soak_u = room
+        room -= soak_u
         rech = perc * (1.0 - loss) + soak_u       # 'loss' leaves the surface catchment as deep/regional flow
         quick = direct_u + drain_u + q0 + q1
         if rcap > 0.0:
@@ -224,6 +232,8 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
             R -= ev
             aet_u += ev
             inf = rkinf * R
+            if strict > 0.0 and inf > room:
+                inf = room
             R -= inf
             rech += inf
         LZ1 += rech * (1.0 - fslow)
