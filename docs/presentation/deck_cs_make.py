@@ -5,7 +5,7 @@ src = open(S + 'deck_build.py').read()
 R = [
     # ---------------------------------------------------------------- layout of the longer Czech texts
     ('body += \'<div style="position:absolute;left:1220px;top:790px;width:572px;', 'body += \'<div style="position:absolute;left:1220px;top:830px;width:572px;'),
-    ("str(v).replace('-', '−'), align='center' if fx > 0 else 'left', w=130)", "str(v).replace('-', '−'), align='center' if fx > 0 else 'left', w=130 if fx < 1 else 110, style=f'background:{PAPER};border-radius:4px')"),
+    ("str(v).replace('-', '−'), align='center' if fx > 0 else 'left', w=130)", "str(v).replace('-', '−'), align='center' if fx > 0 else 'left', w=130 if fx < 1 else 110, style=f'background:{PAPER};border-radius:4px' if fx == 1 else '')"),
     # ---------------------------------------------------------------- set-up
     ("scratchpad/deck/project/slides/'", "scratchpad/deck_cs/project/slides/'"),
     ("'/_blob/3a0e309fe8e5bdca48b1fcac03d6d0f4'", "'/_blob/e7d01c4fde733f2f1c6e6ff9a23c0273'"),

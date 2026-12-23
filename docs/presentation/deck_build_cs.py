@@ -242,7 +242,7 @@ body += f'<img class="fadein" src="{IMG_LIGHT}" alt="Mapa všech mapovaných tok
 # legend
 body += f'<div style="position:absolute;left:128px;top:356px;width:330px;height:18px;border-radius:9px;background:linear-gradient(90deg,#2B7BB9 0%,#9FC3DD 15%,#E7E1D6 25%,#F0B27A 50%,#D9782D 75%,#9C4A12 100%)"></div>\n'
 for v, fx in ((-30, 0.0), (0, 0.25), ('+30', 0.5), ('+90 dní', 1.0)):
-    body += lab(128 + fx * 330, 404, str(v).replace('-', '−'), align='center' if fx > 0 else 'left', w=130 if fx < 1 else 110, style=f'background:{PAPER};border-radius:4px')
+    body += lab(128 + fx * 330, 404, str(v).replace('-', '−'), align='center' if fx > 0 else 'left', w=130 if fx < 1 else 110, style=f'background:{PAPER};border-radius:4px' if fx == 1 else '')
 body += lab(128, 300, 'Změna počtu dní v roce bez průtoku z podzemní vody, 2011–2025', w=520, style=f'white-space:normal;line-height:1.2;background:{PAPER};padding:2px 6px;border-radius:4px')
 # bars
 per = [('1961–1990', s61), ('1991–2020', hs.loc['1991-2020']), ('2011–2025', s11), ('sucho 2015–2019', hs.loc['2015-2019'])]
