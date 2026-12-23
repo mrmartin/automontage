@@ -230,7 +230,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><strong>The bark-beetle clear-cuts are measurable, and they add water.</strong> Where much of a catchment was cut in 2018–2023, summer flow rose 16 % against the model. That is about +4 % of basin flow now, and it fades as the forest regrows.</li>
     <li><strong>Reservoirs raise low flow up to threefold below the big dams,</strong> and they follow their own rules in the model. The Morava above the Dyje has little storage and shows the decline most.</li>
     <li><strong>The future median is no longer mild.</strong> Runoff in 2041–2070 is 6.4 % (middle path) to 14.6 % (high path) below 1981–2010, and that is still on the hopeful side: climate models expect a little more rain, and the last 15 years were drier than 97 % of their runs.</li>
-    <li><strong>Bringing all small streams back is out of reach; bringing part of them back is not.</strong> The basin holds 9 % less water than in 1961–1990 and small streams are dry 100 days a year instead of 77. No single measure changes that much. With fourteen levers near their technical maximum the model closes {{full2}} % of the stream gap and {{full1}} % of the stored-water gap; without touching crops {{nocrop2}} % of the stream gap. What can be done by about 2050 is smaller: work in 306 catchments, most of them in the east, brings 2,944 km of small streams back to the level of the 1960s. Reservoirs hold the most water but reach no small stream.</li>
+    <li><strong>Bringing all small streams back is out of reach; bringing part of them back is not.</strong> The basin holds 9 % less water than in 1961–1990 and small streams are dry 100 days a year instead of 77. No single measure changes that much. With fourteen levers near their technical maximum the model closes {{full2}} % of the stream gap and {{full1}} % of the stored-water gap; without touching crops {{nocrop2}} % of the stream gap. What can be done by about 2050 is smaller: work in 306 catchments, most of them in the east, brings 2,944 km of small streams back to the level of the 1960s. Reservoirs hold the most water but reach no small stream.</li>
   </ul>
   </div>
 </section>
@@ -744,12 +744,12 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   </figure>
   <div class="text">
   <ul>
-    <li><strong>No setting reaches both goals, and none brings the streams all the way back.</strong> All levers that help streams, at the end of their range, close {{full2}} % of the stream gap and {{full1}} % of the stored-water gap. Half of everything closes {{half2}} % of the stream gap, a quarter {{quarter2}} %.</li>
+    <li><strong>No setting reaches both goals, and none brings the streams all the way back.</strong> All levers that help streams, at the end of their range, close {{full2}} % of the stream gap and {{full1}} % of the stored-water gap. Half of everything closes {{half2}} % of the stream gap, a quarter {{quarter2}} %.</li>
     <li><strong>The optimum is not subtle.</strong> Every lever that helps goes to its limit; no clever mix beats that. What the search adds is the order: {{order}}.</li>
-    <li><strong>Where retention is built decides what it does.</strong> The flysch of the east lets little water into the ground, so most rain runs off fast and holding it back pays. 37 mil. m³ there take back {{fld}} days; 55 mil. m³ on crystalline rock take back {{crd}}. The best 25 mil. m³ close {{r25}} % of the gap, 100 mil. m³ close {{r100}} %.</li>
-    <li><strong>Without touching crops or land use,</strong> the full programme (drains, forest, retention, sealed surfaces) closes {{nocrop2}} % of the stream gap and half of it {{nocroph2}} %.</li>
-    <li><strong>Two levers serve one goal and hurt the other.</strong> Soil care and ponds add the most stored water and cost small streams {{soild}} and {{pondd}} days. Stored water can be pushed to {{st1}} % of its gap; the streams then stop at {{st2}} %.</li>
-    <li><strong>The large rivers gain too:</strong> low flow at the outlet +{{q}} % and mean flow +{{qm}} % with the full programme, because less water evaporates.</li>
+    <li><strong>Where retention is built decides what it does.</strong> The flysch of the east lets little water into the ground, so most rain runs off fast and holding it back pays. 37 mil. m³ there take back {{fld}} days; 55 mil. m³ on crystalline rock take back {{crd}}. The best 25 mil. m³ close {{r25}} % of the gap, 100 mil. m³ close {{r100}} %.</li>
+    <li><strong>Without touching crops or land use,</strong> the full programme (drains, forest, retention, sealed surfaces) closes {{nocrop2}} % of the stream gap and half of it {{nocroph2}} %.</li>
+    <li><strong>Two levers serve one goal and hurt the other.</strong> Soil care and ponds add the most stored water and cost small streams {{soild}} and {{pondd}} days. Stored water can be pushed to {{st1}} % of its gap; the streams then stop at {{st2}} %.</li>
+    <li><strong>The large rivers gain too:</strong> low flow at the outlet +{{q}} % and mean flow +{{qm}} % with the full programme, because less water evaporates.</li>
     <li><strong>Under six climate models the gains hold.</strong> <span id="t-lvfut"></span></li>
   </ul>
   </div>
@@ -1073,7 +1073,14 @@ function rows(id, c) {
     el('div', {class: 'val', text: r.val || ''}, g);
   });
   el('div', {}, g); const ax = el('div', {class: 'axis'}, g); el('div', {}, g);
-  c.ticks.forEach(k => { const sp = el('span', {text: c.tFmt ? c.tFmt(k) : k}, ax); sp.style.left = P(k) + '%'; });
+  const lb = c.ticks.map(k => { const sp = el('span', {text: c.tFmt ? c.tFmt(k) : k}, ax); sp.style.left = P(k) + '%'; return sp; });
+  /* narrow screens: show every 2nd, 3rd, ... number when they would touch; zero stays */
+  const i0 = Math.max(0, c.ticks.indexOf(0));
+  const thin = () => { const bx = lb.map(e => e.getBoundingClientRect());
+    for (let n = 1; n <= lb.length; n++) { const keep = lb.map((_, i) => (i - i0) % n === 0); let end = -1e9, ok = true;
+      bx.forEach((b, i) => { if (keep[i]) { if (b.left < end + 5) ok = false; end = b.right; } });
+      if (ok || n === lb.length) { lb.forEach((e, i) => { e.style.visibility = keep[i] ? '' : 'hidden'; }); return; } } };
+  new ResizeObserver(thin).observe(ax);
 }
 
 /* ---------- charts ---------- */
