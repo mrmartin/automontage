@@ -732,7 +732,7 @@ for t in (50, 100, 150):
 section('future', body, notes=(
     "Tytéž varianty spočtené od roku 2031 pod šesti běhy klimatických modelů, vybranými tak, aby pokryly celý soubor, hodnoceno 2041–2070. Bod: medián šesti; "
     f"pruh: od nejnižšího po nejvyšší. V závorce: změna proti dnešnímu stavu ve stejném klimatu. Plný program vrátí podle běhu {abs(fu.d_days_max.iloc[1]):.0f} až {abs(fu.d_days_min.iloc[1]):.0f} dní. "
-    "Jaké klima přijde, znamená stejně jako program: nejvlhčí běh je hluboko pod 1961–1990 i bez opatření, nejsušší "
+    "Na tom, jaké klima přijde, záleží víc než na programu: nejvlhčí běh je hluboko pod 1961–1990 i bez opatření, nejsušší "
     "zůstává vysoko nad ním i se všemi."),
     source='Šest běhů CMIP6 pokrývajících soubor (SSP2-4.5 a SSP5-8.5); opatření od roku 2031. V závorce: změna proti dnešnímu stavu.')
 
