@@ -186,7 +186,7 @@ def _e(k,c,hi=True):
     r=le[le.lever==k].sort_values('value'); return float((r.iloc[-1] if hi else r.iloc[0])[c])
 short={'forest_mix':'forest conversion','ret_flysch':'retention in the flysch','ret_crystalline':'retention in crystalline rock','ret_neogene':'retention in the Neogene basins','unseal':'soaking away sealed runoff',
        'spring':'more spring cereals','fodder':'less perennial fodder','drains':'closing drains','to_forest':'arable land to forest','ret_culm':'retention in the Culm','ret_cretaceous_perm':'retention in Cretaceous and Permian rock'}
-top=[f"{short[r.lever]} ({r.goal2_pct:.0f} %)" for r in L0.head(5).itertuples()]
+top=[f"{short[r.lever]} ({r.goal2_pct:.0f}\u00a0%)" for r in L0.head(5).itertuples()]
 P0=lc.set_index(lc.index); dd='d_days_without_groundwater_flow'
 V=dict(full1=P0.goal1_pct[0],full2=P0.goal2_pct[0],half2=P0.goal2_pct[2],quarter2=lp.loc['ambition 0.25: fewest dry days','goal2_pct'],nocrop2=P0.goal2_pct[4],nocroph2=P0.goal2_pct[5],st1=P0.goal1_pct[1],st2=P0.goal2_pct[1],
        q=P0.q355_outlet_pct[0],qm=P0.qmean_outlet_pct[0],soild=_e('soil_cap',dd),pondd=_e('ponds',dd),r25=lp.loc['retention 25 mil. m3: fewest dry days','goal2_pct'],r100=lp.loc['retention 100 mil. m3: fewest dry days','goal2_pct'])

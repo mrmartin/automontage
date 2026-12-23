@@ -725,7 +725,7 @@ for t in (50, 100, 150):
 section('future', body, notes=(
     "The same portfolios run from 2031 under six climate-model runs chosen to span the ensemble, scored over 2041–2070. Dot: median of the six; "
     f"bar: lowest to highest. In brackets: the change against today's system in the same climate. The full programme takes back {abs(fu.d_days_max.iloc[1]):.0f} to {abs(fu.d_days_min.iloc[1]):.0f} days "
-    "depending on the run. Which climate arrives matters as much as the programme: the wettest run is far below 1961–1990 even without measures, the driest "
+    "depending on the run. Which climate arrives matters more than the programme: the wettest run is far below 1961–1990 even without measures, the driest "
     "stays far above it even with all of them."),
     source='Six CMIP6 runs spanning the ensemble (SSP2-4.5 and SSP5-8.5); measures in place from 2031. In brackets: change against today’s system.')
 
