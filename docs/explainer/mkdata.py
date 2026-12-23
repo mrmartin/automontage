@@ -150,6 +150,31 @@ D['floods']=dict(ev=[dict(n=a.event,g=int(a.gauges),rm=round(a.rain_model),re=ro
 vs=pd.read_csv(T+'validation_summary.csv'); vv=vs[vs.period=='val 2011-2025'].set_index('calibrated').kge
 D['floods']['val']=dict(before=[0.610,0.519],now=[round(float(vv[True]),2),round(float(vv[False]),2)])   # before: validation of the model without the heavy-rain path
 D['autumn']=dict(year=ay.year.tolist(),lo=ay['Aug-Dec low'].tolist(),ty=ay['Aug-Dec typical'].tolist(),hi=ay['Aug-Dec high'].tolist(),sp=ay['Feb-Jun typical'].tolist())
+# --- the plan: back to the level of 1961-1970
+import geopandas as gpd
+o=pd.read_csv(T+'feasible_catchments.csv',index_col=0); pr=pd.read_csv(T+'feasible_programmes.csv').set_index('programme')
+fa=pd.read_csv(T+'feasible_attribution.csv'); fq2=pd.read_csv(T+'feasible_future.csv')
+un=gpd.read_file('data/model/units.gpkg').set_index('uid'); rv=gpd.read_file('data/model/reaches.gpkg'); rv=rv[rv.strahler>=5]
+x0,y0,x1,y1=un.total_bounds; sc=1000/(x1-x0)
+def _ring(c):
+    q=[(round((a-x0)*sc),round((y1-b)*sc)) for a,b in c]; q=[k for i,k in enumerate(q) if i==0 or k!=q[i-1]]
+    return 'M'+'l'.join([f'{q[0][0]} {q[0][1]}']+[f'{b[0]-a[0]} {b[1]-a[1]}' for a,b in zip(q,q[1:])])
+def _poly(g): return ''.join(_ring(k.exterior.coords)+'z' for k in (g.geoms if g.geom_type.startswith('Multi') else [g]))
+def _line(g): return ''.join(_ring(k.coords) for k in (g.geoms if g.geom_type.startswith('Multi') else [g]))
+a=o[o.least_effort_pct.notna()].copy(); b=o[o.least_effort_pct<=50]; k_=o[o.core]
+sh=un.loc[a.index].geometry.simplify_coverage(250) if hasattr(un.geometry,'simplify_coverage') else un.loc[a.index].geometry.simplify(250)
+w=lambda d,c: float((d[c]*d.km).sum()/d.km.sum()); gwm=lambda d,c: float((d[c]*d.area).sum()/1000)
+PG=lambda k: dict(days=round(float(pr.loc[k,'dry_days'])),gap=round(float(pr.loc[k,'stream_gap_closed_pct'])),gw=round(float(pr.loc[k,'groundwater_gap_closed_pct'])),n=int(pr.loc[k,'catchments_back']),km=round(float(pr.loc[k,'small_streams_back_km'])))
+fq2['sh']=100*fq2.priority_km_at_1960s/fq2.priority_km; gg=fq2.groupby('programme')
+D['plan']=dict(h=round((y1-y0)*sc),outline=_poly(un.union_all().simplify(500)),rivers=''.join(_line(g) for g in rv.geometry.simplify(300)),
+    c=[[_poly(sh[i]),0 if r.core else (1 if r.least_effort_pct<=50 else 2),('' if pd.isna(r.river) else r.river),round(float(r.km),1),round(float(r.ref)),round(float(r.today)),round(float(r.days_at_half)),round(float(r.days_at_full))] for i,r in a.iterrows()],
+    n=[int(o.core.sum()),int((o.least_effort_pct<=50).sum()-o.core.sum()),int(o.least_effort_pct.isin([75,100]).sum()),int(o.least_effort_pct.isna().sum())],
+    cause=[dict(k=r.case,d=int(r.small_stream_dry_days+.5),r=round(r.recharge_mm),g=round(r.groundwater_mil_m3)) for r in fa.itertuples()],
+    prog={k:PG(k) for k in ('feasible_low','feasible_central','feasible_high','maximum25_central','maximum50_central','maximum75_central','maximum_low','maximum_central','maximum_high')},
+    p=dict(n=len(b),km=round(b.km.sum()),a=round(b.area.sum()),d0=round(w(b,'today')),d1=round(w(b,'days_at_half')),ref=round(w(b,'ref')),g0=round(gwm(b,'groundwater_today_mm')),g1=round(gwm(b,'groundwater_at_half_mm')),gref=round(gwm(b,'groundwater_1960s_mm'))),
+    core=dict(n=len(k_),km=round(k_.km.sum()),a=round(k_.area.sum()),d0=round(w(k_,'today')),d1=round(w(k_,'days_at_half')),ref=round(w(k_,'ref'))),
+    fut={k:[round(float(v)) for v in (g.priority_dry_days.median(),g.priority_dry_days.min(),g.priority_dry_days.max(),g.sh.median(),g.sh.min(),g.sh.max())] for k,g in gg if k in ('today','maximum50_central','maximum_central')})
+print('plan', len(json.dumps(D['plan'],ensure_ascii=False)), 'chars', D['plan']['p'], D['plan']['core'], D['plan']['fut'], D['plan']['n'])
 s=json.dumps(D,ensure_ascii=False,separators=(',',':'))
 open('docs/explainer/data.json','w').write(s); print(len(s))
 print(len(D['change']), D['change'][0]); print(D['vranov']); print(D['kc']['factor']['1960s']); print(D['measures']['danube_4']); print(D['future'][1]); print(fq.columns.tolist())

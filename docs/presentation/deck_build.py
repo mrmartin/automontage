@@ -11,6 +11,7 @@ OUT = '/tmp/claude-0/-home-user-automontage/5431fa9b-52ee-524e-ab37-1ab75af14ff2
 IMG_DARK = '/_blob/3a0e309fe8e5bdca48b1fcac03d6d0f4'
 IMG_LIGHT = '/_blob/3bf790f30789404c14a298f5c6fb245c'
 IMG_ROCK = '/_blob/9c640d182804e803b84439e16b9bde5b'
+IMG_PLAN = '/_blob/83b7cbc46abdecfc2928476dcedd7f05'
 INK, PAPER, BODY, MUTED, RULE = '#0E2433', '#F4F2EC', '#3D4C59', '#62707B', '#C9D2D6'
 BLUE, BLUE_L, ORANGE, ORANGE_L, DEEP = '#2B6FA6', '#8CC0E4', '#C8641E', '#F0A765', '#1D4F78'
 MM = 25.379   # mil. m3 per mm over the basin
@@ -425,7 +426,7 @@ section('method', body, notes=(
     "with measures in place from 1996. All numbers shown in the results are real model runs, not stand-in values."))
 
 # ====================================================================== 13 stand-in
-cv = pd.read_csv('/tmp/claude-0/-home-user-automontage/5431fa9b-52ee-524e-ab37-1ab75af14ff2/scratchpad/deck_cv.csv')
+cv = pd.read_csv(T + 'levers_crossval.csv')
 body = header('The stand-in', 'The stand-in predicts runs it has not seen')
 for j, (t, lo, hi, step, name, unit, x0) in enumerate((('dryb_small', 85, 125, 10, 'Days without flow, small streams', 'days', 128),
                                                          ('store_total', 6100, 7700, 400, 'Water held, mil. m³', 'mil. m³', 990))):
@@ -749,7 +750,135 @@ section('robust', body, notes=(
     "Not yet tested: the forest assumption, that broadleaved stands evaporate 12 % less than conifers. It is the largest single lever and rests on one number."),
     source='Model runs, observed climate 2011–2025. Dot: assumed values (half of the fast runoff met, ten days to soak away).')
 
-# ====================================================================== 23 first
+# ====================================================================== the plan: back to 1961-1970
+fp = pd.read_csv(T + 'feasible_programmes.csv').set_index('programme')
+fa_ = pd.read_csv(T + 'feasible_attribution.csv').set_index('case')
+fc = pd.read_csv(T + 'feasible_catchments.csv')
+ff_ = pd.read_csv(T + 'feasible_future.csv')
+P306, CORE = fc[fc.least_effort_pct <= 50], fc[fc.core]
+wm = lambda d, k: float((d[k] * d.km).sum() / d.km.sum())               # mean over stream length
+D60 = fa_.loc['historical run 1961-1970', 'small_stream_dry_days']
+
+# ---------------------------------------------------------------------- 23 cause
+cs_ = [("today's land, climate 2011-2025", 'Today', ORANGE), ("today's land, rain of 1961-1970", 'Rain of the 1960s', '#8FA3AE'),
+       ("today's land, evaporative demand and temperature of 1961-1970", 'Evaporative demand of the 1960s', '#8FA3AE'),
+       ("today's land, both", 'Both', BLUE), ('historical run 1961-1970', 'The 1960s as they were, old land included', DEEP)]
+body = header('Back to the 1960s', 'Today’s land under the climate of the 1960s')
+x0_, x1_, y0_, rh = 740, 1290, 372, 92
+X = lambda v: x0_ + v / 125 * (x1_ - x0_)
+body += lab(x0_, 304, 'Days a year without groundwater-fed flow', w=620, style=f'font-weight:600;color:{INK}')
+body += lab(1500, 304, 'Recharge', align='right', w=160, style=f'font-weight:600;color:{INK}')
+body += lab(1792, 304, 'Groundwater', align='right', w=220, style=f'font-weight:600;color:{INK}')
+body += lab(1500, 336, 'mm a year', align='right', w=160)
+body += lab(1792, 336, 'mil. m³', align='right', w=220)
+for i, (k_, n_, col) in enumerate(cs_):
+    r = fa_.loc[k_]
+    yy = y0_ + i * rh + (24 if i == 4 else 0)
+    body += lab(128, yy + 26, n_, w=600, style=f'color:{INK}{";font-weight:600" if i in (0, 4) else ""}')
+    body += f'<div class="rise" style="--i:{i + 1};position:absolute;left:{x0_}px;top:{yy}px;width:{X(r.small_stream_dry_days) - x0_:.0f}px;height:52px;background:{col};border-radius:0 6px 6px 0"></div>\n'
+    body += lab(X(r.small_stream_dry_days) + 12, yy + 26, f'{int(r.small_stream_dry_days + 0.5)}', w=80, style=f'color:{INK};font-weight:600')
+    body += lab(1500, yy + 26, th(r.recharge_mm), align='right', w=160, style=f'color:{INK}')
+    body += lab(1792, yy + 26, th(r.groundwater_mil_m3), align='right', w=220, style=f'color:{INK}')
+body += f'<div style="position:absolute;left:{x0_ - 1}px;top:{y0_ - 10}px;width:2px;height:{5 * rh + 6}px;background:{INK}"></div>\n'
+body += '<p style="position:absolute;left:128px;top:862px;width:1664px">Undoing old damage to the land is not enough: the effect of a drier climate has to be offset.</p>\n'
+section('cause', body, notes=(
+    "Today's land and water use were run through the climate of 1961–1970, one part at a time. With both rain and evaporative demand of the 1960s, "
+    "today's landscape gives streams that are dry 72 days a year, the same as the 1960s themselves. So in the model almost all of the loss comes from the climate. "
+    "The model does not contain soil compaction or straightened headwater channels, so their part may be missed. "
+    "The target of this part is stricter than before: 1961–1970, the first ten years of the records, instead of 1961–1990."),
+    source='Model. Rows 2 to 4: today’s land and water use with the weather of 1961–1970.')
+
+# ---------------------------------------------------------------------- 24 concentrate
+mw3, mh3 = 960, 960 / 1.4565
+body = header('Back to the 1960s', 'Effort in 306 catchments does more than effort everywhere')
+body += (f'<img class="fadein" src="{IMG_PLAN}" alt="Map of the basin: catchments whose small streams can be brought back to 1961–1970, shaded by the effort needed. The darkest lie along the Slovak border in the east." '
+         f'style="position:absolute;left:104px;top:276px;width:{mw3}px;height:{mh3:.0f}px;object-fit:contain;--i:1">\n')
+leg = [('#123B5E', f'Half effort, core ({len(CORE)})'), ('#3F86C0', f'Half effort, others ({len(P306) - len(CORE)})'),
+       ('#86B5DA', f'More than half ({int(fc.least_effort_pct.isin([75, 100]).sum())})'), ('#DCD6CA', f'Out of reach ({th(fc.least_effort_pct.isna().sum())})')]
+body += f'<div style="position:absolute;left:128px;top:290px;width:400px;display:flex;flex-direction:column;gap:10px">\n'
+for c_, t_ in leg:
+    body += f'<div style="display:flex;flex-direction:row;align-items:center;gap:12px"><div style="width:26px;height:26px;border-radius:6px;background:{c_}"></div><p class="lab" style="color:{INK}">{t_}</p></div>\n'
+body += '</div>\n'
+rows3 = [('Feasible programme, spread', '25,379 km²', fp.loc['feasible_central'], '#8FA3AE'), ('Half effort, 306 catchments', '2,715 km²', fp.loc['maximum50_central'], BLUE)]
+xx, ww = 1130, 480
+body += lab(xx, 304, 'Small streams back at their 1960s level, km', w=660, style=f'font-weight:600;color:{INK}')
+for i, (n_, a_, r, col) in enumerate(rows3):
+    yy = 340 + i * 118
+    body += lab(xx, yy + 14, f'{n_} · {a_}', w=660, style=f'color:{INK}')
+    body += f'<div class="rise" style="--i:{i + 2};position:absolute;left:{xx}px;top:{yy + 36}px;width:{r.small_streams_back_km / 3000 * ww:.0f}px;height:44px;background:{col};border-radius:0 6px 6px 0"></div>\n'
+    body += lab(xx + r.small_streams_back_km / 3000 * ww + 12, yy + 58, th(r.small_streams_back_km), w=120, style=f'color:{INK};font-weight:600')
+body += f'<table style="position:absolute;left:{xx}px;top:596px;width:662px;font-size:26px">\n<tr><th style="width:300px">Share of full effort</th><th>Catchments</th><th>Streams, km</th></tr>\n'
+for n_, k_ in (('A quarter', 'maximum25_central'), ('Half', 'maximum50_central'), ('Three quarters', 'maximum75_central'), ('Full', 'maximum_central')):
+    r = fp.loc[k_]
+    hl = ' style="background:#E3EEF6"' if k_ == 'maximum50_central' else ''
+    body += f'<tr{hl}><td>{n_}</td><td>{th(r.catchments_back)}</td><td>{th(r.small_streams_back_km)}</td></tr>\n'
+body += '</table>\n'
+section('concentrate', body, notes=(
+    "Brought back means that 90 % of the extra dry days since 1961–1970 are undone. 2,128 of 2,478 catchments with small streams have a gap of more than five days. "
+    f"Spread over the whole basin, the feasible programme closes {fp.loc['feasible_central'].stream_gap_closed_pct:.0f} % of the gap ({fp.loc['feasible_low'].stream_gap_closed_pct:.0f} to {fp.loc['feasible_high'].stream_gap_closed_pct:.0f} % depending on how strong each effect is), "
+    f"and even the technical maximum closes {fp.loc['maximum_central'].stream_gap_closed_pct:.0f} %. So the basin as a whole cannot be brought back by feasible means. Part of it can. "
+    "The 306 are the easier part: they have lost 24 days since the 1960s, the basin as a whole 47. The centre, the Highlands and the south-west lost most and stay out of reach."),
+    source='Model, climate 2011–2025. Full effort: every measure at its technical maximum. In brackets: catchments.')
+
+# ---------------------------------------------------------------------- 25 plan
+gw = lambda d, k: float((d[k] * d.area).sum() / 1000)
+body = header('Back to the 1960s', 'The plan: half effort in 306 catchments')
+body += '<div style="display:flex;flex-direction:row;gap:24px;margin-top:30px">\n'
+for i, (t_, now, plan_, then) in enumerate((('Dry days a year', wm(P306, 'today'), wm(P306, 'days_at_half'), wm(P306, 'ref')),
+                                             ('Groundwater, mil. m³', gw(P306, 'groundwater_today_mm'), gw(P306, 'groundwater_at_half_mm'), gw(P306, 'groundwater_1960s_mm')))):
+    body += (f'<div class="card rise" style="--i:{i + 1};flex:1;flex-direction:row;align-items:center;gap:40px;padding:16px 36px"><p class="tag" style="width:220px">{t_}</p>'
+             f'<div style="display:flex;flex-direction:row;align-items:baseline;gap:20px"><p class="num" style="font-size:72px;color:{MUTED}">{now:.0f}</p><p style="font-size:48px;color:{MUTED}">→</p>'
+             f'<p class="num b" style="font-size:72px">{plan_:.0f}</p><p class="sm" style="white-space:nowrap">1960s: {then:.0f}</p></div></div>\n')
+body += '</div>\n'
+work = [('8 mil. m³', 'of small retention: 16 km² of pools and wet valley floors, about 5.4 billion CZK'), ('440 km²', 'of conifer stands replanted as broadleaved or mixed'),
+        ('700 km²', 'of forest kept open by repeated thinning'), ('A quarter', 'less groundwater pumped'),
+        ('40 %', 'of sealed ground drained into the soil; half of the tile drains closed'), ('280 km²', 'of fields kept under crop residues')]
+body += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px;margin-top:22px">\n'
+for i, (a, b) in enumerate(work):
+    body += f'<div class="card rise" style="--i:{i + 3};gap:6px;padding:18px 32px"><p class="num" style="font-size:52px">{a}</p><p class="sm">{b}</p></div>\n'
+body += '</div>\n'
+body += (f'<div class="rise" style="--i:9;margin-top:22px;display:flex;flex-direction:row;gap:28px;align-items:center;background:#E3EEF6;border-radius:16px;padding:14px 36px">'
+         f'<h3 style="width:420px">Start with the core: {len(CORE)} catchments</h3><p class="sm" style="flex:1;color:{INK}">{th(CORE.area.sum())} km², {th(CORE.km.sum())} km of small streams, 77 of the {len(CORE)} in the flysch: '
+         f'Rožnovská and Vsetínská Bečva, Senice, Bystřička, Vlára. Retention 2.9 mil. m³, about 1.9 billion CZK.</p></div>\n')
+section('plan', body, notes=(
+    "Half effort means every measure goes half of the way to its technical maximum. What carries the result is retention and less pumping: alone and at full size they close 78 % and 74 % of the gap of these "
+    "catchments, conifer conversion 24 %, thinning 23 %, sealed surfaces 16 %, residues 10 %. Without any saving in pumping, 217 catchments come back instead of 306. "
+    "The core catchments come back at half effort even if every effect is at its weak end, and also if no pumping is saved. "
+    "Only retention is priced, at the ministry's 2024 price of 330 CZK per square metre without VAT. 14 % of the area of the 306 lies in Austria and Slovakia, 22 % of the core. "
+    "In the flysch, retention belongs on valley floors: its slopes slide when they are wetted, and the model does not know that. Check every catchment in the field before building."),
+    source='Model, climate 2011–2025, means over the 306 catchments. Only retention is priced (330 CZK/m², without VAT).')
+
+# ---------------------------------------------------------------------- 26 lasting
+g_ = ff_.groupby('programme')
+fq = pd.DataFrame(dict(med=g_.priority_dry_days.median(), lo=g_.priority_dry_days.min(), hi=g_.priority_dry_days.max()))
+ks = (100 * ff_.priority_km_at_1960s / ff_.priority_km).groupby(ff_.programme).agg(['median', 'min', 'max'])
+x0_, x1_ = 560, 1280
+X = lambda v: x0_ + (v - 20) / (170 - 20) * (x1_ - x0_)
+y0_, rh = 420, 130
+body = header('Back to the 1960s', 'By mid-century half effort no longer holds the level')
+body += lab(x0_, 304, 'Days without groundwater-fed flow, 306 catchments, 2041–2070', w=760, style=f'font-weight:600;color:{INK}')
+body += lab(1792, 304, 'Streams at the 1960s level', align='right', w=400, style=f'font-weight:600;color:{INK}')
+for v_, n_, col, al in ((wm(P306, 'ref'), '1960s', BLUE, 'right'), (wm(P306, 'today'), 'today', ORANGE, 'left')):
+    body += f'<div style="position:absolute;left:{X(v_) - 1:.0f}px;top:{y0_ - 40}px;width:3px;height:{3 * rh}px;background:{col}"></div>\n'
+    body += lab(X(v_) + (-10 if al == 'right' else 10), y0_ + 3 * rh - 24, f'{n_}: {v_:.0f}', align=al, w=160, color=col, style='font-weight:600')
+for t in (50, 100, 150):
+    body += lab(X(t), y0_ - 66, str(t), align='center', w=60)
+for i, (k_, n_, col, cl) in enumerate((('today', 'No measures', INK, '#C9D2D6'), ('maximum50_central', 'Half effort', DEEP, BLUE_L), ('maximum_central', 'Full effort', DEEP, BLUE_L))):
+    r, s_ = fq.loc[k_], ks.loc[k_]
+    yy = y0_ + i * rh
+    body += lab(128, yy + 18, n_, w=400, style=f'color:{INK};font-weight:600;font-size:32px')
+    body += f'<div style="position:absolute;left:{X(r.lo):.0f}px;top:{yy + 10}px;width:{X(r.hi) - X(r.lo):.0f}px;height:16px;border-radius:8px;background:{cl}"></div>\n'
+    body += f'<x-shape kind="ellipse" style="position:absolute;left:{X(r.med) - 15:.0f}px;top:{yy + 3}px;width:30px;height:30px;background:{col};border:3px solid {PAPER}"></x-shape>\n'
+    body += lab(X(r.med), yy - 16, f'{r.med:.0f}', align='center', w=70, style=f'color:{INK};font-weight:600')
+    body += lab(1560, yy + 18, f'{s_["median"]:.0f} %', align='right', w=140, style=f'color:{INK};font-weight:600;font-size:32px')
+    body += lab(1792, yy + 18, f'{s_["min"]:.0f} to {s_["max"]:.0f} %', align='right', w=200)
+body += '<p style="position:absolute;left:128px;top:852px;width:1664px">Half effort is enough for today’s climate. After that it takes more. Retention can be added and pumping cut at any time; converting all conifers has to wait until the stands are old enough, to about 2065.</p>\n'
+section('lasting', body, notes=(
+    "Six climate-model runs that span the ensemble, scored over 2041–2070. Dot: median; bar: lowest to highest. At right the share of the stream length of the 306 catchments that is back at its 1961–1970 level. "
+    "The spread between climate models is larger than the effect of the programme, so the plan should be reviewed as the climate shows itself. 57 % of the conifer area in small-owner stands is 60 years or older."),
+    source='Six CMIP6 runs spanning the ensemble (SSP2-4.5 and SSP5-8.5). Median and range.')
+
+# ====================================================================== 27 first
 firsts = [('1', 'Turn conifer stands into broadleaved and mixed forest', f'{efi.loc["forest_mix"].goal2_pct:.0f} % of the stream gap alone, and +{efi.loc["forest_mix"].d_store_mil_m3:.0f} mil. m³ held. Start on the bark-beetle clearings.'),
           ('2', 'Build small retention in the flysch first', f'37 mil. m³ there close {efi.loc["ret_flysch"].goal2_pct:.0f} %. Then crystalline rock; elsewhere it pays little.'),
           ('3', 'Disconnect sealed surfaces from the sewers', f'149 km² of roofs, roads and yards: {efi.loc["unseal"].goal2_pct:.0f} % of the stream gap.'),
@@ -768,7 +897,7 @@ section('first', body, notes=(
     "at half size 49 % and 41 %. Crop levers can add the rest in the model, but the model does not see erosion, crusting or better infiltration "
     "under permanent cover, so they need a separate judgement."))
 
-# ====================================================================== 24 limits
+# ====================================================================== 28 limits
 body = header('Next', 'What the model cannot say yet, and what comes next')
 body += f'''<div class="row" style="margin-top:56px;gap:64px;flex:1">
 <div class="col rise" style="--i:1;flex:1;gap:22px">

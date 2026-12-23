@@ -187,6 +187,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><a href="#streams">Small streams</a></li>
     <li><a href="#future">The future</a></li>
     <li><a href="#measures">Measures</a></li>
+    <li><a href="#plan">Back to the 1960s</a></li>
     <li><a href="#tests">What was tried</a></li>
     <li><a href="#trust">Trust and gaps</a></li>
     <li><a href="#next">Decisions</a></li>
@@ -754,6 +755,43 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
 <div class="note">
     <p><strong>How sure is this?</strong> The optimiser's answer is as good as the levers it was given. The size of the programme is the finding: the full version means 6,300 km² of conifer forest converted, 150 mil. m³ of small retention, all sealed ground disconnected from the sewers and spring cereals on 40 % of the arable land. No costs are in the model. The two largest levers rest on assumptions: a broadleaved stand evaporates 12 % less than conifers; retention meets half of the storm runoff and soaks away in ten days (<span id="t-lvass"></span>). The crop result runs against soil protection: the model sees that clover and alfalfa use water all summer and does not see erosion.</p>
     <p>Differences between measures are firmer than the levels. Four limits matter for these two goals. The model counts soil care as 15 % more water held for plants and nothing else; in the field it also lets storm rain soak in instead of running off, and with that the result for streams could turn positive. Measures aimed at headwater streams themselves are not in the model: restored channels, small check dams, beaver wetlands, infiltration strips. Dry days of a single brook are indicative; no field survey of drying was available. And the reference is 1961–1990, because records start in 1961; the landscape before drainage and straightened streams is not reconstructed.</p>
+  </div>
+</section>
+
+<section id="plan">
+  <p class="kicker">A stricter target · 1961–1970</p>
+  <h2>Back to the 1960s: what can really be done</h2>
+  <p class="text">The section above asks how far everything could go. This one asks what could be carried out by about 2050, and whether that brings small streams and groundwater back to the first ten years of the records, 1961–1970. It also uses measures the levers above do not have: forest kept open by thinning, fields kept under crop residues, windbreaks and less groundwater pumping.</p>
+  <figure>
+    <h4>Why the streams dried: today's land under the climate of the 1960s</h4>
+    <p class="sub">Days a year without groundwater-fed flow on small streams. Right: water held in the ground, mil. m³.</p>
+    <div id="c-cause"></div>
+    <figcaption>The rain of the 1960s alone would take back 18 days, its cooler and moister air 31, both together 46: in the model almost all of the loss comes from the climate. Undoing old damage to the land is therefore not enough; the effect of the climate has to be offset. The model does not contain soil compaction or straightened headwaters.</figcaption>
+  </figure>
+  <figure>
+    <h4>Effort needed to bring small streams back, by catchment</h4>
+    <p class="sub">Share of the technical maximum of all measures together, climate of 2011–2025. In brackets: number of catchments.</p>
+    <div class="legend" id="lg-plan"></div>
+    <div class="chart" id="c-plan"></div>
+    <figcaption>Brought back: 90 % of the extra dry days since 1961–1970 undone. Core: works at half effort even if every measure is at its weak end, and also if no pumping is saved. Hover or tap a catchment. Single catchments are indicative.</figcaption>
+  </figure>
+  <div class="text">
+  <ul>
+    <li><strong>The whole basin cannot be brought back by feasible means.</strong> <span id="t-pl1"></span></li>
+    <li><strong>Part of it can.</strong> <span id="t-pl2"></span></li>
+    <li><strong>What half effort means there:</strong> 8 mil. m³ of small retention (16 km² of pools and wet valley floors, about 5.4 billion CZK without VAT), 440 km² of conifers replanted as broadleaved or mixed, 700 km² of forest thinned repeatedly, 280 km² of fields under residues, 40 % of sealed ground drained into the soil, half of the tile drains closed and a quarter less groundwater pumped. Only retention is priced.</li>
+    <li><strong>Retention and less pumping carry it.</strong> Alone and at full size they close 78 % and 74 % of the gap of these catchments, conifer conversion 24 %, thinning 23 %, sealed surfaces 16 %, residues 10 %.</li>
+    <li><strong>Start with the core.</strong> <span id="t-pl3"></span></li>
+  </ul>
+  </div>
+  <figure>
+    <h4>Will it last? The same catchments in 2041–2070</h4>
+    <p class="sub">Days a year without groundwater-fed flow, six climate models: median and range. Right: share of their streams at the 1961–1970 level.</p>
+    <div id="c-last"></div>
+    <figcaption id="cap-last"></figcaption>
+  </figure>
+  <div class="note">
+    <p><strong>How sure is this?</strong> The effect of each measure was run at a low, a middle and a high value. Whether beech uses less water than spruce is disputed; the low case sets that effect to zero. Without any saving in pumping, half effort brings back 217 catchments instead of 306. Flysch slopes slide when they are wetted, so retention belongs on valley floors there; the model does not know this. 14 % of the area lies in Austria and Slovakia. Every catchment needs a field check before anything is built.</p>
   </div>
 </section>
 
@@ -1430,6 +1468,25 @@ function drawMeasures() {
   else $('#t-lvfut').textContent = '';
   if (L.ass) { const a1 = L.ass[L.port[0].n], a2 = L.ass[L.port[6].n]; $('#t-lvass').textContent = 'with a quarter to three quarters met, or 3 to 30 days, the full programme closes ' + a1[0] + '–' + a1[1] + ' % of the stream gap and the best 25 mil. m³ of retention ' + a2[0] + '–' + a2[1] + ' %'; }
   else $('#t-lvass').textContent = 'other values were not tested';
+})();
+/* the plan: back to 1961-1970 */
+(function () {
+  const P = D.plan, C = ['Today', 'Rain of the 1960s', 'Evaporative demand of the 1960s', 'Both', 'The 1960s as they were'], col = ['var(--staff)', 'var(--ink-3)', 'var(--ink-3)', 'var(--s1)', 'var(--ink)'];
+  rows('c-cause', {d: [0, 125], ticks: [0, 25, 50, 75, 100, 125], labW: '40%', valW: '104px', rows: P.cause.map((c, i) => ({label: C[i], bar: c.d, color: col[i], val: c.d + ' · ' + th(c.g), tip: '<b>' + C[i] + '</b><br>' + c.d + ' days without flow<br>recharge ' + c.r + ' mm a year<br>groundwater ' + th(c.g) + ' mil. m³'}))});
+  const MC = ['var(--o4)', 'var(--o3)', 'var(--o1)', 'var(--rule)'], MN = ['Core, half effort', 'Half effort', 'More than half', 'Out of reach or little change'];
+  legend('lg-plan', MN.slice(0, 3).map((n, i) => ({name: n + ' (' + P.n[i] + ')', color: MC[i], kind: 'box'})).concat([{name: 'Out of reach (' + th(P.n[3]) + ') or little change', color: MC[3], kind: 'box'}]));
+  const s = sv('svg', {viewBox: '-4 -4 1008 ' + (P.h + 8), role: 'img', 'aria-label': 'Map of catchments whose small streams can be brought back to 1961–1970, shaded by the effort needed; the core lies along the Slovak border in the east'}, $('#c-plan'));
+  sv('path', {d: P.outline, fill: 'var(--rule)'}, s);
+  P.c.forEach(c => {  const e = sv('path', {d: c[0], fill: MC[c[1]], stroke: 'var(--surface)', 'stroke-width': .7}, s);
+    e.setAttribute('data-tip', '<b>' + (c[2] || 'Unnamed stream') + '</b><br>' + c[3] + ' km of small streams<br>dry days: 1960s ' + c[4] + ', today ' + c[5] + '<br>half effort ' + c[6] + ', full effort ' + c[7]); });
+  sv('path', {d: P.rivers, fill: 'none', stroke: 'var(--ink-2)', 'stroke-width': 1.6, 'pointer-events': 'none'}, s);
+  const g = P.prog, p = P.p, c = P.core, f = P.fut;
+  $('#t-pl1').textContent = 'A programme that could be done by about 2050, spread over all 25,379 km², closes ' + g.feasible_central.gap + ' % of the stream gap (' + g.feasible_low.gap + ' to ' + g.feasible_high.gap + ' % depending on how strong the measures are) and ' + g.feasible_central.gw + ' % of the groundwater gap. The technical maximum closes ' + g.maximum_central.gap + ' % (' + g.maximum_low.gap + ' to ' + g.maximum_high.gap + ' %).';
+  $('#t-pl2').textContent = 'Half of the maximum in ' + p.n + ' catchments (' + th(p.a) + ' km²) brings back ' + th(p.km) + ' km of small streams; the feasible programme spread over the whole basin brings back ' + th(g.feasible_central.km) + ' km. In the ' + p.n + ' the streams go from ' + p.d0 + ' dry days to ' + p.d1 + ' (1960s: ' + p.ref + ') and groundwater from ' + p.g0 + ' to ' + p.g1 + ' mil. m³ (1960s: ' + p.gref + '). They are the easier part: the centre, the Highlands and the south-west lost most and stay out of reach.';
+  $('#t-pl3').textContent = c.n + ' catchments, ' + th(c.a) + ' km², ' + th(c.km) + ' km of small streams: from ' + c.d0 + ' dry days to ' + c.d1 + ' (1960s: ' + c.ref + '). 77 of them lie in the flysch: Rožnovská and Vsetínská Bečva, Senice, Bystřička, Vlára, Brumovka, Velička. Retention there is 2.9 mil. m³, about 1.9 billion CZK.';
+  const LN = {today: 'No measures', maximum50_central: 'Half effort', maximum_central: 'Full effort'};
+  rows('c-last', {d: [20, 165], ticks: [25, 50, 75, 100, 125, 150], zero: -1, labW: '24%', valW: '120px', rows: Object.keys(LN).map(k => ({label: LN[k], wh: [f[k][1], f[k][2]], pts: [{v: f[k][0], color: k === 'today' ? 'var(--ink-3)' : 'var(--s1)'}], val: f[k][0] + ' · ' + f[k][3] + ' %', tip: '<b>' + LN[k] + '</b><br>' + f[k][0] + ' dry days (' + f[k][1] + ' to ' + f[k][2] + ')<br>' + f[k][3] + ' % of stream length at the 1960s level (' + f[k][4] + ' to ' + f[k][5] + ' %)'}))});
+  $('#cap-last').textContent = 'In the 1960s these streams had ' + p.ref + ' dry days, today ' + p.d0 + '. Half effort is enough for today\'s climate and not for the median climate of mid-century. Retention can be added and pumping cut at any time; converting all conifers has to wait until the stands are old enough, to about 2065.';
 })();
 drawMeasures();
 [['seg-goal', k => { mG = k; }], ['seg-prof', k => { mP = k; }], ['seg-stat', k => { mS = k; }]].forEach(p => {

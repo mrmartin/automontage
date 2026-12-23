@@ -11,6 +11,7 @@ OUT = '/tmp/claude-0/-home-user-automontage/5431fa9b-52ee-524e-ab37-1ab75af14ff2
 IMG_DARK = '/_blob/e7d01c4fde733f2f1c6e6ff9a23c0273'
 IMG_LIGHT = '/_blob/f24f548a32797766c00e8322123dd35a'
 IMG_ROCK = '/_blob/dc6de311c5904975d3a5c0252229ed17'
+IMG_PLAN = '/_blob/d1e30a9e4a59b7e986db5aaa09661ff0'
 INK, PAPER, BODY, MUTED, RULE = '#0E2433', '#F4F2EC', '#3D4C59', '#62707B', '#C9D2D6'
 BLUE, BLUE_L, ORANGE, ORANGE_L, DEEP = '#2B6FA6', '#8CC0E4', '#C8641E', '#F0A765', '#1D4F78'
 MM = 25.379   # mil. m3 per mm over the basin
@@ -136,16 +137,16 @@ for n, (fx, fy) in cities.items():
     body += lab(cx + 12, cy, n, cls='lab', w=len(n) * 15 + 16, style=f'font-weight:600;color:{INK};background:{PAPER};padding:0 6px;border-radius:4px')
 rocks = [('#C9B79C', 'Krystalinikum', ''), ('#D9782D', 'Flyš', ''),
          ('#E9DDB5', 'Neogenní pánve', ''), ('#8FA3AE', 'Kulm', ''), ('#B9C7A2', 'Křída a perm', '')]
-facts = [(f'25{NB}379 km²', 'modelová oblast v ČR, Rakousku a na Slovensku'), (f'2{NB}918', 'dílčích povodí, počítaných den po dni'),
-         (f'55{NB}611', 'mapovaných toků až po prameny'), ('39', 'nádrží, každá s vlastním pravidlem'),
-         ('1960–2025', 'pozorované klima; 68 scénářů do roku 2100')]
+facts = [(f'25{NB}379 km²', 'modelová oblast, česká, rakouská a slovenská část'), (f'2{NB}918', 'dílčích povodí, počítaných den po dni'),
+         (f'55{NB}611', 'mapovaných toků až po prameny v měřítku 1 : 10 000'), ('39', 'nádrží, každá s vlastním pravidlem'),
+         ('1960–2025', 'pozorované klima; 68 běhů klimatických modelů do roku 2100')]
 body += '<div style="position:absolute;left:1220px;top:280px;width:572px;display:flex;flex-direction:column;gap:16px">\n'
 for i, (a, b) in enumerate(facts):
     body += (f'<div class="rise" style="--i:{i + 1};display:flex;flex-direction:column;gap:2px">'
              f'<p style="font-family:\'Fraunces\',Georgia,serif;font-size:44px;font-weight:600;color:{INK};line-height:1.1">{a}</p>'
              f'<p class="sm">{b}</p></div>\n')
 body += '</div>\n'
-body += '<div style="position:absolute;left:1220px;top:830px;width:572px;display:flex;flex-direction:row;flex-wrap:wrap;gap:12px 28px">\n'
+body += '<div style="position:absolute;left:1220px;top:790px;width:572px;display:flex;flex-direction:row;flex-wrap:wrap;gap:12px 28px">\n'
 for c, n, a in rocks:
     body += (f'<div style="display:flex;flex-direction:row;align-items:center;gap:12px"><div style="width:22px;height:22px;border-radius:4px;background:{c}"></div>'
              f'<p class="lab">{n}</p></div>\n')
@@ -183,7 +184,7 @@ for name, k, c in ends:
 body += f'''<div style="position:absolute;left:1572px;top:350px;width:220px;display:flex;flex-direction:column;gap:28px">
 <div class="rise" style="--i:3"><p class="num b" style="font-size:72px">{sg(ch["p_mm"])} %</p><p class="sm">srážky</p></div>
 <div class="rise" style="--i:4"><p class="num o" style="font-size:72px">{sg(ch["pet_mm"])} %</p><p class="sm">potenciální výpar</p></div>
-<div class="rise" style="--i:5"><p class="num" style="font-size:72px">{sg(ch["runoff_mm"])} %</p><p class="sm">odtok;<br>stanice −28 %</p></div>
+<div class="rise" style="--i:5"><p class="num" style="font-size:72px">{sg(ch["runoff_mm"])} %</p><p class="sm">odtok; stanice −28 %</p></div>
 </div>'''
 body = body.replace(f'left:{cx0 + ax.X(yrs[-3]) + 14:.0f}px', f'left:{cx0 + ax.X(yrs[-3]) + 14:.0f}px')
 section('climate', body, notes=(
@@ -237,7 +238,7 @@ body += f'<img class="fadein" src="{IMG_LIGHT}" alt="Mapa všech mapovaných tok
 # legend
 body += f'<div style="position:absolute;left:128px;top:356px;width:330px;height:18px;border-radius:9px;background:linear-gradient(90deg,#2B7BB9 0%,#9FC3DD 15%,#E7E1D6 25%,#F0B27A 50%,#D9782D 75%,#9C4A12 100%)"></div>\n'
 for v, fx in ((-30, 0.0), (0, 0.25), ('+30', 0.5), ('+90 dní', 1.0)):
-    body += lab(128 + fx * 330, 404, str(v).replace('-', '−'), align='center' if fx > 0 else 'left', w=130 if fx < 1 else 110, style=f'background:{PAPER};border-radius:4px')
+    body += lab(128 + fx * 330, 404, str(v).replace('-', '−'), align='center' if fx > 0 else 'left', w=130)
 body += lab(128, 300, 'Změna počtu dní v roce bez průtoku z podzemní vody, 2011–2025', w=520, style=f'white-space:normal;line-height:1.2;background:{PAPER};padding:2px 6px;border-radius:4px')
 # bars
 per = [('1961–1990', s61), ('1991–2020', hs.loc['1991-2020']), ('2011–2025', s11), ('sucho 2015–2019', hs.loc['2015-2019'])]
@@ -647,10 +648,10 @@ for a_ in amb:
 body += lab(x0_ + ax.X0, y0_ + H_ + 12, 'Jak daleko se každá páka posune k technickému maximu →', w=820)
 for a_, v_ in zip(amb[1:], g2[1:]):
     if a_ == 1:
-        body += lab(x0_ + ax.X(a_) - 26, y0_ + ax.Y(v_) + 2, f'{v_:.0f} %', align='right', w=90, style=f'color:{BLUE};font-weight:600;background:{PAPER}')
+        body += lab(x0_ + ax.X(a_) - 24, y0_ + ax.Y(v_) + 4, f'{v_:.0f} %', align='right', w=90, style=f'color:{BLUE};font-weight:600')
     else:
         body += lab(x0_ + ax.X(a_), y0_ + ax.Y(v_) - 32, f'{v_:.0f} %', align='center', w=90, style=f'color:{BLUE};font-weight:600')
-body += lab(x0_ + ax.X(1) - 26, y0_ + ax.Y(g1[-1]) + 46, f'{g1[-1]:.0f} %', align='right', w=90, style=f'color:{MUTED};font-weight:600')
+body += lab(x0_ + ax.X(1) - 24, y0_ + ax.Y(g1[-1]) + 40, f'{g1[-1]:.0f} %', align='right', w=90, style=f'color:{MUTED};font-weight:600')
 body += f'''<div style="position:absolute;left:1300px;top:320px;width:492px;display:flex;flex-direction:column;gap:28px">
 <div style="display:flex;flex-direction:row;align-items:center;gap:12px"><div style="width:36px;height:6px;background:{BLUE}"></div><p class="sm" style="color:{INK}">Malé toky, deficit 2</p></div>
 <div style="display:flex;flex-direction:row;align-items:center;gap:12px"><div style="width:36px;height:6px;background:#8FA3AE"></div><p class="sm" style="color:{INK}">Zadržená voda, deficit 1</p></div>
@@ -756,7 +757,135 @@ section('robust', body, notes=(
     "Zatím netestováno: předpoklad o lese, že listnaté porosty vypaří o 12 % méně než jehličnaté. Je to největší jednotlivá páka a stojí na jednom čísle."),
     source='Běhy modelu, pozorované klima 2011–2025. Bod: předpokládané hodnoty (zachycena polovina rychlého odtoku, vsakování deset dní).')
 
-# ====================================================================== 23 first
+# ====================================================================== the plan: back to 1961-1970
+fp = pd.read_csv(T + 'feasible_programmes.csv').set_index('programme')
+fa_ = pd.read_csv(T + 'feasible_attribution.csv').set_index('case')
+fc = pd.read_csv(T + 'feasible_catchments.csv')
+ff_ = pd.read_csv(T + 'feasible_future.csv')
+P306, CORE = fc[fc.least_effort_pct <= 50], fc[fc.core]
+wm = lambda d, k: float((d[k] * d.km).sum() / d.km.sum())               # mean over stream length
+D60 = fa_.loc['historical run 1961-1970', 'small_stream_dry_days']
+
+# ---------------------------------------------------------------------- 23 cause
+cs_ = [("today's land, climate 2011-2025", 'Dnes', ORANGE), ("today's land, rain of 1961-1970", 'Srážky 60. let', '#8FA3AE'),
+       ("today's land, evaporative demand and temperature of 1961-1970", 'Potenciální výpar 60. let', '#8FA3AE'),
+       ("today's land, both", 'Obojí', BLUE), ('historical run 1961-1970', '60. léta, jak byla, i s tehdejší krajinou', DEEP)]
+body = header('Zpět k 60. letům', 'Dnešní krajina v klimatu 60. let')
+x0_, x1_, y0_, rh = 740, 1290, 372, 92
+X = lambda v: x0_ + v / 125 * (x1_ - x0_)
+body += lab(x0_, 304, 'Dny v roce bez průtoku z podzemní vody', w=620, style=f'font-weight:600;color:{INK}')
+body += lab(1500, 304, 'Doplňování', align='right', w=200, style=f'font-weight:600;color:{INK}')
+body += lab(1792, 304, 'Podzemní voda', align='right', w=240, style=f'font-weight:600;color:{INK}')
+body += lab(1500, 336, 'mm za rok', align='right', w=160)
+body += lab(1792, 336, 'mil. m³', align='right', w=220)
+for i, (k_, n_, col) in enumerate(cs_):
+    r = fa_.loc[k_]
+    yy = y0_ + i * rh + (24 if i == 4 else 0)
+    body += lab(128, yy + 26, n_, w=600, style=f'color:{INK}{";font-weight:600" if i in (0, 4) else ""}')
+    body += f'<div class="rise" style="--i:{i + 1};position:absolute;left:{x0_}px;top:{yy}px;width:{X(r.small_stream_dry_days) - x0_:.0f}px;height:52px;background:{col};border-radius:0 6px 6px 0"></div>\n'
+    body += lab(X(r.small_stream_dry_days) + 12, yy + 26, f'{int(r.small_stream_dry_days + 0.5)}', w=80, style=f'color:{INK};font-weight:600')
+    body += lab(1500, yy + 26, th(r.recharge_mm), align='right', w=160, style=f'color:{INK}')
+    body += lab(1792, yy + 26, th(r.groundwater_mil_m3), align='right', w=220, style=f'color:{INK}')
+body += f'<div style="position:absolute;left:{x0_ - 1}px;top:{y0_ - 10}px;width:2px;height:{5 * rh + 6}px;background:{INK}"></div>\n'
+body += '<p style="position:absolute;left:128px;top:862px;width:1664px">Napravit staré škody v krajině nestačí: je třeba vyrovnat účinek suššího klimatu.</p>\n'
+section('cause', body, notes=(
+    "Dnešní krajina a užívání vody byly spuštěny v klimatu let 1961–1970, vždy s jednou jeho částí. Se srážkami i potenciálním výparem 60. let "
+    "jsou malé toky v dnešní krajině suché 72 dní v roce, prakticky stejně jako v samotných 60. letech. V modelu tedy téměř celá ztráta pochází z klimatu. "
+    "Model neobsahuje utužení půd ani napřímená koryta pramenných toků, takže jejich podíl může chybět. "
+    "Cíl této části je přísnější než předtím: léta 1961–1970, prvních deset let záznamů, místo let 1961–1990."),
+    source='Model. Řádky 2 až 4: dnešní krajina a užívání vody s počasím let 1961–1970.')
+
+# ---------------------------------------------------------------------- 24 concentrate
+mw3, mh3 = 960, 960 / 1.4565
+body = header('Zpět k 60. letům', 'Práce ve 306 povodích vrátí víc než práce všude')
+body += (f'<img class="fadein" src="{IMG_PLAN}" alt="Mapa povodí: dílčí povodí, kde lze malé toky vrátit na úroveň let 1961–1970, odstín podle potřebného rozsahu opatření. Nejtmavší leží na východě u slovenské hranice." '
+         f'style="position:absolute;left:104px;top:276px;width:{mw3}px;height:{mh3:.0f}px;object-fit:contain;--i:1">\n')
+leg = [('#123B5E', f'Poloviční rozsah, jádro ({len(CORE)})'), ('#3F86C0', f'Poloviční rozsah, další ({len(P306) - len(CORE)})'),
+       ('#86B5DA', f'Víc než polovina ({int(fc.least_effort_pct.isin([75, 100]).sum())})'), ('#DCD6CA', f'Mimo dosah ({th(fc.least_effort_pct.isna().sum())})')]
+body += f'<div style="position:absolute;left:128px;top:290px;width:400px;display:flex;flex-direction:column;gap:10px">\n'
+for c_, t_ in leg:
+    body += f'<div style="display:flex;flex-direction:row;align-items:center;gap:12px"><div style="width:26px;height:26px;border-radius:6px;background:{c_}"></div><p class="lab" style="color:{INK}">{t_}</p></div>\n'
+body += '</div>\n'
+rows3 = [('Proveditelný program, všude', '25\u00a0379 km²', fp.loc['feasible_central'], '#8FA3AE'), ('Poloviční rozsah, 306 povodí', '2\u00a0715 km²', fp.loc['maximum50_central'], BLUE)]
+xx, ww = 1130, 480
+body += lab(xx, 304, 'Malé toky zpět na úrovni 60. let, km', w=660, style=f'font-weight:600;color:{INK}')
+for i, (n_, a_, r, col) in enumerate(rows3):
+    yy = 340 + i * 118
+    body += lab(xx, yy + 14, f'{n_} · {a_}', w=660, style=f'color:{INK}')
+    body += f'<div class="rise" style="--i:{i + 2};position:absolute;left:{xx}px;top:{yy + 36}px;width:{r.small_streams_back_km / 3000 * ww:.0f}px;height:44px;background:{col};border-radius:0 6px 6px 0"></div>\n'
+    body += lab(xx + r.small_streams_back_km / 3000 * ww + 12, yy + 58, th(r.small_streams_back_km), w=120, style=f'color:{INK};font-weight:600')
+body += f'<table style="position:absolute;left:{xx}px;top:596px;width:662px;font-size:26px">\n<tr><th style="width:300px">Podíl plného rozsahu</th><th>Povodí</th><th>Toky, km</th></tr>\n'
+for n_, k_ in (('Čtvrtina', 'maximum25_central'), ('Polovina', 'maximum50_central'), ('Tři čtvrtiny', 'maximum75_central'), ('Plný rozsah', 'maximum_central')):
+    r = fp.loc[k_]
+    hl = ' style="background:#E3EEF6"' if k_ == 'maximum50_central' else ''
+    body += f'<tr{hl}><td>{n_}</td><td>{th(r.catchments_back)}</td><td>{th(r.small_streams_back_km)}</td></tr>\n'
+body += '</table>\n'
+section('concentrate', body, notes=(
+    "Vráceno znamená, že zmizí 90 % suchých dní, které od let 1961–1970 přibyly. Z 2478 dílčích povodí s malými toky má 2128 deficit přes pět dní. "
+    f"Proveditelný program rozložený po celém povodí vyrovná {fp.loc['feasible_central'].stream_gap_closed_pct:.0f} % deficitu ({fp.loc['feasible_low'].stream_gap_closed_pct:.0f} až {fp.loc['feasible_high'].stream_gap_closed_pct:.0f} % podle toho, jak silně opatření působí) "
+    f"a ani technické maximum nevyrovná víc než {fp.loc['maximum_central'].stream_gap_closed_pct:.0f} %. Celé povodí tedy proveditelnými prostředky vrátit nejde. Část ano. "
+    "Těch 306 je ta snazší část: od 60. let ztratila 24 dní, povodí jako celek 47. Střed, Vysočina a jihozápad ztratily nejvíc a zůstávají mimo dosah."),
+    source='Model, klima 2011–2025. Plný rozsah: každé opatření na technickém maximu. V závorce počet dílčích povodí.')
+
+# ---------------------------------------------------------------------- 25 plan
+gw = lambda d, k: float((d[k] * d.area).sum() / 1000)
+body = header('Zpět k 60. letům', 'Plán: poloviční rozsah ve 306 povodích')
+body += '<div style="display:flex;flex-direction:row;gap:24px;margin-top:30px">\n'
+for i, (t_, now, plan_, then) in enumerate((('Suché dny v roce', wm(P306, 'today'), wm(P306, 'days_at_half'), wm(P306, 'ref')),
+                                             ('Podzemní voda, mil. m³', gw(P306, 'groundwater_today_mm'), gw(P306, 'groundwater_at_half_mm'), gw(P306, 'groundwater_1960s_mm')))):
+    body += (f'<div class="card rise" style="--i:{i + 1};flex:1;flex-direction:row;align-items:center;gap:40px;padding:16px 36px"><p class="tag" style="width:220px">{t_}</p>'
+             f'<div style="display:flex;flex-direction:row;align-items:baseline;gap:20px"><p class="num" style="font-size:72px;color:{MUTED}">{now:.0f}</p><p style="font-size:48px;color:{MUTED}">→</p>'
+             f'<p class="num b" style="font-size:72px">{plan_:.0f}</p><p class="sm">60. léta: {then:.0f}</p></div></div>\n')
+body += '</div>\n'
+work = [('8 mil. m³', 'malé retence: 16 km² tůní a mokrých niv, asi 5,4 miliardy Kč'), ('440 km²', 'jehličnatých porostů obnovených jako listnaté nebo smíšené'),
+        ('700 km²', 'lesa rozvolněného opakovanými probírkami'), ('O čtvrtinu', 'méně odebrané podzemní vody'),
+        ('40 %', 'zpevněných ploch odvodněno do půdy; polovina drenáží uzavřena'), ('280 km²', 'polí s posklizňovými zbytky na povrchu')]
+body += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px;margin-top:22px">\n'
+for i, (a, b) in enumerate(work):
+    body += f'<div class="card rise" style="--i:{i + 3};gap:6px;padding:18px 32px"><p class="num" style="font-size:52px">{a}</p><p class="sm">{b}</p></div>\n'
+body += '</div>\n'
+body += (f'<div class="rise" style="--i:9;margin-top:22px;display:flex;flex-direction:row;gap:28px;align-items:center;background:#E3EEF6;border-radius:16px;padding:14px 36px">'
+         f'<h3 style="width:420px">Začít jádrem: {len(CORE)} povodí</h3><p class="sm" style="flex:1;color:{INK}">{th(CORE.area.sum())} km², {th(CORE.km.sum())} km malých toků, 77 ze {len(CORE)} ve flyši: '
+         f'Rožnovská a Vsetínská Bečva, Senice, Bystřička, Vlára. Retence 2,9 mil. m³, asi 1,9 miliardy Kč.</p></div>\n')
+section('plan', body, notes=(
+    "Poloviční rozsah znamená, že každé opatření jde do poloviny svého technického maxima. Výsledek nesou retence a menší odběry: samy v plném rozsahu vyrovnají 78 % a 74 % deficitu těchto "
+    "povodí, přeměna jehličnanů 24 %, probírky 23 %, zpevněné plochy 16 %, posklizňové zbytky 10 %. Bez úspory odběrů se vrátí 217 povodí místo 306. "
+    "Povodí jádra se při polovičním rozsahu vrátí, i když každé opatření působí na slabém konci rozpětí, a také tehdy, když se odběry vůbec nesníží. "
+    "Oceněna je jen retence, cenou ministerstva z roku 2024: 330 Kč za metr čtvereční bez DPH. 14 % plochy všech 306 povodí leží v Rakousku a na Slovensku, u jádra 22 %. "
+    "Ve flyši patří retence do niv: svahy se po zavodnění sesouvají a model to neví. Každé povodí je třeba před stavbou prověřit v terénu."),
+    source='Model, klima 2011–2025, průměry za 306 povodí. Oceněna je jen retence (330 Kč/m², bez DPH).')
+
+# ---------------------------------------------------------------------- 26 lasting
+g_ = ff_.groupby('programme')
+fq = pd.DataFrame(dict(med=g_.priority_dry_days.median(), lo=g_.priority_dry_days.min(), hi=g_.priority_dry_days.max()))
+ks = (100 * ff_.priority_km_at_1960s / ff_.priority_km).groupby(ff_.programme).agg(['median', 'min', 'max'])
+x0_, x1_ = 560, 1280
+X = lambda v: x0_ + (v - 20) / (170 - 20) * (x1_ - x0_)
+y0_, rh = 420, 130
+body = header('Zpět k 60. letům', 'V polovině století už poloviční rozsah nestačí')
+body += lab(x0_, 304, 'Dny bez průtoku z podzemní vody, 306 povodí, 2041–2070', w=760, style=f'font-weight:600;color:{INK}')
+body += lab(1792, 304, 'Toky na úrovni 60. let', align='right', w=400, style=f'font-weight:600;color:{INK}')
+for v_, n_, col, al in ((wm(P306, 'ref'), '60. léta', BLUE, 'right'), (wm(P306, 'today'), 'dnes', ORANGE, 'left')):
+    body += f'<div style="position:absolute;left:{X(v_) - 1:.0f}px;top:{y0_ - 40}px;width:3px;height:{3 * rh}px;background:{col}"></div>\n'
+    body += lab(X(v_) + (-10 if al == 'right' else 10), y0_ + 3 * rh - 24, f'{n_}: {v_:.0f}', align=al, w=160, color=col, style='font-weight:600')
+for t in (50, 100, 150):
+    body += lab(X(t), y0_ - 66, str(t), align='center', w=60)
+for i, (k_, n_, col, cl) in enumerate((('today', 'Bez opatření', INK, '#C9D2D6'), ('maximum50_central', 'Poloviční rozsah', DEEP, BLUE_L), ('maximum_central', 'Plný rozsah', DEEP, BLUE_L))):
+    r, s_ = fq.loc[k_], ks.loc[k_]
+    yy = y0_ + i * rh
+    body += lab(128, yy + 18, n_, w=400, style=f'color:{INK};font-weight:600;font-size:32px')
+    body += f'<div style="position:absolute;left:{X(r.lo):.0f}px;top:{yy + 10}px;width:{X(r.hi) - X(r.lo):.0f}px;height:16px;border-radius:8px;background:{cl}"></div>\n'
+    body += f'<x-shape kind="ellipse" style="position:absolute;left:{X(r.med) - 15:.0f}px;top:{yy + 3}px;width:30px;height:30px;background:{col};border:3px solid {PAPER}"></x-shape>\n'
+    body += lab(X(r.med), yy - 16, f'{r.med:.0f}', align='center', w=70, style=f'color:{INK};font-weight:600')
+    body += lab(1560, yy + 18, f'{s_["median"]:.0f} %', align='right', w=140, style=f'color:{INK};font-weight:600;font-size:32px')
+    body += lab(1792, yy + 18, f'{s_["min"]:.0f} až {s_["max"]:.0f} %', align='right', w=200)
+body += '<p style="position:absolute;left:128px;top:852px;width:1664px">Poloviční rozsah stačí pro dnešní klima, potom je třeba víc. Retenci lze přidat a odběry snížit kdykoli; přeměna všech jehličnanů musí počkat, až porosty dorostou, zhruba do roku 2065.</p>\n'
+section('lasting', body, notes=(
+    "Šest běhů klimatických modelů pokrývajících celý soubor, hodnoceno za roky 2041–2070. Bod: medián; pruh: nejnižší až nejvyšší. Vpravo podíl délky toků ve 306 povodích, který je zpět na úrovni let 1961–1970. "
+    "Rozptyl mezi klimatickými modely je větší než účinek programu, takže plán je třeba průběžně upravovat podle toho, jaké klima přijde. V lesích drobných vlastníků je 57 % plochy jehličnanů starších 60 let."),
+    source='Šest běhů CMIP6 pokrývajících soubor (SSP2-4.5 a SSP5-8.5). Medián a rozpětí.')
+
+# ====================================================================== 27 first
 firsts = [('1', 'Převést jehličnaté porosty na listnaté a smíšené', f'Samo vyrovná {efi.loc["forest_mix"].goal2_pct:.0f} % deficitu malých toků a zadrží +{efi.loc["forest_mix"].d_store_mil_m3:.0f} mil. m³. Začít na kůrovcových holinách.'),
           ('2', 'Budovat malou retenci nejdřív ve flyši', f'37 mil. m³ tam vyrovná {efi.loc["ret_flysch"].goal2_pct:.0f} %. Pak krystalinikum; jinde se vyplácí málo.'),
           ('3', 'Odpojit zpevněné plochy od kanalizace', f'149 km² střech, silnic a dvorů: {efi.loc["unseal"].goal2_pct:.0f} % deficitu malých toků.'),
@@ -775,7 +904,7 @@ section('first', body, notes=(
     "v polovičním rozsahu 49 % a 41 %. Páky plodin mohou v modelu dodat zbytek, ale model nevidí erozi, slévání půdy ani lepší vsakování "
     "pod trvalým porostem, takže vyžadují samostatné posouzení."))
 
-# ====================================================================== 24 limits
+# ====================================================================== 28 limits
 body = header('Dál', 'Co model zatím neřekne a co přijde dál')
 body += f'''<div class="row" style="margin-top:56px;gap:64px;flex:1">
 <div class="col rise" style="--i:1;flex:1;gap:22px">

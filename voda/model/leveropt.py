@@ -1,6 +1,6 @@
 """A learned stand-in for the lever runs, and the search for the best lever settings on it.
 
-    python -m voda.model.leveropt fit            # cross-validated fit of the surrogate -> levers_surrogate_fit.csv
+    python -m voda.model.leveropt fit            # cross-validated fit of the surrogate -> levers_surrogate_fit.csv, levers_crossval.csv
     python -m voda.model.leveropt propose N      # optimise on the surrogate, write the optima as design_N.csv
     python -m voda.model.leveropt tables         # levers_effects.csv, levers_portfolios.csv, levers_front.csv
 
@@ -72,7 +72,7 @@ def crossval(k=5):
     d = evals()
     X = scale(d)
     idx = np.random.default_rng(0).permutation(len(d))
-    rows = []
+    rows, pts = [], d[["round"]].copy()
     for t in TARGETS:
         y = d[t].values.astype(float)
         pred = np.zeros(len(d))
@@ -80,11 +80,13 @@ def crossval(k=5):
             te = idx[f::k]
             tr = np.setdiff1d(idx, te)
             pred[te] = Surrogate(X[tr], y[tr]).predict(X[te])
+        pts[t], pts[t + "_cv"] = y, pred
         e = pred - y
         rows.append(dict(output=t, runs=len(d), r2=1 - (e ** 2).sum() / ((y - y.mean()) ** 2).sum(), rmse=np.sqrt((e ** 2).mean()),
                          largest_error=np.abs(e).max(), spread_of_runs=y.std()))
     out = pd.DataFrame(rows)
     out.round(3).to_csv(TAB / "levers_surrogate_fit.csv", index=False)
+    pts.round(3).to_csv(TAB / "levers_crossval.csv", index=False)          # run and prediction of each left-out run
     print(out.round(3).to_string())
 
 

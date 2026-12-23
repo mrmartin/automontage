@@ -8,6 +8,7 @@ R = [
     ("'/_blob/3a0e309fe8e5bdca48b1fcac03d6d0f4'", "'/_blob/e7d01c4fde733f2f1c6e6ff9a23c0273'"),
     ("'/_blob/3bf790f30789404c14a298f5c6fb245c'", "'/_blob/f24f548a32797766c00e8322123dd35a'"),
     ("'/_blob/9c640d182804e803b84439e16b9bde5b'", "'/_blob/dc6de311c5904975d3a5c0252229ed17'"),
+    ("'/_blob/83b7cbc46abdecfc2928476dcedd7f05'", "'/_blob/d1e30a9e4a59b7e986db5aaa09661ff0'"),
     ('''def th(v, d=0):
     return f"{v:,.{d}f}"
 
@@ -447,6 +448,83 @@ gname = {'ret_crystalline': 'krystalinikum', 'ret_flysch': 'flyš', 'ret_neogene
     "Plný program zůstává mezi 87 a 99 %. Nejvíc na tom závisí nejlepších 25 mil. m³ retence: 15 až 27 %. "
     "Zatím netestováno: předpoklad o lese, že listnaté porosty vypaří o 12 % méně než jehličnaté. Je to největší jednotlivá páka a stojí na jednom čísle."),
     source='Běhy modelu, pozorované klima 2011–2025. Bod: předpokládané hodnoty (zachycena polovina rychlého odtoku, vsakování deset dní).')'''),
+    # ---------------------------------------------------------------- the plan: back to 1961-1970
+    ("header('Back to the 1960s', 'Today’s land under the climate of the 1960s')", "header('Zpět k 60. letům', 'Dnešní krajina v klimatu 60. let')"),
+    ("header('Back to the 1960s', 'Effort in 306 catchments does more than effort everywhere')", "header('Zpět k 60. letům', 'Opatření ve 306 povodích vrátí víc než opatření všude')"),
+    ("header('Back to the 1960s', 'The plan: half effort in 306 catchments')", "header('Zpět k 60. letům', 'Plán: poloviční rozsah ve 306 povodích')"),
+    ("header('Back to the 1960s', 'By mid-century half effort no longer holds the level')", "header('Zpět k 60. letům', 'V polovině století už poloviční rozsah nestačí')"),
+    ("'Today', ORANGE)", "'Dnes', ORANGE)"), ("'Rain of the 1960s', '#8FA3AE')", "'Srážky 60. let', '#8FA3AE')"),
+    ("'Evaporative demand of the 1960s', '#8FA3AE')", "'Potenciální výpar 60. let', '#8FA3AE')"), ("'Both', BLUE)", "'Obojí', BLUE)"),
+    ("'The 1960s as they were, old land included', DEEP)", "'60. léta, jak byla, i s tehdejší krajinou', DEEP)"),
+    ("'Days a year without groundwater-fed flow', w=620", "'Dny v roce bez průtoku z podzemní vody', w=620"),
+    ("'Recharge', align='right', w=160", "'Doplňování', align='right', w=200"), ("'Groundwater', align='right', w=220", "'Podzemní voda', align='right', w=240"),
+    ("'mm a year', align='right'", "'mm za rok', align='right'"),
+    ("Undoing old damage to the land is not enough: the effect of a drier climate has to be offset.", "Napravit staré škody v krajině nestačí: je třeba vyrovnat účinek suššího klimatu."),
+    ('''    "Today's land and water use were run through the climate of 1961–1970, one part at a time. With both rain and evaporative demand of the 1960s, "
+    "today's landscape gives streams that are dry 72 days a year, the same as the 1960s themselves. So in the model almost all of the loss comes from the climate. "
+    "The model does not contain soil compaction or straightened headwater channels, so their part may be missed. "
+    "The target of this part is stricter than before: 1961–1970, the first ten years of the records, instead of 1961–1990."),
+    source='Model. Rows 2 to 4: today’s land and water use with the weather of 1961–1970.')''',
+     '''    "Dnešní krajina a užívání vody byly spuštěny v klimatu let 1961–1970, vždy s jednou jeho částí. Se srážkami i potenciálním výparem 60. let "
+    "jsou malé toky v dnešní krajině suché 72 dní v roce, prakticky stejně jako v samotných 60. letech. V modelu tedy téměř celá ztráta pochází z klimatu. "
+    "Model neobsahuje utužení půd ani napřímená koryta pramenných toků, takže jejich podíl může chybět. "
+    "Cíl této části je přísnější než předtím: léta 1961–1970, prvních deset let záznamů, místo let 1961–1990."),
+    source='Model. Řádky 2 až 4: dnešní krajina a užívání vody s počasím let 1961–1970.')'''),
+    ("Map of the basin: catchments whose small streams can be brought back to 1961–1970, shaded by the effort needed. The darkest lie along the Slovak border in the east.",
+     "Mapa povodí: dílčí povodí, kde lze malé toky vrátit na úroveň let 1961–1970, odstín podle potřebného rozsahu opatření. Nejtmavší leží na východě u slovenské hranice."),
+    ("f'Half effort, core ({len(CORE)})'", "f'Poloviční rozsah, jádro ({len(CORE)})'"), ("f'Half effort, others ({", "f'Poloviční rozsah, další ({"),
+    ("f'More than half ({", "f'Víc než polovina ({"), ("f'Out of reach ({", "f'Mimo dosah ({"),
+    ("('Feasible programme, spread', '25,379 km²',", "('Proveditelný program, všude', '25\\u00a0379 km²',"), ("('Half effort, 306 catchments', '2,715 km²',", "('Poloviční rozsah, 306 povodí', '2\\u00a0715 km²',"),
+    ("'Small streams back at their 1960s level, km'", "'Malé toky zpět na úrovni 60. let, km'"),
+    ('<th style="width:300px">Share of full effort</th><th>Catchments</th><th>Streams, km</th>', '<th style="width:300px">Podíl plného rozsahu</th><th>Povodí</th><th>Toky, km</th>'),
+    ("(('A quarter', 'maximum25_central'), ('Half', 'maximum50_central'), ('Three quarters', 'maximum75_central'), ('Full', 'maximum_central'))",
+     "(('Čtvrtina', 'maximum25_central'), ('Polovina', 'maximum50_central'), ('Tři čtvrtiny', 'maximum75_central'), ('Plný rozsah', 'maximum_central'))"),
+    ('''    "Brought back means that 90 % of the extra dry days since 1961–1970 are undone. 2,128 of 2,478 catchments with small streams have a gap of more than five days. "
+    f"Spread over the whole basin, the feasible programme closes {fp.loc['feasible_central'].stream_gap_closed_pct:.0f} % of the gap ({fp.loc['feasible_low'].stream_gap_closed_pct:.0f} to {fp.loc['feasible_high'].stream_gap_closed_pct:.0f} % depending on how strong each effect is), "
+    f"and even the technical maximum closes {fp.loc['maximum_central'].stream_gap_closed_pct:.0f} %. So the basin as a whole cannot be brought back by feasible means. Part of it can. "
+    "The 306 are the easier part: they have lost 24 days since the 1960s, the basin as a whole 47. The centre, the Highlands and the south-west lost most and stay out of reach."),
+    source='Model, climate 2011–2025. Full effort: every measure at its technical maximum. In brackets: catchments.')''',
+     '''    "Vráceno znamená, že zmizí 90 % suchých dní, které od let 1961–1970 přibyly. Z 2478 dílčích povodí s malými toky má 2128 deficit přes pět dní. "
+    f"Proveditelný program rozložený po celém povodí vyrovná {fp.loc['feasible_central'].stream_gap_closed_pct:.0f} % deficitu ({fp.loc['feasible_low'].stream_gap_closed_pct:.0f} až {fp.loc['feasible_high'].stream_gap_closed_pct:.0f} % podle toho, jak silně opatření působí) "
+    f"a ani technické maximum nevyrovná víc než {fp.loc['maximum_central'].stream_gap_closed_pct:.0f} %. Celé povodí tedy proveditelnými prostředky vrátit nejde. Část ano. "
+    "Těch 306 je ta snazší část: od 60. let ztratila 24 dní, povodí jako celek 47. Střed, Vysočina a jihozápad ztratily nejvíc a zůstávají mimo dosah."),
+    source='Model, klima 2011–2025. Plný rozsah: každé opatření na technickém maximu. V závorce počet dílčích povodí.')'''),
+    ("(('Dry days a year', wm(", "(('Suché dny v roce', wm("), ("('Groundwater, mil. m³', gw(", "('Podzemní voda, mil. m³', gw("),
+    ('nowrap">1960s: {then:.0f}</p>', 'nowrap">60. léta: {then:.0f}</p>'),
+    ("""work = [('8 mil. m³', 'of small retention: 16 km² of pools and wet valley floors, about 5.4 billion CZK'), ('440 km²', 'of conifer stands replanted as broadleaved or mixed'),
+        ('700 km²', 'of forest kept open by repeated thinning'), ('A quarter', 'less groundwater pumped'),
+        ('40 %', 'of sealed ground drained into the soil; half of the tile drains closed'), ('280 km²', 'of fields kept under crop residues')]""",
+     """work = [('8 mil. m³', 'malé retence: 16 km² tůní a mokrých niv, asi 5,4 miliardy Kč'), ('440 km²', 'jehličnatých porostů obnovených jako listnaté nebo smíšené'),
+        ('700 km²', 'lesa rozvolněného opakovanými probírkami'), ('O čtvrtinu', 'méně odebrané podzemní vody'),
+        ('40 %', 'zpevněných ploch odvodněno do půdy; polovina drenáží uzavřena'), ('280 km²', 'polí s posklizňovými zbytky na povrchu')]"""),
+    ("Start with the core: {len(CORE)} catchments</h3>", "Začít jádrem: {len(CORE)} povodí</h3>"),
+    ("{th(CORE.area.sum())} km², {th(CORE.km.sum())} km of small streams, 77 of the {len(CORE)} in the flysch: '", "{th(CORE.area.sum())} km², {th(CORE.km.sum())} km malých toků, 77 ze {len(CORE)} ve flyši: '"),
+    ("Rožnovská and Vsetínská Bečva, Senice, Bystřička, Vlára. Retention 2.9 mil. m³, about 1.9 billion CZK.", "Rožnovská a Vsetínská Bečva, Senice, Bystřička, Vlára. Retence 2,9 mil. m³, asi 1,9 miliardy Kč."),
+    ('''    "Half effort means every measure goes half of the way to its technical maximum. What carries the result is retention and less pumping: alone and at full size they close 78 % and 74 % of the gap of these "
+    "catchments, conifer conversion 24 %, thinning 23 %, sealed surfaces 16 %, residues 10 %. Without any saving in pumping, 217 catchments come back instead of 306. "
+    "The core catchments come back at half effort even if every effect is at its weak end, and also if no pumping is saved. "
+    "Only retention is priced, at the ministry's 2024 price of 330 CZK per square metre without VAT. 14 % of the area of the 306 lies in Austria and Slovakia, 22 % of the core. "
+    "In the flysch, retention belongs on valley floors: its slopes slide when they are wetted, and the model does not know that. Check every catchment in the field before building."),
+    source='Model, climate 2011–2025, means over the 306 catchments. Only retention is priced (330 CZK/m², without VAT).')''',
+     '''    "Poloviční rozsah znamená, že každé opatření jde do poloviny svého technického maxima. Výsledek nesou retence a menší odběry: samy v plném rozsahu vyrovnají 78 % a 74 % deficitu těchto "
+    "povodí, přeměna jehličnanů 24 %, probírky 23 %, zpevněné plochy 16 %, posklizňové zbytky 10 %. Bez úspory odběrů se vrátí 217 povodí místo 306. "
+    "Povodí jádra se při polovičním rozsahu vrátí, i když každé opatření působí na slabém konci rozpětí, a také tehdy, když se odběry vůbec nesníží. "
+    "Oceněna je jen retence, cenou ministerstva z roku 2024: 330 Kč za metr čtvereční bez DPH. 14 % plochy všech 306 povodí leží v Rakousku a na Slovensku, u jádra 22 %. "
+    "Ve flyši patří retence do niv: svahy se po zavodnění sesouvají a model to neví. Každé povodí je třeba před stavbou prověřit v terénu."),
+    source='Model, klima 2011–2025, průměry za 306 povodí. Oceněna je jen retence (330 Kč/m², bez DPH).')'''),
+    ("'Days without groundwater-fed flow, 306 catchments, 2041–2070'", "'Dny bez průtoku z podzemní vody, 306 povodí, 2041–2070'"),
+    ("'Streams at the 1960s level', align='right', w=400", "'Toky na úrovni 60. let', align='right', w=400"),
+    ("'ref'), '1960s', BLUE, 'right')", "'ref'), '60. léta', BLUE, 'right')"), ("'today'), 'today', ORANGE, 'left')", "'today'), 'dnes', ORANGE, 'left')"),
+    ("(('today', 'No measures', INK,", "(('today', 'Bez opatření', INK,"), ("'Half effort', DEEP", "'Poloviční rozsah', DEEP"), ("'Full effort', DEEP", "'Plný rozsah', DEEP"),
+    ('''f'{s_["min"]:.0f} to {s_["max"]:.0f} %\'''', '''f'{s_["min"]:.0f} až {s_["max"]:.0f} %\''''),
+    ("Half effort is enough for today’s climate. After that it takes more. Retention can be added and pumping cut at any time; converting all conifers has to wait until the stands are old enough, to about 2065.",
+     "Poloviční rozsah stačí pro dnešní klima, potom je třeba víc. Retenci lze přidat a odběry snížit kdykoli; přeměna všech jehličnanů musí počkat, až porosty dorostou, zhruba do roku 2065."),
+    ('''    "Six climate-model runs that span the ensemble, scored over 2041–2070. Dot: median; bar: lowest to highest. At right the share of the stream length of the 306 catchments that is back at its 1961–1970 level. "
+    "The spread between climate models is larger than the effect of the programme, so the plan should be reviewed as the climate shows itself. 57 % of the conifer area in small-owner stands is 60 years or older."),
+    source='Six CMIP6 runs spanning the ensemble (SSP2-4.5 and SSP5-8.5). Median and range.')''',
+     '''    "Šest běhů klimatických modelů pokrývajících celý soubor, hodnoceno za roky 2041–2070. Bod: medián; pruh: nejnižší až nejvyšší. Vpravo podíl délky toků ve 306 povodích, který je zpět na úrovni let 1961–1970. "
+    "Rozptyl mezi klimatickými modely je větší než účinek programu, takže plán je třeba průběžně upravovat podle toho, jaké klima přijde. V lesích drobných vlastníků je 57 % plochy jehličnanů starších 60 let."),
+    source='Šest běhů CMIP6 pokrývajících soubor (SSP2-4.5 a SSP5-8.5). Medián a rozpětí.')'''),
     # ---------------------------------------------------------------- 23 first
     ("""firsts = [('1', 'Turn conifer stands into broadleaved and mixed forest', f'{efi.loc["forest_mix"].goal2_pct:.0f} % of the stream gap alone, and +{efi.loc["forest_mix"].d_store_mil_m3:.0f} mil. m³ held. Start on the bark-beetle clearings.'),
           ('2', 'Build small retention in the flysch first', f'37 mil. m³ there close {efi.loc["ret_flysch"].goal2_pct:.0f} %. Then crystalline rock; elsewhere it pays little.'),
