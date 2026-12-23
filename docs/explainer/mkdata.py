@@ -180,5 +180,18 @@ open('docs/explainer/data.json','w').write(s); print(len(s))
 print(len(D['change']), D['change'][0]); print(D['vranov']); print(D['kc']['factor']['1960s']); print(D['measures']['danube_4']); print(D['future'][1]); print(fq.columns.tolist())
 # --- build the page: the payload goes into the template
 html=open('docs/explainer/template.html').read()
+# numbers in the text of the lever part come from the tables: {{key}} in the template
+lp=pd.read_csv(T+'levers_portfolios.csv').set_index('search'); L0=le.sort_values('goal2_pct',ascending=False)
+def _e(k,c,hi=True):
+    r=le[le.lever==k].sort_values('value'); return float((r.iloc[-1] if hi else r.iloc[0])[c])
+short={'forest_mix':'forest conversion','ret_flysch':'retention in the flysch','ret_crystalline':'retention in crystalline rock','ret_neogene':'retention in the Neogene basins','unseal':'soaking away sealed runoff',
+       'spring':'more spring cereals','fodder':'less perennial fodder','drains':'closing drains','to_forest':'arable land to forest','ret_culm':'retention in the Culm','ret_cretaceous_perm':'retention in Cretaceous and Permian rock'}
+top=[f"{short[r.lever]} ({r.goal2_pct:.0f} %)" for r in L0.head(5).itertuples()]
+P0=lc.set_index(lc.index); dd='d_days_without_groundwater_flow'
+V=dict(full1=P0.goal1_pct[0],full2=P0.goal2_pct[0],half2=P0.goal2_pct[2],quarter2=lp.loc['ambition 0.25: fewest dry days','goal2_pct'],nocrop2=P0.goal2_pct[4],nocroph2=P0.goal2_pct[5],st1=P0.goal1_pct[1],st2=P0.goal2_pct[1],
+       q=P0.q355_outlet_pct[0],qm=P0.qmean_outlet_pct[0],soild=_e('soil_cap',dd),pondd=_e('ponds',dd),r25=lp.loc['retention 25 mil. m3: fewest dry days','goal2_pct'],r100=lp.loc['retention 100 mil. m3: fewest dry days','goal2_pct'])
+for k,v in V.items(): html=html.replace('{{'+k+'}}',f'{v:.0f}')
+for k,c in (('fl','ret_flysch'),('cr','ret_crystalline'),('ne','ret_neogene')): html=html.replace('{{'+k+'d}}',f'{abs(_e(c,dd)):.1f}')
+html=html.replace('{{order}}',', '.join(top)); assert '{{' not in html, html[html.index('{{'):][:60]
 assert html.count('__DATA__')==1
 open('docs/explainer/index.html','w').write(html.replace('__DATA__',s.replace('</','<\\/')))

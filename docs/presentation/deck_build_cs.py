@@ -94,6 +94,10 @@ GAP_S = R61.store_mil_m3 - TOD.store_mil_m3
 GAP_D = TOD.days_without_groundwater_flow - R61.days_without_groundwater_flow
 hs = pd.read_parquet(ROOT + 'data/results/goals/hist_scores.parquet').set_index('period')
 sto = pd.read_parquet(ROOT + 'data/results/goals/hist_storage_m.parquet')
+r_ = pd.read_csv(T + 'levers_runs.csv')                                      # every lever run: designed sample and optima
+NR, NS = len(r_), int((r_['round'].astype(str) == '0').sum())
+NO = NR - NS
+ERR = pd.read_csv(T + 'levers_portfolios.csv').surrogate_error_days.abs().mean()
 
 # ====================================================================== 2 goals
 s61, s11 = hs.loc['1961-1990'], hs.loc['2011-2025']
@@ -401,18 +405,19 @@ body += '<div class="rise" style="--i:1;margin-top:40px"><table style="width:166
 for a, b, c_ in lv:
     body += f'<tr><td style="font-weight:600">{a}</td><td>{b}</td><td>{c_}</td></tr>\n'
 body += '</table></div>\n'
-body += f'<p class="sm" style="margin-top:28px">Mezi pákami nejsou nádrže (přidají zadrženou vodu, ale žádný malý tok nezasáhnou), náklady ani úpravy samotných koryt.</p>\n'
+body += f'<p class="sm" style="margin-top:28px">Mezi pákami nejsou nádrže (přidají zadrženou vodu, ale žádný malý tok nezasáhnou), náklady ani úpravy koryt. Plán na konci přidává probírky, posklizňové zbytky, větrolamy a odběry.</p>\n'
 section('levers', body, notes=(
     "Retence se nastavuje zvlášť pro pět skupin hornin, proto je pák čtrnáct. Zastupuje suché nádrže, zasakovací pásy, "
     "obnovené mokré nivy a malé přehrážky. Předpoklad: zachytí polovinu rychlého odtoku povodí, denně nechá vsáknout "
     "desetinu obsahu a je půl metru hluboká. Páky plodin používají koeficienty FAO-56 s dnešním porostem. "
-    "Do modelu kvůli tomu přibyly dva mechanismy: retenční zásoba a vsakování odtoku ze zpevněných ploch."))
+    "Do modelu kvůli tomu přibyly dva mechanismy: retenční zásoba a vsakování odtoku ze zpevněných ploch. "
+    "Zadržená voda se vsakuje jen tak rychle, jak ji hornina přijme: od 0,5 mm denně ve flyši po 4,6 v krystaliniku."))
 
 # ====================================================================== 12 method
-st_ = [('Vzorek', '122 nastavení pák: dnešek, každá páka na obou koncích a latinská hyperkrychle. Každé je plný běh modelu.'),
+st_ = [('Vzorek', f'{NS} nastavení pák: dnešek, každá páka na obou koncích a latinská hyperkrychle. Každé je plný běh modelu.'),
        ('Učení', 'Lineární model a Gaussovský proces pro každý výstup, naučené na bězích modelu.'),
        ('Hledání', 'SLSQP z 51 startů na náhradním modelu: čtyři úrovně ambicí, váhy cílů, objemy retence.'),
-       ('Ověření', 'Každé optimum znovu spočteno modelem a přidáno do trénovacích dat. Dvě kola, 30 běhů.')]
+       ('Ověření', f'Každé optimum znovu spočteno modelem a přidáno do trénovacích dat. Dvě kola, běhů: {NO}.')]
 fit = pd.read_csv(T + 'levers_surrogate_fit.csv').set_index('output')
 body = header('Metoda', 'Vzorek, náhradní model, hledání, ověření')
 body += '<div style="display:flex;flex-direction:row;align-items:stretch;margin-top:56px">\n'
@@ -425,7 +430,7 @@ body += '</div>\n'
 body += f'''<div class="row" style="margin-top:56px;gap:48px">
 <div class="rise" style="--i:5;flex:1"><p class="num" style="font-size:72px">{cz(fit.loc["dryb_small", "rmse"], 1)} dne</p><p class="sm">typická chyba náhradního modelu na bězích, které neviděl (deficit je {GAP_D:.0f} dní)</p></div>
 <div class="rise" style="--i:6;flex:1"><p class="num" style="font-size:72px">{fit.loc["store_total", "rmse"]:.0f} mil. m³</p><p class="sm">totéž pro zadrženou vodu (deficit je {th(GAP_S)} mil. m³)</p></div>
-<div class="rise" style="--i:7;flex:1"><p class="num" style="font-size:72px">0,1 dne</p><p class="sm">chyba ve výsledných optimech, ověřeno modelem</p></div>
+<div class="rise" style="--i:7;flex:1"><p class="num" style="font-size:72px">{cz(ERR, 1)} dne</p><p class="sm">chyba ve výsledných optimech, ověřeno modelem</p></div>
 </div>'''
 section('method', body, notes=(
     "Běh modelu pro období pák trvá asi 15 sekund, což je na přímou optimalizaci ve čtrnácti rozměrech příliš pomalé. "
@@ -433,7 +438,7 @@ section('method', body, notes=(
     "s opatřeními od roku 1996. Všechna čísla ve výsledcích jsou skutečné běhy modelu, ne hodnoty náhradního modelu."))
 
 # ====================================================================== 13 stand-in
-cv = pd.read_csv('/tmp/claude-0/-home-user-automontage/5431fa9b-52ee-524e-ab37-1ab75af14ff2/scratchpad/deck_cv.csv')
+cv = pd.read_csv(T + 'levers_crossval.csv')
 body = header('Náhradní model', 'Náhradní model předpovídá běhy, které neviděl')
 for j, (t, lo, hi, step, name, unit, x0) in enumerate((('dryb_small', 85, 125, 10, 'Dny bez průtoku, malé toky', 'dne', 128),
                                                          ('store_total', 6100, 7700, 400, 'Zadržená voda, mil. m³', 'mil. m³', 990))):
@@ -459,10 +464,10 @@ body += f'''<div style="position:absolute;left:1690px;top:400px;width:102px;disp
 <div style="display:flex;flex-direction:column;gap:6px"><div style="width:22px;height:22px;border-radius:11px;background:{BLUE}"></div><p class="lab" style="white-space:normal">Optima</p></div>
 </div>'''
 section('standin', body, notes=(
-    "Pětinásobná křížová validace na všech 152 bězích: každý bod je běh, na kterém se náhradní model neučil. Svislá osa je "
+    f"Pětinásobná křížová validace na všech {NR} bězích: každý bod je běh, na kterém se náhradní model neučil. Svislá osa je "
     "jeho předpověď. Model sleduje těsně v celém rozsahu, včetně krajních nastavení, kam ho optimalizátor dotlačil. "
     "Proto je hledání důvěryhodné, a přesto bylo každé optimum znovu spočteno modelem."),
-    source='Pětinásobná křížová validace, 152 běhů modelu. Svisle: předpověď náhradního modelu pro běhy, na kterých se neučil.')
+    source=f'Pětinásobná křížová validace, {NR} běhů modelu. Svisle: předpověď náhradního modelu pro běhy, na kterých se neučil.')
 
 # ====================================================================== 14 single levers
 ef = pd.read_csv(T + 'levers_effects.csv')
@@ -563,7 +568,7 @@ body = f'''<p class="eyebrow">Odpověď</p>
 <div style="display:flex;flex-direction:row;align-items:center;gap:72px;margin-top:80px">
 <p class="num rise" style="--i:1;font-size:240px;line-height:0.9">{full.goal2_pct:.0f} %</p>
 <div class="rise" style="--i:2;display:flex;flex-direction:column;gap:24px;width:900px">
-<p style="font-family:'Fraunces',Georgia,serif;font-size:56px;font-weight:600;line-height:1.15;color:{PAPER}">obou deficitů model vyrovná, když je téměř každá užitečná páka na technickém maximu.</p>
+<p style="font-family:'Fraunces',Georgia,serif;font-size:56px;font-weight:600;line-height:1.15;color:{PAPER}">deficitu malých toků a {full.goal1_pct:.0f} % deficitu zadržené vody model vyrovná, když je téměř každá užitečná páka na technickém maximu.</p>
 </div></div>
 <div class="row rise" style="--i:3;margin-top:96px;gap:96px">
 <div><p class="num" style="font-size:72px">{half.goal2_pct:.0f} %</p><p>deficitu malých toků s polovinou všeho</p></div>
@@ -571,7 +576,7 @@ body = f'''<p class="eyebrow">Odpověď</p>
 <div><p class="num" style="font-size:72px">{lc.loc["25 mil. m³ of retention where it works best" if "25 mil. m³ of retention where it works best" in lc.index else "25 mil. m3 of retention where it works best"].goal2_pct:.0f} %</p><p>jen z nejlepších 25 mil. m³ retence</p></div>
 </div>'''
 section('statement', body, cls='deep', notes=(
-    "To je hlavní zjištění. V modelu lze oba cíle splnit téměř úplně, ale optimum není nijak rafinované: každá páka, která pomáhá, jde "
+    "To je hlavní zjištění. V modelu se lze oběma cílům přiblížit, ne je úplně splnit, a optimum není nijak rafinované: každá páka, která pomáhá, jde "
     "na své maximum a žádná chytrá kombinace to nepřekoná. Hledání přidává pořadí pák a to, kam má jít retence."))
 print('ok part 3a')
 
@@ -600,7 +605,7 @@ for i, r in enumerate(lc.itertuples()):
     g += f'<circle cx="{ax.X(r.goal1_pct):.1f}" cy="{ax.Y(r.goal2_pct):.1f}" r="15" fill="{ORANGE}" stroke="{PAPER}" stroke-width="3"/>'
 x0_, y0_ = 128, 300
 body = header('Oba cíle najednou', 'Každý běh modelu, hodnocený na obou cílech')
-body += svg(x0_, y0_, W_, H_, g, 'Vyrovnaný podíl deficitu zadržené vody a deficitu malých toků v každém ze 152 běhů modelu')
+body += svg(x0_, y0_, W_, H_, g, 'Vyrovnaný podíl deficitu zadržené vody a deficitu malých toků v každém běhu modelu')
 for i, r in enumerate(lc.itertuples()):
     body += f'<p style="position:absolute;left:{x0_ + ax.X(r.goal1_pct) - 15:.0f}px;top:{y0_ + ax.Y(r.goal2_pct) - 17:.0f}px;width:30px;font-size:24px;font-weight:600;color:{PAPER};text-align:center;line-height:34px">{i + 1}</p>\n'
 for t in (-25, 0, 25, 50, 75, 100):
@@ -622,7 +627,7 @@ body += '</div>\n'
 section('front', body, notes=(
     "Každý bod je jeden běh modelu, umístěný podle toho, kolik z každého deficitu vyrovná. Šedé jsou navržený vzorek; modré jsou "
     "nastavení navržená optimalizátorem, která lemují vnější okraj. Očíslované body jsou pojmenované varianty. Zadrženou vodu lze s péčí o půdu "
-    "a rybníky dostat i nad deficit (varianta 2), ale malé toky se pak zastaví na 77 %. Oběma cílům se blíží jen varianta 1."))
+    f"a rybníky dostat i nad deficit (varianta 2), ale malé toky se pak zastaví na {lc.goal2_pct[1]:.0f} %. Oběma cílům se blíží jen varianta 1."))
 
 # ====================================================================== 18 ambition
 lp = pd.read_csv(T + 'levers_portfolios.csv').set_index('search')
@@ -679,8 +684,9 @@ body += f'<tr><td>1961–1990</td><td>100 %</td><td>100 %</td><td>{R61.days_with
 body += '</table></div>\n'
 section('portfolios', body, notes=(
     "Podíly jsou z každého deficitu proti 1961–1990, pozorované klima 2011–2025. ‚Polovina všeho‘ posune každou páku do poloviny cesty ke konci "
-    "rozsahu. Získají i velké řeky: malý průtok na výstupu povodí vzroste s plným programem pro malé toky o 22 %, protože se méně vody "
-    "vypaří. Zvýrazněna je varianta 1, nejbližší oběma cílům."),
+    f"rozsahu. Získají i velké řeky: malý průtok na výstupu povodí vzroste s plným programem pro malé toky o {lc.q355_outlet_pct[0]:.0f} %, protože se méně vody "
+    "vypaří. Zvýrazněna je varianta 1, nejbližší oběma cílům. První verze prezentace ukazovala vyšší čísla, například 94 % obou deficitů u "
+    "varianty 1: zadržená voda se tehdy vsakovala bez ohledu na to, jak rychle ji hornina přijme. Opraveno 23. prosince 2026."),
     source='Běhy modelu, pozorované klima 2011–2025. Podíly z každého deficitu proti 1961–1990. Malý průtok: Q355 na výstupu povodí.')
 
 # ====================================================================== 20 on the ground
@@ -726,7 +732,7 @@ for t in (50, 100, 150):
     body += lab(X(t), y0_ - 22, str(t), align='center', w=60)
 section('future', body, notes=(
     "Tytéž varianty spočtené od roku 2031 pod šesti běhy klimatických modelů, vybranými tak, aby pokryly celý soubor, hodnoceno 2041–2070. Bod: medián šesti; "
-    "pruh: od nejnižšího po nejvyšší. V závorce: změna proti dnešnímu stavu ve stejném klimatu. Plný program vrátí v každém běhu 24 až 29 dní. "
+    f"pruh: od nejnižšího po nejvyšší. V závorce: změna proti dnešnímu stavu ve stejném klimatu. Plný program vrátí podle běhu {abs(fu.d_days_max.iloc[1]):.0f} až {abs(fu.d_days_min.iloc[1]):.0f} dní. "
     "Jaké klima přijde, znamená stejně jako program: nejvlhčí běh je hluboko pod 1961–1990 i bez opatření, nejsušší "
     "zůstává vysoko nad ním i se všemi."),
     source='Šest běhů CMIP6 pokrývajících soubor (SSP2-4.5 a SSP5-8.5); opatření od roku 2031. V závorce: změna proti dnešnímu stavu.')
@@ -751,10 +757,11 @@ for i, p_ in enumerate(lc.portfolio):
     body += f'<div style="position:absolute;left:{X(a.goal2_pct.min()):.0f}px;top:{yy + 12:.0f}px;width:{X(a.goal2_pct.max()) - X(a.goal2_pct.min()):.0f}px;height:12px;border-radius:6px;background:{BLUE_L}"></div>\n'
     body += f'<x-shape kind="ellipse" style="position:absolute;left:{X(base_) - 12:.0f}px;top:{yy + 6:.0f}px;width:24px;height:24px;background:{DEEP};border:3px solid {PAPER}"></x-shape>\n'
     body += lab(1600, yy + 18, f'{a.goal2_pct.min():.0f}–{a.goal2_pct.max():.0f} %', w=192, style=f'color:{INK};font-weight:600')
+rg = lambda i: (lambda g: (g.min(), g.max()))(asu[asu.portfolio == lc.portfolio[i]].goal2_pct)
 section('robust', body, notes=(
     "Bod je výsledek s předpokládanými hodnotami: zachycena polovina rychlého odtoku, vsakování deset dní. Pruh pokrývá čtyři další případy. "
-    "Plný program zůstává mezi 87 a 99 %. Nejvíc na tom závisí nejlepších 25 mil. m³ retence: 15 až 27 %. "
-    "Zatím netestováno: předpoklad o lese, že listnaté porosty vypaří o 12 % méně než jehličnaté. Je to největší jednotlivá páka a stojí na jednom čísle."),
+    f"Plný program zůstává mezi {rg(0)[0]:.0f} a {rg(0)[1]:.0f} %. Nejlepších 25 mil. m³ retence dá {rg(6)[0]:.0f} až {rg(6)[1]:.0f} %. "
+    "Páka lesa stojí na jednom čísle: listnaté porosty vypaří o 12 % méně než jehličnaté. O tom se vedou spory. Plán na dalších snímcích byl spočten s 0, 8 a 15 %."),
     source='Běhy modelu, pozorované klima 2011–2025. Bod: předpokládané hodnoty (zachycena polovina rychlého odtoku, vsakování deset dní).')
 
 # ====================================================================== the plan: back to 1961-1970
@@ -797,7 +804,7 @@ section('cause', body, notes=(
 
 # ---------------------------------------------------------------------- 24 concentrate
 mw3, mh3 = 960, 960 / 1.4565
-body = header('Zpět k 60. letům', 'Práce ve 306 povodích vrátí víc než práce všude')
+body = header('Zpět k 60. letům', 'Opatření ve 306 povodích vrátí víc než opatření všude')
 body += (f'<img class="fadein" src="{IMG_PLAN}" alt="Mapa povodí: dílčí povodí, kde lze malé toky vrátit na úroveň let 1961–1970, odstín podle potřebného rozsahu opatření. Nejtmavší leží na východě u slovenské hranice." '
          f'style="position:absolute;left:104px;top:276px;width:{mw3}px;height:{mh3:.0f}px;object-fit:contain;--i:1">\n')
 leg = [('#123B5E', f'Poloviční rozsah, jádro ({len(CORE)})'), ('#3F86C0', f'Poloviční rozsah, další ({len(P306) - len(CORE)})'),
@@ -835,7 +842,7 @@ for i, (t_, now, plan_, then) in enumerate((('Suché dny v roce', wm(P306, 'toda
                                              ('Podzemní voda, mil. m³', gw(P306, 'groundwater_today_mm'), gw(P306, 'groundwater_at_half_mm'), gw(P306, 'groundwater_1960s_mm')))):
     body += (f'<div class="card rise" style="--i:{i + 1};flex:1;flex-direction:row;align-items:center;gap:40px;padding:16px 36px"><p class="tag" style="width:220px">{t_}</p>'
              f'<div style="display:flex;flex-direction:row;align-items:baseline;gap:20px"><p class="num" style="font-size:72px;color:{MUTED}">{now:.0f}</p><p style="font-size:48px;color:{MUTED}">→</p>'
-             f'<p class="num b" style="font-size:72px">{plan_:.0f}</p><p class="sm">60. léta: {then:.0f}</p></div></div>\n')
+             f'<p class="num b" style="font-size:72px">{plan_:.0f}</p><p class="sm" style="white-space:nowrap">60. léta: {then:.0f}</p></div></div>\n')
 body += '</div>\n'
 work = [('8 mil. m³', 'malé retence: 16 km² tůní a mokrých niv, asi 5,4 miliardy Kč'), ('440 km²', 'jehličnatých porostů obnovených jako listnaté nebo smíšené'),
         ('700 km²', 'lesa rozvolněného opakovanými probírkami'), ('O čtvrtinu', 'méně odebrané podzemní vody'),
@@ -886,11 +893,11 @@ section('lasting', body, notes=(
     source='Šest běhů CMIP6 pokrývajících soubor (SSP2-4.5 a SSP5-8.5). Medián a rozpětí.')
 
 # ====================================================================== 27 first
-firsts = [('1', 'Převést jehličnaté porosty na listnaté a smíšené', f'Samo vyrovná {efi.loc["forest_mix"].goal2_pct:.0f} % deficitu malých toků a zadrží +{efi.loc["forest_mix"].d_store_mil_m3:.0f} mil. m³. Začít na kůrovcových holinách.'),
-          ('2', 'Budovat malou retenci nejdřív ve flyši', f'37 mil. m³ tam vyrovná {efi.loc["ret_flysch"].goal2_pct:.0f} %. Pak krystalinikum; jinde se vyplácí málo.'),
-          ('3', 'Odpojit zpevněné plochy od kanalizace', f'149 km² střech, silnic a dvorů: {efi.loc["unseal"].goal2_pct:.0f} % deficitu malých toků.'),
-          ('4', 'Uzavřít drenáže', f'Všech 1{NB}806 km²: {efi.loc["drains"].goal2_pct:.0f} % deficitu a +{efi.loc["drains"].d_store_mil_m3:.0f} mil. m³ zadržené vody. Malý krok, ale pomáhá oběma cílům.')]
-body = header('Co udělat nejdřív', 'Co udělat nejdřív, podle velikosti účinku')
+firsts = [('1', 'Vybudovat malou retenci ve 108 povodích jádra', '2,9 mil. m³ v nivách, asi 1,9 miliardy Kč. Každé povodí nejdřív prověřit v terénu.'),
+          ('2', 'Snížit odběry podzemní vody ve 306 povodích', 'Vedle retence tam nejsilnější opatření. Plán počítá se snížením o čtvrtinu.'),
+          ('3', 'Jehličnaté porosty po těžbě obnovovat jako listnaté nebo smíšené', f'Největší páka pro celé povodí: v plném rozsahu {efi.loc["forest_mix"].goal2_pct:.0f} % deficitu malých toků proti 1961–1990 a +{efi.loc["forest_mix"].d_store_mil_m3:.0f} mil. m³ vody. Trvá desetiletí.'),
+          ('4', 'Odvodnit zpevněné plochy do země, uzavřít drenáže', f'149 km² střech, silnic a dvorů vyrovná {efi.loc["unseal"].goal2_pct:.0f} % tohoto deficitu, 1{NB}806 km² drenáží {efi.loc["drains"].goal2_pct:.0f} %.')]
+body = header('Co udělat nejdřív', 'Co udělat nejdřív')
 body += '<div style="display:flex;flex-direction:column;gap:18px;margin-top:40px">\n'
 for i, (n_, a, b) in enumerate(firsts):
     body += (f'<div class="rise" style="--i:{i + 1};display:flex;flex-direction:row;align-items:center;gap:32px;background:#FBFAF6;border:2px solid {RULE};border-radius:16px;padding:22px 32px">'
@@ -900,8 +907,8 @@ body += (f'<div class="rise" style="--i:5;margin-top:28px;display:flex;flex-dire
          f'<p class="tag o" style="width:260px">Zvážit opatrně</p>'
          f'<p class="sm" style="flex:1">Péče o půdu a rybníky přidají zadrženou vodu, ale malým tokům uberou dny. Víc jarních obilovin a méně jetele pomáhá vodě, ale škodí ochraně půdy.</p></div>\n')
 section('first', body, notes=(
-    "Tyto čtyři kroky nevyžadují změnu plodin ani využití území. Dohromady v plném rozsahu vyrovnají 71 % deficitu malých toků a 67 % deficitu zadržené vody; "
-    "v polovičním rozsahu 49 % a 41 %. Páky plodin mohou v modelu dodat zbytek, ale model nevidí erozi, slévání půdy ani lepší vsakování "
+    f"Žádný z těchto kroků nemění plodiny ani využití území. Jehličnany, retence, zpevněné plochy a drenáže v plném rozsahu v celém povodí vyrovnají {lc.goal2_pct[4]:.0f} % deficitu malých toků proti 1961–1990 a {lc.goal1_pct[4]:.0f} % deficitu zadržené vody; "
+    f"v polovičním rozsahu {lc.goal2_pct[5]:.0f} % a {lc.goal1_pct[5]:.0f} %. Páky plodin v modelu přidají o něco víc, ale model nevidí erozi, slévání půdy ani lepší vsakování "
     "pod trvalým porostem, takže vyžadují samostatné posouzení."))
 
 # ====================================================================== 28 limits
@@ -909,20 +916,20 @@ body = header('Dál', 'Co model zatím neřekne a co přijde dál')
 body += f'''<div class="row" style="margin-top:56px;gap:64px;flex:1">
 <div class="col rise" style="--i:1;flex:1;gap:22px">
 <p class="tag o">Meze</p>
-<p>Bez nákladů: optimum je největší účinek, ne nejlepší poměr ceny a užitku.</p>
-<p>Páka lesa stojí na jednom předpokladu: o 12 % menší výpar.</p>
+<p>Oceněna je jen retence: optimum je největší účinek, ne nejlepší poměr ceny a užitku.</p>
+<p>Účinek listnatého lesa je sporný: testován výpar menší o 0 až 15 %.</p>
 <p>Chybí zásoba v korytech a nivách; žádné revitalizované toky ani bobří mokřady.</p>
 <p>Suché dny jednotlivého potoka jsou orientační: chybí terénní průzkum vyschlých toků.</p>
 </div>
 <div class="col rise" style="--i:2;flex:1;gap:22px">
 <p class="tag">Další kroky</p>
-<p>Doplnit hrubé náklady a reálné limity a znovu optimalizovat: s náhradním modelem otázka sekund.</p>
-<p>Otestovat předpoklad o lese při 6 % a 18 %.</p>
+<p>Prověřit 108 povodí jádra v terénu: sesuvy, studny, místo v nivách.</p>
+<p>Ocenit ostatní opatření a hledat nejlepší poměr ceny a užitku.</p>
 <p>Doplnit do modelu zásobu v korytech a nivách.</p>
 <p>Ověřit počet suchých dní terénním průzkumem malých toků.</p>
 </div>
 </div>'''
 section('limits', body, cls='dark', notes=(
     "Model i všechny tabulky za těmito snímky jsou v repozitáři projektu: voda/model/levers.py a leveropt.py pro páky a "
-    "optimalizátor, docs/REPORT.md oddíl 6 a docs/METHODS.md oddíl 8 pro úplná čísla a předpoklady."))
+    "optimalizátor, feasible.py pro plán, docs/REPORT.md oddíl 6 a docs/METHODS.md oddíl 8 pro úplná čísla a předpoklady."))
 print('ok part 3b')

@@ -230,7 +230,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><strong>The bark-beetle clear-cuts are measurable, and they add water.</strong> Where much of a catchment was cut in 2018–2023, summer flow rose 16 % against the model. That is about +4 % of basin flow now, and it fades as the forest regrows.</li>
     <li><strong>Reservoirs raise low flow up to threefold below the big dams,</strong> and they follow their own rules in the model. The Morava above the Dyje has little storage and shows the decline most.</li>
     <li><strong>The future median is no longer mild.</strong> Runoff in 2041–2070 is 6.4 % (middle path) to 14.6 % (high path) below 1981–2010, and that is still on the hopeful side: climate models expect a little more rain, and the last 15 years were drier than 97 % of their runs.</li>
-    <li><strong>Both goals are within reach in the model, at a very large scale.</strong> The basin holds 9 % less water than in 1961–1990 and small streams are dry 100 days a year instead of 77. No single measure changes that much. An optimiser over fourteen levers finds that broadleaved forest in place of conifers, small retention in the flysch, soaking away sealed runoff and closed drains, all near their technical maximum, close 71 % of the stream gap; with crop changes 94 %. Half the programme closes about half. Reservoirs hold the most water but reach no small stream.</li>
+    <li><strong>Bringing all of the water back is out of reach; bringing part of the streams back is not.</strong> The basin holds 9 % less water than in 1961–1990 and small streams are dry 100 days a year instead of 77. No single measure changes that much. With fourteen levers near their technical maximum the model closes {{full2}} % of the stream gap and {{full1}} % of the stored-water gap; without touching crops {{nocrop2}} % of the stream gap. What can be done by about 2050 is smaller: work in 306 catchments, most of them in the east, brings 2,944 km of small streams back to the level of the 1960s. Reservoirs hold the most water but reach no small stream.</li>
   </ul>
   </div>
 </section>
@@ -715,6 +715,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   </ul>
   </div>
     <h3>What it would take: fourteen levers and an optimiser</h3>
+  <div class="note"><p><strong>Corrected on 23 December 2026.</strong> Earlier versions of this page gave higher numbers in this part, for example 94 % of both gaps for the full programme. Water held back by small retention and by soak-aways then entered the ground no matter how fast the rock can take it. All runs of this part were made again with that limit.</p></div>
   <p class="text">The list above has fixed sizes. Here every measure is a lever that can sit anywhere between today and a technical maximum. Two things the list lacked are added: small retention that soaks storm runoff into the ground, placed by rock type, and soaking away the runoff of sealed surfaces. <span id="t-lvn"></span></p>
   <p class="text"><strong>A fairer count for goal 2.</strong> The count used above takes any water in the channel as flow, also the pulse after a shower. From here on a small stream flows only when groundwater feeds it. <span id="t-lvref"></span></p>
   <div class="two">
@@ -743,12 +744,12 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
   </figure>
   <div class="text">
   <ul>
-    <li><strong>In the model both goals are within reach, but only with nearly everything at its maximum.</strong> All helpful levers at the end of their range close 94 % of both gaps. Half of everything closes 60 % of the stream gap, a quarter 41 %.</li>
-    <li><strong>The optimum is not subtle.</strong> Every lever that helps goes to its limit; no clever mix beats that. What the search adds is the order: forest conversion first (28 % of the stream gap alone), retention in the flysch (22 %), soaking away sealed runoff (19 %), more spring cereals (13 %), less perennial fodder (8 %).</li>
+    <li><strong>Even nearly everything at its maximum does not quite reach either goal at once.</strong> All helpful levers at the end of their range close {{full2}} % of the stream gap and {{full1}} % of the stored-water gap. Half of everything closes {{half2}} % of the stream gap, a quarter {{quarter2}} %.</li>
+    <li><strong>The optimum is not subtle.</strong> Every lever that helps goes to its limit; no clever mix beats that. What the search adds is the order: {{order}}.</li>
     <li><strong>Where retention is built decides what it does.</strong> The flysch of the east lets little water into the ground, so most rain runs off fast and holding it back pays. 37 mil. m³ there take back 6.8 days; 55 mil. m³ on crystalline rock take back 1.8. Returns fall off fast: the best 25 mil. m³ close 22 % of the gap, 100 mil. m³ close 30 %.</li>
-    <li><strong>Without touching crops or land use,</strong> the full programme (drains, forest, retention, sealed surfaces) closes 71 % of the stream gap and half of it 49 %.</li>
-    <li><strong>Two levers serve one goal and hurt the other.</strong> Soil care and ponds add the most stored water and cost small streams 4 and 1 days. Stored water can be pushed to twice its gap; the streams then stop at 77 %.</li>
-    <li><strong>The large rivers gain too:</strong> low flow at the outlet +22 % and mean flow +10 % with the full programme, because less water evaporates.</li>
+    <li><strong>Without touching crops or land use,</strong> the full programme (drains, forest, retention, sealed surfaces) closes {{nocrop2}} % of the stream gap and half of it {{nocroph2}} %.</li>
+    <li><strong>Two levers serve one goal and hurt the other.</strong> Soil care and ponds add the most stored water and cost small streams {{soild}} and {{pondd}} days. Stored water can be pushed to {{st1}} % of its gap; the streams then stop at {{st2}} %.</li>
+    <li><strong>The large rivers gain too:</strong> low flow at the outlet +{{q}} % and mean flow +{{qm}} % with the full programme, because less water evaporates.</li>
     <li><strong>Under six climate models the gains hold.</strong> <span id="t-lvfut"></span></li>
   </ul>
   </div>
@@ -894,7 +895,7 @@ footer{margin-top:60px;padding-top:18px;border-top:2px solid var(--ink);font:400
     <li><code>docs/REPORT.md</code> results, <code>docs/METHODS.md</code> how it works, <code>docs/DATA.md</code> sources and licences.</li>
     <li><code>data/results/tables/</code> holds every number on this page; <code>data/results/reach_stats_hist.parquet</code> has all 55,611 reaches.</li>
   </ul></div>
-  <footer>Morava and Dyje basin water model. All figures are from the model run of 9 December 2026 with the heavy-rain path of Experiment 7, after the corrections to evaporative demand, snow, clear-cuts and wind and a new fit. The forest test and the reservoir-rule comparison use the model of 7 December and say so; the groundwater test and the steps of Experiment 4 use the model of 8 December. Hover or tap the charts for values.</footer>
+  <footer>Morava and Dyje basin water model. All figures are from the model run of 9 December 2026 with the heavy-rain path of Experiment 7 (levers and the plan for the 1960s: runs of 23 December 2026), after the corrections to evaporative demand, snow, clear-cuts and wind and a new fit. The forest test and the reservoir-rule comparison use the model of 7 December and say so; the groundwater test and the steps of Experiment 4 use the model of 8 December. Hover or tap the charts for values.</footer>
 </section>
 </div>
 

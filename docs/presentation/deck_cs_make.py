@@ -253,31 +253,33 @@ tab = [tuple(x.replace('.', ',') if x[:1] == '0' else x for x in r) for r in tab
       ('Rybníky a mokřady', '0–3 % zemědělské půdy', 'Vodní plocha; stojatá voda počítána do hloubky 1 m')]"""),
     ("header('The levers', 'Fourteen levers, each from today to a technical maximum')", "header('Páky', 'Čtrnáct pák, každá od dneška po technické maximum')"),
     ('<tr><th style="width:360px">Lever</th><th style="width:440px">Range</th><th>What changes in the model</th></tr>', '<tr><th style="width:360px">Páka</th><th style="width:460px">Rozsah</th><th>Co se v modelu mění</th></tr>'),
-    ("Not among the levers: reservoirs (they add stored water but reach no small stream), costs, and work on the channels themselves.",
-     "Mezi pákami nejsou nádrže (přidají zadrženou vodu, ale žádný malý tok nezasáhnou), náklady ani úpravy samotných koryt."),
+    ("Not among the levers: reservoirs (they add stored water but reach no small stream), costs, channel works. The plan at the end adds four more.",
+     "Mezi pákami nejsou nádrže (přidají zadrženou vodu, ale žádný malý tok nezasáhnou), náklady ani úpravy koryt. Plán na konci přidává čtyři další."),
     ('''    "Retention is set separately for the five rock groups, which makes fourteen levers. It stands for dry basins, swales, "
     "restored wet valley floors and small check dams. Assumed: it meets half of the fast runoff of a catchment, soaks away "
     "a tenth of its content a day and is half a metre deep. The crop levers use FAO-56 crop coefficients with today's canopy. "
-    "Two mechanisms were added to the model for this: the retention store and soak-away of sealed runoff."))''',
+    "Two mechanisms were added to the model for this: the retention store and soak-away of sealed runoff. "
+    "Held-back water enters the ground no faster than the rock takes it: from 0.5 mm a day in the flysch to 4.6 in crystalline rock."))''',
      '''    "Retence se nastavuje zvlášť pro pět skupin hornin, proto je pák čtrnáct. Zastupuje suché nádrže, zasakovací pásy, "
     "obnovené mokré nivy a malé přehrážky. Předpoklad: zachytí polovinu rychlého odtoku povodí, denně nechá vsáknout "
     "desetinu obsahu a je půl metru hluboká. Páky plodin používají koeficienty FAO-56 s dnešním porostem. "
-    "Do modelu kvůli tomu přibyly dva mechanismy: retenční zásoba a vsakování odtoku ze zpevněných ploch."))'''),
+    "Do modelu kvůli tomu přibyly dva mechanismy: retenční zásoba a vsakování odtoku ze zpevněných ploch. "
+    "Zadržená voda se vsakuje jen tak rychle, jak ji hornina přijme: od 0,5 mm denně ve flyši po 4,6 v krystaliniku."))'''),
     # ---------------------------------------------------------------- 12 method
-    ("""st_ = [('Sample', '122 lever settings: today, each lever at both ends, and a Latin hypercube. Each a full model run.'),
+    ("""st_ = [('Sample', f'{NS} lever settings: today, each lever at both ends, and a Latin hypercube. Each a full model run.'),
        ('Learn', 'A linear model plus a Gaussian process for each output, trained on the runs.'),
        ('Search', 'SLSQP from 51 starts on the stand-in: four ambition levels, goal weights, retention budgets.'),
-       ('Verify', 'Every optimum run again with the model and added to the training set. Two rounds, 30 runs.')]""",
-     """st_ = [('Vzorek', '122 nastavení pák: dnešek, každá páka na obou koncích a latinská hyperkrychle. Každé je plný běh modelu.'),
+       ('Verify', f'Every optimum run again with the model and added to the training set. Two rounds, {NO} runs.')]""",
+     """st_ = [('Vzorek', f'{NS} nastavení pák: dnešek, každá páka na obou koncích a latinská hyperkrychle. Každé je plný běh modelu.'),
        ('Učení', 'Lineární model a Gaussovský proces pro každý výstup, naučené na bězích modelu.'),
        ('Hledání', 'SLSQP z 51 startů na náhradním modelu: čtyři úrovně ambicí, váhy cílů, objemy retence.'),
-       ('Ověření', 'Každé optimum znovu spočteno modelem a přidáno do trénovacích dat. Dvě kola, 30 běhů.')]"""),
+       ('Ověření', f'Každé optimum znovu spočteno modelem a přidáno do trénovacích dat. Dvě kola, běhů: {NO}.')]"""),
     ("header('The method', 'Sample, learn a stand-in, search, verify')", "header('Metoda', 'Vzorek, náhradní model, hledání, ověření')"),
     ('<p class="num" style="font-size:72px">{fit.loc["dryb_small", "rmse"]:.1f} days</p><p class="sm">typical error of the stand-in on runs it had not seen (the gap is {GAP_D:.0f} days)</p>',
      '<p class="num" style="font-size:72px">{cz(fit.loc["dryb_small", "rmse"], 1)} dne</p><p class="sm">typická chyba náhradního modelu na bězích, které neviděl (deficit je {GAP_D:.0f} dní)</p>'),
     ('<p class="sm">the same for water held (the gap is {th(GAP_S)} mil. m³)</p>', '<p class="sm">totéž pro zadrženou vodu (deficit je {th(GAP_S)} mil. m³)</p>'),
-    ('<p class="num" style="font-size:72px">0.1 days</p><p class="sm">error at the final optima, checked with the model</p>',
-     '<p class="num" style="font-size:72px">0,1 dne</p><p class="sm">chyba ve výsledných optimech, ověřeno modelem</p>'),
+    ('<p class="num" style="font-size:72px">{ERR:.1f} days</p><p class="sm">error at the final optima, checked with the model</p>',
+     '<p class="num" style="font-size:72px">{cz(ERR, 1)} dne</p><p class="sm">chyba ve výsledných optimech, ověřeno modelem</p>'),
     ('''    "A model run of the lever period takes about 15 seconds, too slow to optimise directly over fourteen dimensions. "
     "The stand-in answers in microseconds. Goal 2 is scored as days without groundwater-fed flow, 2011–2025, observed climate, "
     "with measures in place from 1996. All numbers shown in the results are real model runs, not stand-in values."))''',
@@ -293,14 +295,14 @@ tab = [tuple(x.replace('.', ',') if x[:1] == '0' else x for x in r) for r in tab
     ("""f'R² {fit.loc[t, "r2"]:.3f} · typical error {fit.loc[t, "rmse"]:.{1 if j == 0 else 0}f} {unit}'""",
      """f'R² {cz(fit.loc[t, "r2"], 3)} · typická chyba {cz(fit.loc[t, "rmse"], 1 if j == 0 else 0)} {unit}'"""),
     ('<p class="lab" style="white-space:normal">Sample</p>', '<p class="lab" style="white-space:normal">Vzorek</p>'),
-    ('''    "Five-fold cross-validation over all 152 runs: each point is a run the stand-in was not trained on. The vertical axis is "
+    ('''    f"Five-fold cross-validation over all {NR} runs: each point is a run the stand-in was not trained on. The vertical axis is "
     "the stand-in's prediction. It follows the model closely over the whole range, including the extreme settings the optimiser "
     "pushed to. That is what makes the search trustworthy, and why every optimum was still re-run with the model."),
-    source='Five-fold cross-validation, 152 model runs. Vertical: stand-in prediction for runs it was not trained on.')''',
-     '''    "Pětinásobná křížová validace na všech 152 bězích: každý bod je běh, na kterém se náhradní model neučil. Svislá osa je "
+    source=f'Five-fold cross-validation, {NR} model runs. Vertical: stand-in prediction for runs it was not trained on.')''',
+     '''    f"Pětinásobná křížová validace na všech {NR} bězích: každý bod je běh, na kterém se náhradní model neučil. Svislá osa je "
     "jeho předpověď. Model sleduje těsně v celém rozsahu, včetně krajních nastavení, kam ho optimalizátor dotlačil. "
     "Proto je hledání důvěryhodné, a přesto bylo každé optimum znovu spočteno modelem."),
-    source='Pětinásobná křížová validace, 152 běhů modelu. Svisle: předpověď náhradního modelu pro běhy, na kterých se neučil.')'''),
+    source=f'Pětinásobná křížová validace, {NR} běhů modelu. Svisle: předpověď náhradního modelu pro běhy, na kterých se neučil.')'''),
     # ---------------------------------------------------------------- 14 single
     ("""short = {'drains': 'All tile drains closed', 'forest_mix': 'All conifers to broadleaved or mixed', 'unseal': 'All sealed runoff into the ground',
          'soil_cap': 'Soil care, +20 % water held', 'to_grass': '30 % of arable land to grass', 'to_forest': '20 % of arable land to forest',
@@ -343,13 +345,13 @@ gname = {'ret_crystalline': 'krystalinikum', 'ret_flysch': 'flyš', 'ret_neogene
     "se testují na jednom z dalších snímků."))'''),
     # ---------------------------------------------------------------- 16 statement
     ('<p class="eyebrow">The answer</p>', '<p class="eyebrow">Odpověď</p>'),
-    ('of both gaps close in the model, with nearly every helpful lever at its technical maximum.', 'obou deficitů model vyrovná, když je téměř každá užitečná páka na technickém maximu.'),
+    ('of the stream gap and {full.goal1_pct:.0f} % of the stored-water gap close in the model, with nearly every helpful lever at its technical maximum.', 'deficitu malých toků a {full.goal1_pct:.0f} % deficitu zadržené vody model vyrovná, když je téměř každá užitečná páka na technickém maximu.'),
     ('<p>of the stream gap with half of everything</p>', '<p>deficitu malých toků s polovinou všeho</p>'),
     ('<p>without touching crops or land use</p>', '<p>bez změny plodin a využití území</p>'),
     ('<p>from the best 25 mil. m³ of retention alone</p>', '<p>jen z nejlepších 25 mil. m³ retence</p>'),
-    ('''    "This is the headline. In the model both goals can be met almost fully, but the optimum is not subtle: every lever that helps goes "
+    ('''    "This is the headline. In the model both goals can be approached and not quite met, and the optimum is not subtle: every lever that helps goes "
     "to its limit, and no clever mix beats that. What the search adds is the order of the levers and where retention should go."))''',
-     '''    "To je hlavní zjištění. V modelu lze oba cíle splnit téměř úplně, ale optimum není nijak rafinované: každá páka, která pomáhá, jde "
+     '''    "To je hlavní zjištění. V modelu se lze oběma cílům přiblížit, ne je úplně splnit, a optimum není nijak rafinované: každá páka, která pomáhá, jde "
     "na své maximum a žádná chytrá kombinace to nepřekoná. Hledání přidává pořadí pák a to, kam má jít retence."))'''),
     # ---------------------------------------------------------------- 17 front
     ("""names = {'everything for the streams': 'Everything, for streams', 'everything for stored water': 'Everything, for stored water',
@@ -361,17 +363,17 @@ gname = {'ret_crystalline': 'krystalinikum', 'ret_flysch': 'flyš', 'ret_neogene
          'no change of crops or land use, full': 'Bez změny plodin a území, plně', 'no change of crops or land use, half': 'Bez změny plodin a území, napůl',
          '25 mil. m³ of retention where it works best': 'Nejlepších 25 mil. m³ retence'}"""),
     ("header('Both goals at once', 'Every model run, scored on both goals')", "header('Oba cíle najednou', 'Každý běh modelu, hodnocený na obou cílech')"),
-    ("'Share of the stored-water gap and of the small-stream gap closed in each of 152 model runs'", "'Vyrovnaný podíl deficitu zadržené vody a deficitu malých toků v každém ze 152 běhů modelu'"),
+    ("'Share of the stored-water gap and of the small-stream gap closed in each model run'", "'Vyrovnaný podíl deficitu zadržené vody a deficitu malých toků v každém běhu modelu'"),
     ("'Water held: share of gap 1 closed →', w=520", "'Zadržená voda: vyrovnáno z deficitu 1 →', w=600"),
     ("'Small streams: share of gap 2 closed', w=520", "'Malé toky: vyrovnáno z deficitu 2', w=520"),
     ("'Both goals met: upper right'", "'Oba cíle splněny: vpravo nahoře'"),
     ("(('#9FB2BD', 'Designed sample'), (BLUE, 'Optimiser'))", "(('#9FB2BD', 'Navržený vzorek'), (BLUE, 'Optimalizátor'))"),
     ('''    "Each dot is one model run, placed by how much of each gap it closes. The grey ones are the designed sample; the blue ones are the "
     "settings the optimiser proposed, which line the outer edge. The numbered dots are the named portfolios. Stored water can be pushed "
-    "past its gap (portfolio 2) with soil care and ponds, but small streams then stop at 77 %. Only portfolio 1 comes close to both."))''',
+    f"past its gap (portfolio 2) with soil care and ponds, but small streams then stop at {lc.goal2_pct[1]:.0f} %. Only portfolio 1 comes close to both."))''',
      '''    "Každý bod je jeden běh modelu, umístěný podle toho, kolik z každého deficitu vyrovná. Šedé jsou navržený vzorek; modré jsou "
     "nastavení navržená optimalizátorem, která lemují vnější okraj. Očíslované body jsou pojmenované varianty. Zadrženou vodu lze s péčí o půdu "
-    "a rybníky dostat i nad deficit (varianta 2), ale malé toky se pak zastaví na 77 %. Oběma cílům se blíží jen varianta 1."))'''),
+    f"a rybníky dostat i nad deficit (varianta 2), ale malé toky se pak zastaví na {lc.goal2_pct[1]:.0f} %. Oběma cílům se blíží jen varianta 1."))'''),
     # ---------------------------------------------------------------- 18 ambition
     ("header('Ambition', 'Every quarter of ambition buys a little less')", "header('Ambice', 'Každá další čtvrtina ambice přinese o něco méně')"),
     ("'Share of each gap closed against how far each lever may move towards its maximum'", "'Vyrovnaný podíl každého deficitu podle toho, jak daleko se páky smějí posunout k maximu'"),
@@ -393,12 +395,14 @@ gname = {'ret_crystalline': 'krystalinikum', 'ret_flysch': 'flyš', 'ret_neogene
      '<tr><th style="width:600px">Varianta</th><th style="width:230px">Zadržená voda</th><th style="width:200px">Malé toky</th><th style="width:230px">Dny bez průtoku</th><th>Malý průtok na výstupu</th></tr>'),
     ("<tr><td>Today’s system</td>", "<tr><td>Dnešní stav</td>"),
     ('''    "Shares are of each gap to 1961–1990, observed climate 2011–2025. 'Half of everything' lets every lever move half of the way to the end "
-    "of its range. The large rivers gain too: low flow at the outlet rises by 22 % with the full programme for streams, because less water "
-    "evaporates. Portfolio 1 is highlighted: the closest to both goals."),
+    f"of its range. The large rivers gain too: low flow at the outlet rises by {lc.q355_outlet_pct[0]:.0f} % with the full programme for streams, because less water "
+    "evaporates. Portfolio 1 is highlighted: the closest to both goals. The first version of this deck showed higher numbers, for example 94 % of both gaps for "
+    "portfolio 1: held-back water then entered the ground without regard to how fast the rock can take it. Corrected on 23 December 2026."),
     source='Model runs, observed climate 2011–2025. Shares of each gap to 1961–1990. Low flow: Q355 at the basin outlet.')''',
      '''    "Podíly jsou z každého deficitu proti 1961–1990, pozorované klima 2011–2025. ‚Polovina všeho‘ posune každou páku do poloviny cesty ke konci "
-    "rozsahu. Získají i velké řeky: malý průtok na výstupu povodí vzroste s plným programem pro malé toky o 22 %, protože se méně vody "
-    "vypaří. Zvýrazněna je varianta 1, nejbližší oběma cílům."),
+    f"rozsahu. Získají i velké řeky: malý průtok na výstupu povodí vzroste s plným programem pro malé toky o {lc.q355_outlet_pct[0]:.0f} %, protože se méně vody "
+    "vypaří. Zvýrazněna je varianta 1, nejbližší oběma cílům. První verze prezentace ukazovala vyšší čísla, například 94 % obou deficitů u "
+    "varianty 1: zadržená voda se tehdy vsakovala bez ohledu na to, jak rychle ji hornina přijme. Opraveno 23. prosince 2026."),
     source='Běhy modelu, pozorované klima 2011–2025. Podíly z každého deficitu proti 1961–1990. Malý průtok: Q355 na výstupu povodí.')'''),
     # ---------------------------------------------------------------- 20 ground
     ("""cards = [(th(f1.forest_converted_km2), 'km²', 'of conifer stands turned broadleaved or mixed: 63 % of the forest, over decades'),
@@ -427,12 +431,12 @@ gname = {'ret_crystalline': 'krystalinikum', 'ret_flysch': 'flyš', 'ret_neogene
     ("'Days a year without groundwater-fed flow, 2041–2070', w=840", "'Dní v roce bez průtoku z podzemní vody, 2041–2070', w=840"),
     ("(TOD.days_without_groundwater_flow, 'today', ORANGE)", "(TOD.days_without_groundwater_flow, 'dnes', ORANGE)"),
     ('''    "The same portfolios run from 2031 under six climate-model runs chosen to span the ensemble, scored over 2041–2070. Dot: median of the six; "
-    "bar: lowest to highest. In brackets: the change against today's system in the same climate. The full programme takes back 24 to 29 days in "
-    "every run. Which climate arrives matters as much as the programme: the wettest run is far below 1961–1990 even without measures, the driest "
+    f"bar: lowest to highest. In brackets: the change against today's system in the same climate. The full programme takes back {abs(fu.d_days_max.iloc[1]):.0f} to {abs(fu.d_days_min.iloc[1]):.0f} days "
+    "depending on the run. Which climate arrives matters as much as the programme: the wettest run is far below 1961–1990 even without measures, the driest "
     "stays far above it even with all of them."),
     source='Six CMIP6 runs spanning the ensemble (SSP2-4.5 and SSP5-8.5); measures in place from 2031. In brackets: change against today’s system.')''',
      '''    "Tytéž varianty spočtené od roku 2031 pod šesti běhy klimatických modelů, vybranými tak, aby pokryly celý soubor, hodnoceno 2041–2070. Bod: medián šesti; "
-    "pruh: od nejnižšího po nejvyšší. V závorce: změna proti dnešnímu stavu ve stejném klimatu. Plný program vrátí v každém běhu 24 až 29 dní. "
+    f"pruh: od nejnižšího po nejvyšší. V závorce: změna proti dnešnímu stavu ve stejném klimatu. Plný program vrátí podle běhu {abs(fu.d_days_max.iloc[1]):.0f} až {abs(fu.d_days_min.iloc[1]):.0f} dní. "
     "Jaké klima přijde, znamená stejně jako program: nejvlhčí běh je hluboko pod 1961–1990 i bez opatření, nejsušší "
     "zůstává vysoko nad ním i se všemi."),
     source='Šest běhů CMIP6 pokrývajících soubor (SSP2-4.5 a SSP5-8.5); opatření od roku 2031. V závorce: změna proti dnešnímu stavu.')'''),
@@ -441,12 +445,12 @@ gname = {'ret_crystalline': 'krystalinikum', 'ret_flysch': 'flyš', 'ret_neogene
     ("'Share of the small-stream gap closed', w=840", "'Vyrovnaný podíl deficitu malých toků', w=840"),
     ("'Range: a quarter to three quarters of storm runoff met, 3 to 30 days to soak away', w=840", "'Rozpětí: zachycena čtvrtina až tři čtvrtiny přívalového odtoku, vsakování 3 až 30 dní', w=840"),
     ('''    "The dot is the result with the assumed values: half of the fast runoff met, ten days to soak away. The bar spans the four other cases. "
-    "The full programme stays between 87 and 99 %. The best 25 mil. m³ of retention depend most on it: 15 to 27 %. "
-    "Not yet tested: the forest assumption, that broadleaved stands evaporate 12 % less than conifers. It is the largest single lever and rests on one number."),
+    f"The full programme stays between {rg(0)[0]:.0f} and {rg(0)[1]:.0f} %. The best 25 mil. m³ of retention give {rg(6)[0]:.0f} to {rg(6)[1]:.0f} %. "
+    "The forest lever rests on one number: broadleaved stands evaporate 12 % less than conifers. That is disputed. The plan on the next slides was run with 0, 8 and 15 %."),
     source='Model runs, observed climate 2011–2025. Dot: assumed values (half of the fast runoff met, ten days to soak away).')''',
      '''    "Bod je výsledek s předpokládanými hodnotami: zachycena polovina rychlého odtoku, vsakování deset dní. Pruh pokrývá čtyři další případy. "
-    "Plný program zůstává mezi 87 a 99 %. Nejvíc na tom závisí nejlepších 25 mil. m³ retence: 15 až 27 %. "
-    "Zatím netestováno: předpoklad o lese, že listnaté porosty vypaří o 12 % méně než jehličnaté. Je to největší jednotlivá páka a stojí na jednom čísle."),
+    f"Plný program zůstává mezi {rg(0)[0]:.0f} a {rg(0)[1]:.0f} %. Nejlepších 25 mil. m³ retence dá {rg(6)[0]:.0f} až {rg(6)[1]:.0f} %. "
+    "Páka lesa stojí na jednom čísle: listnaté porosty vypaří o 12 % méně než jehličnaté. O tom se vedou spory. Plán na dalších snímcích byl spočten s 0, 8 a 15 %."),
     source='Běhy modelu, pozorované klima 2011–2025. Bod: předpokládané hodnoty (zachycena polovina rychlého odtoku, vsakování deset dní).')'''),
     # ---------------------------------------------------------------- the plan: back to 1961-1970
     ("header('Back to the 1960s', 'Today’s land under the climate of the 1960s')", "header('Zpět k 60. letům', 'Dnešní krajina v klimatu 60. let')"),
@@ -464,12 +468,12 @@ gname = {'ret_crystalline': 'krystalinikum', 'ret_flysch': 'flyš', 'ret_neogene
     "today's landscape gives streams that are dry 72 days a year, the same as the 1960s themselves. So in the model almost all of the loss comes from the climate. "
     "The model does not contain soil compaction or straightened headwater channels, so their part may be missed. "
     "The target of this part is stricter than before: 1961–1970, the first ten years of the records, instead of 1961–1990."),
-    source='Model. Rows 2 to 4: today’s land and water use with the weather of 1961–1970.')''',
+    source='Model. Rows 2 to 4: today’s land and water use with the weather of 1961–1970. The target here is 1961–1970, stricter than 1961–1990.')''',
      '''    "Dnešní krajina a užívání vody byly spuštěny v klimatu let 1961–1970, vždy s jednou jeho částí. Se srážkami i potenciálním výparem 60. let "
     "jsou malé toky v dnešní krajině suché 72 dní v roce, prakticky stejně jako v samotných 60. letech. V modelu tedy téměř celá ztráta pochází z klimatu. "
     "Model neobsahuje utužení půd ani napřímená koryta pramenných toků, takže jejich podíl může chybět. "
     "Cíl této části je přísnější než předtím: léta 1961–1970, prvních deset let záznamů, místo let 1961–1990."),
-    source='Model. Řádky 2 až 4: dnešní krajina a užívání vody s počasím let 1961–1970.')'''),
+    source='Model. Řádky 2 až 4: dnešní krajina a užívání vody s počasím let 1961–1970. Cílem jsou zde léta 1961–1970, přísněji než 1961–1990.')'''),
     ("Map of the basin: catchments whose small streams can be brought back to 1961–1970, shaded by the effort needed. The darkest lie along the Slovak border in the east.",
      "Mapa povodí: dílčí povodí, kde lze malé toky vrátit na úroveň let 1961–1970, odstín podle potřebného rozsahu opatření. Nejtmavší leží na východě u slovenské hranice."),
     ("f'Half effort, core ({len(CORE)})'", "f'Poloviční rozsah, jádro ({len(CORE)})'"), ("f'Half effort, others ({", "f'Poloviční rozsah, další ({"),
@@ -526,50 +530,50 @@ gname = {'ret_crystalline': 'krystalinikum', 'ret_flysch': 'flyš', 'ret_neogene
     "Rozptyl mezi klimatickými modely je větší než účinek programu, takže plán je třeba průběžně upravovat podle toho, jaké klima přijde. V lesích drobných vlastníků je 57 % plochy jehličnanů starších 60 let."),
     source='Šest běhů CMIP6 pokrývajících soubor (SSP2-4.5 a SSP5-8.5). Medián a rozpětí.')'''),
     # ---------------------------------------------------------------- 23 first
-    ("""firsts = [('1', 'Turn conifer stands into broadleaved and mixed forest', f'{efi.loc["forest_mix"].goal2_pct:.0f} % of the stream gap alone, and +{efi.loc["forest_mix"].d_store_mil_m3:.0f} mil. m³ held. Start on the bark-beetle clearings.'),
-          ('2', 'Build small retention in the flysch first', f'37 mil. m³ there close {efi.loc["ret_flysch"].goal2_pct:.0f} %. Then crystalline rock; elsewhere it pays little.'),
-          ('3', 'Disconnect sealed surfaces from the sewers', f'149 km² of roofs, roads and yards: {efi.loc["unseal"].goal2_pct:.0f} % of the stream gap.'),
-          ('4', 'Close tile drains', f'All 1,806 km²: {efi.loc["drains"].goal2_pct:.0f} % of the gap and +{efi.loc["drains"].d_store_mil_m3:.0f} mil. m³ held. Small, and it helps both goals.')]""",
-     """firsts = [('1', 'Převést jehličnaté porosty na listnaté a smíšené', f'Samo vyrovná {efi.loc["forest_mix"].goal2_pct:.0f} % deficitu malých toků a zadrží +{efi.loc["forest_mix"].d_store_mil_m3:.0f} mil. m³. Začít na kůrovcových holinách.'),
-          ('2', 'Budovat malou retenci nejdřív ve flyši', f'37 mil. m³ tam vyrovná {efi.loc["ret_flysch"].goal2_pct:.0f} %. Pak krystalinikum; jinde se vyplácí málo.'),
-          ('3', 'Odpojit zpevněné plochy od kanalizace', f'149 km² střech, silnic a dvorů: {efi.loc["unseal"].goal2_pct:.0f} % deficitu malých toků.'),
-          ('4', 'Uzavřít drenáže', f'Všech 1{NB}806 km²: {efi.loc["drains"].goal2_pct:.0f} % deficitu a +{efi.loc["drains"].d_store_mil_m3:.0f} mil. m³ zadržené vody. Malý krok, ale pomáhá oběma cílům.')]"""),
-    ("header('What to do first', 'What to do first, in order of effect')", "header('Co udělat nejdřív', 'Co udělat nejdřív, podle velikosti účinku')"),
+    ("""firsts = [('1', 'Build small retention in the 108 core catchments', '2.9 mil. m³ on valley floors, about 1.9 billion CZK. Check each catchment in the field first.'),
+          ('2', 'Pump less groundwater in the 306 catchments', 'Beside retention the strongest measure there. The plan needs a quarter less.'),
+          ('3', 'Replant conifer stands as broadleaved or mixed when they are felled', f'The largest lever for the whole basin: at full size {efi.loc["forest_mix"].goal2_pct:.0f} % of the stream gap to 1961–1990 and +{efi.loc["forest_mix"].d_store_mil_m3:.0f} mil. m³ held. It takes decades.'),
+          ('4', 'Drain sealed surfaces into the ground, close tile drains', f'149 km² of roofs, roads and yards close {efi.loc["unseal"].goal2_pct:.0f} % of that gap, 1,806 km² of drains {efi.loc["drains"].goal2_pct:.0f} %.')]""",
+     """firsts = [('1', 'Vybudovat malou retenci ve 108 povodích jádra', '2,9 mil. m³ v nivách, asi 1,9 miliardy Kč. Každé povodí nejdřív prověřit v terénu.'),
+          ('2', 'Snížit odběry podzemní vody ve 306 povodích', 'Vedle retence tam nejsilnější opatření. Plán počítá se snížením o čtvrtinu.'),
+          ('3', 'Jehličnaté porosty po těžbě obnovovat jako listnaté nebo smíšené', f'Největší páka pro celé povodí: v plném rozsahu {efi.loc["forest_mix"].goal2_pct:.0f} % deficitu malých toků proti 1961–1990 a +{efi.loc["forest_mix"].d_store_mil_m3:.0f} mil. m³ vody. Trvá desetiletí.'),
+          ('4', 'Odvodnit zpevněné plochy do země, uzavřít drenáže', f'149 km² střech, silnic a dvorů vyrovná {efi.loc["unseal"].goal2_pct:.0f} % tohoto deficitu, 1{NB}806 km² drenáží {efi.loc["drains"].goal2_pct:.0f} %.')]"""),
+    ("header('What to do first', 'What to do first')", "header('Co udělat nejdřív', 'Co udělat nejdřív')"),
     ("""f'<p class="tag o" style="width:260px">Weigh with care</p>'""", """f'<p class="tag o" style="width:260px">Zvážit opatrně</p>'"""),
     ("Soil care and ponds add stored water but cost small streams days. More spring cereals and less clover help water and hurt soil protection.",
      "Péče o půdu a rybníky přidají zadrženou vodu, ale malým tokům uberou dny. Víc jarních obilovin a méně jetele pomáhá vodě, ale škodí ochraně půdy."),
-    ('''    "These four need no change of crops or land use. Together, at full size, they close 71 % of the stream gap and 67 % of the stored-water gap; "
-    "at half size 49 % and 41 %. Crop levers can add the rest in the model, but the model does not see erosion, crusting or better infiltration "
+    ('''    f"None of these changes crops or land use. Conifers, retention, sealed surfaces and drains at full size in the whole basin close {lc.goal2_pct[4]:.0f} % of the stream gap to 1961–1990 and {lc.goal1_pct[4]:.0f} % of the stored-water gap; "
+    f"at half size {lc.goal2_pct[5]:.0f} % and {lc.goal1_pct[5]:.0f} %. Crop levers add a little more in the model, but the model does not see erosion, crusting or better infiltration "
     "under permanent cover, so they need a separate judgement."))''',
-     '''    "Tyto čtyři kroky nevyžadují změnu plodin ani využití území. Dohromady v plném rozsahu vyrovnají 71 % deficitu malých toků a 67 % deficitu zadržené vody; "
-    "v polovičním rozsahu 49 % a 41 %. Páky plodin mohou v modelu dodat zbytek, ale model nevidí erozi, slévání půdy ani lepší vsakování "
+     '''    f"Žádný z těchto kroků nemění plodiny ani využití území. Jehličnany, retence, zpevněné plochy a drenáže v plném rozsahu v celém povodí vyrovnají {lc.goal2_pct[4]:.0f} % deficitu malých toků proti 1961–1990 a {lc.goal1_pct[4]:.0f} % deficitu zadržené vody; "
+    f"v polovičním rozsahu {lc.goal2_pct[5]:.0f} % a {lc.goal1_pct[5]:.0f} %. Páky plodin v modelu přidají o něco víc, ale model nevidí erozi, slévání půdy ani lepší vsakování "
     "pod trvalým porostem, takže vyžadují samostatné posouzení."))'''),
     # ---------------------------------------------------------------- 24 limits
     ("header('Next', 'What the model cannot say yet, and what comes next')", "header('Dál', 'Co model zatím neřekne a co přijde dál')"),
     ('''<p class="tag o">Limits</p>
-<p>No costs: the optimum is most effect, not best value.</p>
-<p>The forest lever rests on one assumption: 12 % less evaporation.</p>
+<p>Only retention is priced: the optimum is most effect, not best value.</p>
+<p>The effect of broadleaved forest is disputed: tested from 0 to 15 % less evaporation.</p>
 <p>No storage in channels or valley floors; no restored streams or beaver wetlands.</p>
 <p>Dry days of a single brook are indicative: no field survey of dry streams.</p>''',
      '''<p class="tag o">Meze</p>
-<p>Bez nákladů: optimum je největší účinek, ne nejlepší poměr ceny a užitku.</p>
-<p>Páka lesa stojí na jednom předpokladu: o 12 % menší výpar.</p>
+<p>Oceněna je jen retence: optimum je největší účinek, ne nejlepší poměr ceny a užitku.</p>
+<p>Účinek listnatého lesa je sporný: testován výpar menší o 0 až 15 %.</p>
 <p>Chybí zásoba v korytech a nivách; žádné revitalizované toky ani bobří mokřady.</p>
 <p>Suché dny jednotlivého potoka jsou orientační: chybí terénní průzkum vyschlých toků.</p>'''),
     ('''<p class="tag">Next steps</p>
-<p>Add rough costs and realistic caps, then re-optimise: seconds with the stand-in.</p>
-<p>Test the forest assumption at 6 % and 18 %.</p>
+<p>Check the 108 core catchments in the field: landslides, wells, room on valley floors.</p>
+<p>Price the other measures, then search for the best value.</p>
 <p>Add channel and valley-floor storage to the model.</p>
 <p>Check the drying count against a field survey of small streams.</p>''',
      '''<p class="tag">Další kroky</p>
-<p>Doplnit hrubé náklady a reálné limity a znovu optimalizovat: s náhradním modelem otázka sekund.</p>
-<p>Otestovat předpoklad o lese při 6 % a 18 %.</p>
+<p>Prověřit 108 povodí jádra v terénu: sesuvy, studny, místo v nivách.</p>
+<p>Ocenit ostatní opatření a hledat nejlepší poměr ceny a užitku.</p>
 <p>Doplnit do modelu zásobu v korytech a nivách.</p>
 <p>Ověřit počet suchých dní terénním průzkumem malých toků.</p>'''),
     ('''    "The model and every table behind these slides are in the project repository: voda/model/levers.py and leveropt.py for the levers and the "
-    "optimiser, docs/REPORT.md section 6 and docs/METHODS.md section 8 for the full numbers and assumptions."))''',
+    "optimiser, feasible.py for the plan, docs/REPORT.md section 6 and docs/METHODS.md section 8 for the full numbers and assumptions."))''',
      '''    "Model i všechny tabulky za těmito snímky jsou v repozitáři projektu: voda/model/levers.py a leveropt.py pro páky a "
-    "optimalizátor, docs/REPORT.md oddíl 6 a docs/METHODS.md oddíl 8 pro úplná čísla a předpoklady."))'''),
+    "optimalizátor, feasible.py pro plán, docs/REPORT.md oddíl 6 a docs/METHODS.md oddíl 8 pro úplná čísla a předpoklady."))'''),
 ]
 miss = []
 for a, b in R:

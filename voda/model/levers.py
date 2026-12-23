@@ -31,7 +31,7 @@ What each lever does in the model, and what is assumed:
               ASSUMED mean depth of 1 m (goals.POND_DEPTH_M)
 
 Runs made before 2026-12-23 let retained and soaked-away water bypass the percolation limit of the rock; the
-kernel now applies it (core._unit, 'strict'). Portfolios rerun: tables/levers_chosen_corrected.csv.
+kernel now applies it (core._unit, 'strict'). All runs were repeated; the old ones are in levers/before_limit/.
 """
 from __future__ import annotations
 

@@ -88,6 +88,10 @@ GAP_S = R61.store_mil_m3 - TOD.store_mil_m3
 GAP_D = TOD.days_without_groundwater_flow - R61.days_without_groundwater_flow
 hs = pd.read_parquet(ROOT + 'data/results/goals/hist_scores.parquet').set_index('period')
 sto = pd.read_parquet(ROOT + 'data/results/goals/hist_storage_m.parquet')
+r_ = pd.read_csv(T + 'levers_runs.csv')                                      # every lever run: designed sample and optima
+NR, NS = len(r_), int((r_['round'].astype(str) == '0').sum())
+NO = NR - NS
+ERR = pd.read_csv(T + 'levers_portfolios.csv').surrogate_error_days.abs().mean()
 
 # ====================================================================== 2 goals
 s61, s11 = hs.loc['1961-1990'], hs.loc['2011-2025']
@@ -394,18 +398,19 @@ body += '<div class="rise" style="--i:1;margin-top:40px"><table style="width:166
 for a, b, c_ in lv:
     body += f'<tr><td style="font-weight:600">{a}</td><td>{b}</td><td>{c_}</td></tr>\n'
 body += '</table></div>\n'
-body += f'<p class="sm" style="margin-top:28px">Not among the levers: reservoirs (they add stored water but reach no small stream), costs, and work on the channels themselves.</p>\n'
+body += f'<p class="sm" style="margin-top:28px">Not among the levers: reservoirs (they add stored water but reach no small stream), costs, channel works. The plan at the end adds four more.</p>\n'
 section('levers', body, notes=(
     "Retention is set separately for the five rock groups, which makes fourteen levers. It stands for dry basins, swales, "
     "restored wet valley floors and small check dams. Assumed: it meets half of the fast runoff of a catchment, soaks away "
     "a tenth of its content a day and is half a metre deep. The crop levers use FAO-56 crop coefficients with today's canopy. "
-    "Two mechanisms were added to the model for this: the retention store and soak-away of sealed runoff."))
+    "Two mechanisms were added to the model for this: the retention store and soak-away of sealed runoff. "
+    "Held-back water enters the ground no faster than the rock takes it: from 0.5 mm a day in the flysch to 4.6 in crystalline rock."))
 
 # ====================================================================== 12 method
-st_ = [('Sample', '122 lever settings: today, each lever at both ends, and a Latin hypercube. Each a full model run.'),
+st_ = [('Sample', f'{NS} lever settings: today, each lever at both ends, and a Latin hypercube. Each a full model run.'),
        ('Learn', 'A linear model plus a Gaussian process for each output, trained on the runs.'),
        ('Search', 'SLSQP from 51 starts on the stand-in: four ambition levels, goal weights, retention budgets.'),
-       ('Verify', 'Every optimum run again with the model and added to the training set. Two rounds, 30 runs.')]
+       ('Verify', f'Every optimum run again with the model and added to the training set. Two rounds, {NO} runs.')]
 fit = pd.read_csv(T + 'levers_surrogate_fit.csv').set_index('output')
 body = header('The method', 'Sample, learn a stand-in, search, verify')
 body += '<div style="display:flex;flex-direction:row;align-items:stretch;margin-top:56px">\n'
@@ -418,7 +423,7 @@ body += '</div>\n'
 body += f'''<div class="row" style="margin-top:56px;gap:48px">
 <div class="rise" style="--i:5;flex:1"><p class="num" style="font-size:72px">{fit.loc["dryb_small", "rmse"]:.1f} days</p><p class="sm">typical error of the stand-in on runs it had not seen (the gap is {GAP_D:.0f} days)</p></div>
 <div class="rise" style="--i:6;flex:1"><p class="num" style="font-size:72px">{fit.loc["store_total", "rmse"]:.0f} mil. m³</p><p class="sm">the same for water held (the gap is {th(GAP_S)} mil. m³)</p></div>
-<div class="rise" style="--i:7;flex:1"><p class="num" style="font-size:72px">0.1 days</p><p class="sm">error at the final optima, checked with the model</p></div>
+<div class="rise" style="--i:7;flex:1"><p class="num" style="font-size:72px">{ERR:.1f} days</p><p class="sm">error at the final optima, checked with the model</p></div>
 </div>'''
 section('method', body, notes=(
     "A model run of the lever period takes about 15 seconds, too slow to optimise directly over fourteen dimensions. "
@@ -452,10 +457,10 @@ body += f'''<div style="position:absolute;left:1690px;top:400px;width:102px;disp
 <div style="display:flex;flex-direction:column;gap:6px"><div style="width:22px;height:22px;border-radius:11px;background:{BLUE}"></div><p class="lab" style="white-space:normal">Optima</p></div>
 </div>'''
 section('standin', body, notes=(
-    "Five-fold cross-validation over all 152 runs: each point is a run the stand-in was not trained on. The vertical axis is "
+    f"Five-fold cross-validation over all {NR} runs: each point is a run the stand-in was not trained on. The vertical axis is "
     "the stand-in's prediction. It follows the model closely over the whole range, including the extreme settings the optimiser "
     "pushed to. That is what makes the search trustworthy, and why every optimum was still re-run with the model."),
-    source='Five-fold cross-validation, 152 model runs. Vertical: stand-in prediction for runs it was not trained on.')
+    source=f'Five-fold cross-validation, {NR} model runs. Vertical: stand-in prediction for runs it was not trained on.')
 
 # ====================================================================== 14 single levers
 ef = pd.read_csv(T + 'levers_effects.csv')
@@ -556,7 +561,7 @@ body = f'''<p class="eyebrow">The answer</p>
 <div style="display:flex;flex-direction:row;align-items:center;gap:72px;margin-top:80px">
 <p class="num rise" style="--i:1;font-size:240px;line-height:0.9">{full.goal2_pct:.0f} %</p>
 <div class="rise" style="--i:2;display:flex;flex-direction:column;gap:24px;width:900px">
-<p style="font-family:'Fraunces',Georgia,serif;font-size:56px;font-weight:600;line-height:1.15;color:{PAPER}">of both gaps close in the model, with nearly every helpful lever at its technical maximum.</p>
+<p style="font-family:'Fraunces',Georgia,serif;font-size:56px;font-weight:600;line-height:1.15;color:{PAPER}">of the stream gap and {full.goal1_pct:.0f} % of the stored-water gap close in the model, with nearly every helpful lever at its technical maximum.</p>
 </div></div>
 <div class="row rise" style="--i:3;margin-top:96px;gap:96px">
 <div><p class="num" style="font-size:72px">{half.goal2_pct:.0f} %</p><p>of the stream gap with half of everything</p></div>
@@ -564,7 +569,7 @@ body = f'''<p class="eyebrow">The answer</p>
 <div><p class="num" style="font-size:72px">{lc.loc["25 mil. m³ of retention where it works best" if "25 mil. m³ of retention where it works best" in lc.index else "25 mil. m3 of retention where it works best"].goal2_pct:.0f} %</p><p>from the best 25 mil. m³ of retention alone</p></div>
 </div>'''
 section('statement', body, cls='deep', notes=(
-    "This is the headline. In the model both goals can be met almost fully, but the optimum is not subtle: every lever that helps goes "
+    "This is the headline. In the model both goals can be approached and not quite met, and the optimum is not subtle: every lever that helps goes "
     "to its limit, and no clever mix beats that. What the search adds is the order of the levers and where retention should go."))
 print('ok part 3a')
 
@@ -593,7 +598,7 @@ for i, r in enumerate(lc.itertuples()):
     g += f'<circle cx="{ax.X(r.goal1_pct):.1f}" cy="{ax.Y(r.goal2_pct):.1f}" r="15" fill="{ORANGE}" stroke="{PAPER}" stroke-width="3"/>'
 x0_, y0_ = 128, 300
 body = header('Both goals at once', 'Every model run, scored on both goals')
-body += svg(x0_, y0_, W_, H_, g, 'Share of the stored-water gap and of the small-stream gap closed in each of 152 model runs')
+body += svg(x0_, y0_, W_, H_, g, 'Share of the stored-water gap and of the small-stream gap closed in each model run')
 for i, r in enumerate(lc.itertuples()):
     body += f'<p style="position:absolute;left:{x0_ + ax.X(r.goal1_pct) - 15:.0f}px;top:{y0_ + ax.Y(r.goal2_pct) - 17:.0f}px;width:30px;font-size:24px;font-weight:600;color:{PAPER};text-align:center;line-height:34px">{i + 1}</p>\n'
 for t in (-25, 0, 25, 50, 75, 100):
@@ -615,7 +620,7 @@ body += '</div>\n'
 section('front', body, notes=(
     "Each dot is one model run, placed by how much of each gap it closes. The grey ones are the designed sample; the blue ones are the "
     "settings the optimiser proposed, which line the outer edge. The numbered dots are the named portfolios. Stored water can be pushed "
-    "past its gap (portfolio 2) with soil care and ponds, but small streams then stop at 77 %. Only portfolio 1 comes close to both."))
+    f"past its gap (portfolio 2) with soil care and ponds, but small streams then stop at {lc.goal2_pct[1]:.0f} %. Only portfolio 1 comes close to both."))
 
 # ====================================================================== 18 ambition
 lp = pd.read_csv(T + 'levers_portfolios.csv').set_index('search')
@@ -672,8 +677,9 @@ body += f'<tr><td>1961–1990</td><td>100 %</td><td>100 %</td><td>{R61.days_with
 body += '</table></div>\n'
 section('portfolios', body, notes=(
     "Shares are of each gap to 1961–1990, observed climate 2011–2025. 'Half of everything' lets every lever move half of the way to the end "
-    "of its range. The large rivers gain too: low flow at the outlet rises by 22 % with the full programme for streams, because less water "
-    "evaporates. Portfolio 1 is highlighted: the closest to both goals."),
+    f"of its range. The large rivers gain too: low flow at the outlet rises by {lc.q355_outlet_pct[0]:.0f} % with the full programme for streams, because less water "
+    "evaporates. Portfolio 1 is highlighted: the closest to both goals. The first version of this deck showed higher numbers, for example 94 % of both gaps for "
+    "portfolio 1: held-back water then entered the ground without regard to how fast the rock can take it. Corrected on 23 December 2026."),
     source='Model runs, observed climate 2011–2025. Shares of each gap to 1961–1990. Low flow: Q355 at the basin outlet.')
 
 # ====================================================================== 20 on the ground
@@ -719,8 +725,8 @@ for t in (50, 100, 150):
     body += lab(X(t), y0_ - 22, str(t), align='center', w=60)
 section('future', body, notes=(
     "The same portfolios run from 2031 under six climate-model runs chosen to span the ensemble, scored over 2041–2070. Dot: median of the six; "
-    "bar: lowest to highest. In brackets: the change against today's system in the same climate. The full programme takes back 24 to 29 days in "
-    "every run. Which climate arrives matters as much as the programme: the wettest run is far below 1961–1990 even without measures, the driest "
+    f"bar: lowest to highest. In brackets: the change against today's system in the same climate. The full programme takes back {abs(fu.d_days_max.iloc[1]):.0f} to {abs(fu.d_days_min.iloc[1]):.0f} days "
+    "depending on the run. Which climate arrives matters as much as the programme: the wettest run is far below 1961–1990 even without measures, the driest "
     "stays far above it even with all of them."),
     source='Six CMIP6 runs spanning the ensemble (SSP2-4.5 and SSP5-8.5); measures in place from 2031. In brackets: change against today’s system.')
 
@@ -744,10 +750,11 @@ for i, p_ in enumerate(lc.portfolio):
     body += f'<div style="position:absolute;left:{X(a.goal2_pct.min()):.0f}px;top:{yy + 12:.0f}px;width:{X(a.goal2_pct.max()) - X(a.goal2_pct.min()):.0f}px;height:12px;border-radius:6px;background:{BLUE_L}"></div>\n'
     body += f'<x-shape kind="ellipse" style="position:absolute;left:{X(base_) - 12:.0f}px;top:{yy + 6:.0f}px;width:24px;height:24px;background:{DEEP};border:3px solid {PAPER}"></x-shape>\n'
     body += lab(1600, yy + 18, f'{a.goal2_pct.min():.0f}–{a.goal2_pct.max():.0f} %', w=192, style=f'color:{INK};font-weight:600')
+rg = lambda i: (lambda g: (g.min(), g.max()))(asu[asu.portfolio == lc.portfolio[i]].goal2_pct)
 section('robust', body, notes=(
     "The dot is the result with the assumed values: half of the fast runoff met, ten days to soak away. The bar spans the four other cases. "
-    "The full programme stays between 87 and 99 %. The best 25 mil. m³ of retention depend most on it: 15 to 27 %. "
-    "Not yet tested: the forest assumption, that broadleaved stands evaporate 12 % less than conifers. It is the largest single lever and rests on one number."),
+    f"The full programme stays between {rg(0)[0]:.0f} and {rg(0)[1]:.0f} %. The best 25 mil. m³ of retention give {rg(6)[0]:.0f} to {rg(6)[1]:.0f} %. "
+    "The forest lever rests on one number: broadleaved stands evaporate 12 % less than conifers. That is disputed. The plan on the next slides was run with 0, 8 and 15 %."),
     source='Model runs, observed climate 2011–2025. Dot: assumed values (half of the fast runoff met, ten days to soak away).')
 
 # ====================================================================== the plan: back to 1961-1970
@@ -786,7 +793,7 @@ section('cause', body, notes=(
     "today's landscape gives streams that are dry 72 days a year, the same as the 1960s themselves. So in the model almost all of the loss comes from the climate. "
     "The model does not contain soil compaction or straightened headwater channels, so their part may be missed. "
     "The target of this part is stricter than before: 1961–1970, the first ten years of the records, instead of 1961–1990."),
-    source='Model. Rows 2 to 4: today’s land and water use with the weather of 1961–1970.')
+    source='Model. Rows 2 to 4: today’s land and water use with the weather of 1961–1970. The target here is 1961–1970, stricter than 1961–1990.')
 
 # ---------------------------------------------------------------------- 24 concentrate
 mw3, mh3 = 960, 960 / 1.4565
@@ -879,11 +886,11 @@ section('lasting', body, notes=(
     source='Six CMIP6 runs spanning the ensemble (SSP2-4.5 and SSP5-8.5). Median and range.')
 
 # ====================================================================== 27 first
-firsts = [('1', 'Turn conifer stands into broadleaved and mixed forest', f'{efi.loc["forest_mix"].goal2_pct:.0f} % of the stream gap alone, and +{efi.loc["forest_mix"].d_store_mil_m3:.0f} mil. m³ held. Start on the bark-beetle clearings.'),
-          ('2', 'Build small retention in the flysch first', f'37 mil. m³ there close {efi.loc["ret_flysch"].goal2_pct:.0f} %. Then crystalline rock; elsewhere it pays little.'),
-          ('3', 'Disconnect sealed surfaces from the sewers', f'149 km² of roofs, roads and yards: {efi.loc["unseal"].goal2_pct:.0f} % of the stream gap.'),
-          ('4', 'Close tile drains', f'All 1,806 km²: {efi.loc["drains"].goal2_pct:.0f} % of the gap and +{efi.loc["drains"].d_store_mil_m3:.0f} mil. m³ held. Small, and it helps both goals.')]
-body = header('What to do first', 'What to do first, in order of effect')
+firsts = [('1', 'Build small retention in the 108 core catchments', '2.9 mil. m³ on valley floors, about 1.9 billion CZK. Check each catchment in the field first.'),
+          ('2', 'Pump less groundwater in the 306 catchments', 'Beside retention the strongest measure there. The plan needs a quarter less.'),
+          ('3', 'Replant conifer stands as broadleaved or mixed when they are felled', f'The largest lever for the whole basin: at full size {efi.loc["forest_mix"].goal2_pct:.0f} % of the stream gap to 1961–1990 and +{efi.loc["forest_mix"].d_store_mil_m3:.0f} mil. m³ held. It takes decades.'),
+          ('4', 'Drain sealed surfaces into the ground, close tile drains', f'149 km² of roofs, roads and yards close {efi.loc["unseal"].goal2_pct:.0f} % of that gap, 1,806 km² of drains {efi.loc["drains"].goal2_pct:.0f} %.')]
+body = header('What to do first', 'What to do first')
 body += '<div style="display:flex;flex-direction:column;gap:18px;margin-top:40px">\n'
 for i, (n_, a, b) in enumerate(firsts):
     body += (f'<div class="rise" style="--i:{i + 1};display:flex;flex-direction:row;align-items:center;gap:32px;background:#FBFAF6;border:2px solid {RULE};border-radius:16px;padding:22px 32px">'
@@ -893,8 +900,8 @@ body += (f'<div class="rise" style="--i:5;margin-top:28px;display:flex;flex-dire
          f'<p class="tag o" style="width:260px">Weigh with care</p>'
          f'<p class="sm" style="flex:1">Soil care and ponds add stored water but cost small streams days. More spring cereals and less clover help water and hurt soil protection.</p></div>\n')
 section('first', body, notes=(
-    "These four need no change of crops or land use. Together, at full size, they close 71 % of the stream gap and 67 % of the stored-water gap; "
-    "at half size 49 % and 41 %. Crop levers can add the rest in the model, but the model does not see erosion, crusting or better infiltration "
+    f"None of these changes crops or land use. Conifers, retention, sealed surfaces and drains at full size in the whole basin close {lc.goal2_pct[4]:.0f} % of the stream gap to 1961–1990 and {lc.goal1_pct[4]:.0f} % of the stored-water gap; "
+    f"at half size {lc.goal2_pct[5]:.0f} % and {lc.goal1_pct[5]:.0f} %. Crop levers add a little more in the model, but the model does not see erosion, crusting or better infiltration "
     "under permanent cover, so they need a separate judgement."))
 
 # ====================================================================== 28 limits
@@ -902,20 +909,20 @@ body = header('Next', 'What the model cannot say yet, and what comes next')
 body += f'''<div class="row" style="margin-top:56px;gap:64px;flex:1">
 <div class="col rise" style="--i:1;flex:1;gap:22px">
 <p class="tag o">Limits</p>
-<p>No costs: the optimum is most effect, not best value.</p>
-<p>The forest lever rests on one assumption: 12 % less evaporation.</p>
+<p>Only retention is priced: the optimum is most effect, not best value.</p>
+<p>The effect of broadleaved forest is disputed: tested from 0 to 15 % less evaporation.</p>
 <p>No storage in channels or valley floors; no restored streams or beaver wetlands.</p>
 <p>Dry days of a single brook are indicative: no field survey of dry streams.</p>
 </div>
 <div class="col rise" style="--i:2;flex:1;gap:22px">
 <p class="tag">Next steps</p>
-<p>Add rough costs and realistic caps, then re-optimise: seconds with the stand-in.</p>
-<p>Test the forest assumption at 6 % and 18 %.</p>
+<p>Check the 108 core catchments in the field: landslides, wells, room on valley floors.</p>
+<p>Price the other measures, then search for the best value.</p>
 <p>Add channel and valley-floor storage to the model.</p>
 <p>Check the drying count against a field survey of small streams.</p>
 </div>
 </div>'''
 section('limits', body, cls='dark', notes=(
     "The model and every table behind these slides are in the project repository: voda/model/levers.py and leveropt.py for the levers and the "
-    "optimiser, docs/REPORT.md section 6 and docs/METHODS.md section 8 for the full numbers and assumptions."))
+    "optimiser, feasible.py for the plan, docs/REPORT.md section 6 and docs/METHODS.md section 8 for the full numbers and assumptions."))
 print('ok part 3b')
