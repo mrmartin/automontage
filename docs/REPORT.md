@@ -1285,22 +1285,11 @@ Tables: `goals_reference.csv`, `goals_measures.csv`, `goals_measures_runs.csv`. 
 
 ### What it would take: levers, a learned stand-in and an optimiser
 
-> **Correction, 23 December 2026.** In the runs of this subsection the water held back by retention and
+> **Corrected on 23 December 2026.** In the first runs of this subsection the water held back by retention and
 > soak-aways entered the ground without regard to how fast the rock can take it (the daily percolation limit of
-> the model). That was a mistake in the set-up. The portfolios were run again with the limit on; the other tables
-> of this subsection, the climate-model runs included, still show the old values and are too favourable.
->
-> | portfolio | gap 1: was | now | gap 2: was | now |
-> |---|---|---|---|---|
-> | everything for the streams | 94 % | 80 % | 94 % | 89 % |
-> | everything for stored water | 198 % | 184 % | 77 % | 73 % |
-> | half of everything, for the streams | 53 % | 43 % | 60 % | 54 % |
-> | half of everything, for both goals | 105 % | 95 % | 52 % | 46 % |
-> | no change of crops or land use, full | 67 % | 53 % | 71 % | 66 % |
-> | no change of crops or land use, half | 41 % | 31 % | 49 % | 43 % |
-> | 25 mil. m³ of retention where it works best | 14 % | 7 % | 22 % | 16 % |
->
-> The next subsection uses the corrected model (`levers_chosen_corrected.csv`).
+> the model). That was a mistake in the set-up, and the results were too favourable: the full programme for
+> streams showed 94 % of both gaps. All runs were made again with the limit and the search was repeated; the
+> numbers below are the new ones. The old runs are in `data/results/levers/before_limit/`.
 
 The list above has fixed sizes and was drawn up for river flow. Here every measure becomes a
 lever that can be set anywhere between today and a technical maximum, two mechanisms the
@@ -1326,26 +1315,27 @@ water as shown above and reach no small stream.
 **The method.** A designed sample of 122 lever settings was run with the model, and a
 learned stand-in was fitted to the runs (a linear model plus a Gaussian process, one per
 output). On runs it had not seen it gives the days without flow to within
-0.6 days and stored water to within 9 mil. m³ (R² 0.99 and 1.00). The optimiser
+0.5 days and stored water to within 8 mil. m³ (R² 0.993 and 0.999). The optimiser
 searched on the stand-in; each optimum it found was then run with the model and added to
-the training set, in two rounds (28 more runs). At the final optima the stand-in was off by
-0.1 day on average. All numbers below are model runs, not stand-in values.
+the training set, in two rounds and a last check (39 more runs). At its final optima the stand-in was off by
+0.2 days on average. Where another run inside the same bounds scored better than the stand-in's optimum,
+that run is reported. All numbers below are model runs, not stand-in values.
 
 **Each lever alone, at the end of its range** (observed climate 2011-2025):
 
 | lever at the end of its range | water held, mil. m³ | share of gap 1 | days without groundwater-fed flow | share of gap 2 | low flow at the outlet, m³/s |
 |---|---|---|---|---|---|
 | all conifer stands to broadleaved or mixed (6,276 km²) | +180 | +29 % | -8.8 | +28 % | +1.8 |
-| retention in the flysch, 6 mm (37 mil. m³) | +112 | +18 % | -6.8 | +22 % | +1.0 |
-| all runoff of sealed surfaces soaked into the ground (149 km² sealed) | +54 | +9 % | -5.9 | +19 % | +0.1 |
+| retention in the flysch, 6 mm (37 mil. m³) | +45 | +7 % | -5.7 | +18 % | +0.7 |
+| all runoff of sealed surfaces soaked into the ground (149 km² sealed) | +41 | +7 % | -4.8 | +15 % | 0 |
 | spring cereals 40 % of arable land (today 12 %) | +93 | +15 % | -4.1 | +13 % | +0.3 |
 | perennial fodder 3 % of arable land (today 12 %) | +59 | +9 % | -2.5 | +8 % | +0.2 |
-| retention in crystalline rock, 6 mm (55 mil. m³) | +35 | +6 % | -1.8 | +6 % | +0.2 |
-| retention in the Neogene basins, 6 mm (40 mil. m³) | +21 | +3 % | -1.4 | +4 % | 0 |
+| retention in crystalline rock, 6 mm (55 mil. m³) | +30 | +5 % | -1.7 | +6 % | +0.2 |
+| retention in the Neogene basins, 6 mm (40 mil. m³) | +20 | +3 % | -1.4 | +4 % | 0 |
 | all drains closed (1,806 km²) | +26 | +4 % | -0.9 | +3 % | +0.1 |
 | 20 % of arable land to forest (2,015 km²) | +4 | +1 % | -0.7 | +2 % | 0 |
-| retention in Cretaceous and Permian rock, 6 mm (8 mil. m³) | +13 | +2 % | -0.5 | +2 % | +0.1 |
-| retention in the Culm, 6 mm (13 mil. m³) | +4 | +1 % | -0.3 | +1 % | 0 |
+| retention in Cretaceous and Permian rock, 6 mm (8 mil. m³) | +11 | +2 % | -0.4 | +1 % | +0.1 |
+| retention in the Culm, 6 mm (13 mil. m³) | +3 | +1 % | -0.3 | +1 % | 0 |
 | spring cereals 5 % of arable land (today 12 %) | -22 | -4 % | +1.0 | -3 % | -0.1 |
 | ponds and wetlands on 3 % of farmland (430 km²) | +366 | +58 % | +1.1 | -3 % | -0.1 |
 | 30 % of arable land to grass (3,023 km²) | -250 | -40 % | +1.4 | -4 % | -0.1 |
@@ -1357,39 +1347,41 @@ way to the end of its range.
 
 | portfolio | water held: share of gap 1 | small streams: share of gap 2 | days without groundwater-fed flow | low flow at the outlet | mean flow at the outlet |
 |---|---|---|---|---|---|
-| everything for the streams | 94 % | 94 % | 88 | +22 % | +10 % |
-| everything for stored water | 198 % | 77 % | 93 | +17 % | +5 % |
-| half of everything, for the streams | 53 % | 60 % | 99 | +12 % | +4 % |
-| half of everything, for both goals | 105 % | 52 % | 101 | +10 % | +2 % |
-| no change of crops or land use, full | 67 % | 71 % | 95 | +17 % | +5 % |
-| no change of crops or land use, half | 41 % | 49 % | 102 | +10 % | +2 % |
-| 25 mil. m³ of retention where it works best | 14 % | 22 % | 111 | +4 % | 0 % |
+| everything for the streams | 80 % | 89 % | 90 | +19 % | +10 % |
+| everything for stored water | 184 % | 73 % | 95 | +15 % | +5 % |
+| half of everything, for the streams | 44 % | 54 % | 101 | +10 % | +4 % |
+| half of everything, for both goals | 95 % | 46 % | 103 | +8 % | +2 % |
+| no change of crops or land use, full | 53 % | 66 % | 97 | +14 % | +5 % |
+| no change of crops or land use, half | 31 % | 43 % | 104 | +8 % | +2 % |
+| 25 mil. m³ of retention where it works best | 7 % | 16 % | 113 | +2 % | 0 % |
 
 What the search says:
 
-* **In the model the two goals are within reach, but only with nearly everything at its
-  technical maximum.** With all helpful levers at the end of their range, 94 % of the
-  small-stream gap and 94 % of the stored-water gap close. Half of everything gives
-  60 % and 53 %; a quarter gives 41 % and 32 %.
+* **No setting reaches both goals, and none brings the streams all the way back.** With all levers that help
+  streams at the end of their range, 89 % of the small-stream gap and 80 % of the stored-water gap close. Half
+  of everything gives 54 % and 44 %; a quarter gives 34 % and 25 %.
 * **The optimum is not subtle.** Every lever that helps goes to its limit; no clever mix
   beats that. What the search adds is the order: forest conversion first (28 % of
-  gap 2 alone), then retention in the flysch (22 %), soaking away the runoff of sealed
-  surfaces (19 %), more spring cereals (13 %) and less perennial fodder (8 %).
+  gap 2 alone), then retention in the flysch (18 %), soaking away the runoff of sealed
+  surfaces (15 %), more spring cereals (13 %) and less perennial fodder (8 %).
 * **Where retention is built decides what it does.** In the flysch of the east the rock
   lets little water through, most rain runs off fast, and holding it back helps most:
-  6 mm there (37 mil. m³) takes back 6.8 days. The same depth on crystalline rock
-  (55 mil. m³) takes back 1.8. Asked to place 25 mil. m³, the optimiser puts
-  15 in the flysch and 10 on crystalline rock and closes 22 % of gap 2. Returns fall off
-  fast: 100 mil. m³ closes 30 %.
+  6 mm there (37 mil. m³) takes back 5.7 days. The same depth on crystalline rock
+  (55 mil. m³) takes back 1.7. Asked to place 25 mil. m³, the optimiser puts
+  15 in the flysch and 10 on crystalline rock and closes 16 % of gap 2;
+  100 mil. m³ closes 30 %.
+* **The rock limit costs the flysch most.** Its rock takes about 0.5 mm a day, so held-back water waits, partly
+  evaporates and leaves less room for the next storm. Before the correction the same 37 mil. m³ seemed to take back 6.8 days
+  and to add 112 mil. m³ of stored water; now it adds 45.
 * **Without touching crops or land use** (drains, forest, retention, sealed surfaces only)
-  the full programme closes 71 % of gap 2 and 67 % of gap 1; half of it 49 % and
-  41 %.
+  the full programme closes 66 % of gap 2 and 53 % of gap 1; half of it 43 % and
+  31 %.
 * **Two levers serve one goal and hurt the other.** Soil care and ponds add the most stored
   water (+302 and +366 mil. m³) and cost small streams 3.7 and 1.1 days. The
-  portfolio for stored water reaches 198 % of gap 1 and 77 % of gap 2; the one for
-  streams 94 % and 94 %.
-* **The large rivers gain too.** Low flow at the outlet rises by +22 % with the full
-  programme for streams and mean flow by +10 %, because less water evaporates.
+  portfolio for stored water reaches 184 % of gap 1 and 73 % of gap 2; the one for
+  streams 80 % and 89 %.
+* **The large rivers gain too.** Low flow at the outlet rises by 19 % with the full
+  programme for streams and mean flow by 10 %, because less water evaporates.
 * **Turning arable land to grass does not help** either goal in the model, and turning it to
   forest helps streams only slightly.
 
@@ -1398,13 +1390,13 @@ What the search says:
 | portfolio | days without groundwater-fed flow, 2041-2070 | change against today's system in the same climate | water held, mil. m³ |
 |---|---|---|---|
 | today's system | 124 (65 to 182) | | 6,276 (5,036 to 7,634) |
-| everything for the streams | 96 (41 to 153) | -28 (-29 to -24) days | +589 (+459 to +830) |
-| everything for stored water | 101 (43 to 158) | -23 (-24 to -22) days | +1,243 (+1,087 to +1,514) |
-| half of everything, for the streams | 106 (49 to 163) | -18 (-19 to -15) days | +328 (+253 to +462) |
-| half of everything, for both goals | 108 (50 to 166) | -15 (-16 to -15) days | +656 (+564 to +813) |
-| no change of crops or land use, full | 102 (45 to 158) | -22 (-23 to -19) days | +447 (+345 to +638) |
-| no change of crops or land use, half | 109 (51 to 166) | -15 (-16 to -13) days | +268 (+203 to +386) |
-| 25 mil. m³ of retention where it works best | 117 (58 to 174) | -7 (-7 to -6) days | +90 (+63 to +132) |
+| everything for the streams | 99 (44 to 155) | -25 (-27 to -21) days | +474 (+393 to +631) |
+| everything for stored water | 103 (46 to 161) | -21 (-22 to -19) days | +1,130 (+1,021 to +1,319) |
+| half of everything, for the streams | 109 (52 to 166) | -15 (-17 to -13) days | +258 (+211 to +349) |
+| half of everything, for both goals | 111 (53 to 168) | -13 (-14 to -12) days | +582 (+519 to +688) |
+| no change of crops or land use, full | 105 (48 to 161) | -19 (-21 to -16) days | +333 (+279 to +443) |
+| no change of crops or land use, half | 111 (54 to 168) | -12 (-13 to -10) days | +192 (+158 to +260) |
+| 25 mil. m³ of retention where it works best | 119 (61 to 177) | -4 (-5 to -4) days | +39 (+30 to +53) |
 
 The gains hold in every run. Against 1961-1990 (86 days) the outcome still depends
 mostly on which climate arrives.
@@ -1415,13 +1407,13 @@ they meet a quarter or three quarters of the fast runoff instead of half, or soa
 
 | portfolio | as assumed (half met, 10 days) | a quarter met | three quarters met | 30 days to soak | 3 days to soak |
 |---|---|---|---|---|---|
-| everything for the streams | 94 % | 87 % | 99 % | 93 % | 95 % |
-| everything for stored water | 77 % | 70 % | 82 % | 76 % | 78 % |
-| half of everything, for the streams | 60 % | 52 % | 66 % | 57 % | 63 % |
-| half of everything, for both goals | 52 % | 44 % | 58 % | 49 % | 55 % |
-| no change of crops or land use, full | 71 % | 64 % | 76 % | 70 % | 72 % |
-| no change of crops or land use, half | 49 % | 41 % | 55 % | 46 % | 52 % |
-| 25 mil. m³ of retention where it works best | 22 % | 15 % | 27 % | 18 % | 25 % |
+| everything for the streams | 89 % | 84 % | 93 % | 87 % | 89 % |
+| everything for stored water | 73 % | 67 % | 76 % | 70 % | 72 % |
+| half of everything, for the streams | 54 % | 48 % | 59 % | 51 % | 55 % |
+| half of everything, for both goals | 46 % | 40 % | 50 % | 43 % | 46 % |
+| no change of crops or land use, full | 66 % | 61 % | 70 % | 64 % | 66 % |
+| no change of crops or land use, half | 43 % | 37 % | 47 % | 40 % | 43 % |
+| 25 mil. m³ of retention where it works best | 16 % | 11 % | 19 % | 13 % | 17 % |
 
 **Read this with care.**
 
@@ -1441,7 +1433,7 @@ they meet a quarter or three quarters of the fast runoff instead of half, or soa
 * The count of flowing streams comes from a simple rule for how the network shrinks as
   groundwater falls. It was not checked against field surveys of dry streams.
 
-Tables: `levers_effects.csv`, `levers_portfolios.csv`, `levers_runs.csv` (all 152 runs),
+Tables: `levers_effects.csv`, `levers_portfolios.csv`, `levers_runs.csv` (all 161 runs),
 `levers_surrogate_fit.csv`, `levers_reference.csv`. Code: `voda/model/levers.py`,
 `voda/model/leveropt.py`.
 
