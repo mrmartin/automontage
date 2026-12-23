@@ -410,7 +410,7 @@ section('levers', body, notes=(
 st_ = [('Sample', f'{NS} lever settings: today, each lever at both ends, and a Latin hypercube. Each a full model run.'),
        ('Learn', 'A linear model plus a Gaussian process for each output, trained on the runs.'),
        ('Search', 'SLSQP from 51 starts on the stand-in: four ambition levels, goal weights, retention budgets.'),
-       ('Verify', f'Every optimum run again with the model and added to the training set. Two rounds, {NO} runs.')]
+       ('Verify', f'Every optimum run again with the model and added to the training set. Two rounds and a last check, {NO} runs.')]
 fit = pd.read_csv(T + 'levers_surrogate_fit.csv').set_index('output')
 body = header('The method', 'Sample, learn a stand-in, search, verify')
 body += '<div style="display:flex;flex-direction:row;align-items:stretch;margin-top:56px">\n'
@@ -547,7 +547,7 @@ body += lab(x0_ + ax.X0, y0_ + H_ + 12, 'Volume, mil. m³', w=300)
 for r in pts.itertuples():
     if r.v:
         body += lab(x0_ + ax.X(r.v), y0_ + ax.Y(r.g) - 28, f'{r.g:.0f} %', align='center', w=80, style=f'color:{INK};font-weight:600')
-body += f'<p class="sm" style="position:absolute;left:{x0_}px;top:{y0_ + H_ + 40}px;width:662px">The first 25 mil. m³ go 15 to the flysch and 10 to crystalline rock. Returns fall fast after that.</p>\n'
+body += f'<p class="sm" style="position:absolute;left:{x0_}px;top:{y0_ + H_ + 40}px;width:662px">Of 25 mil. m³, 15 go to the flysch and 10 to crystalline rock. The first 10 do most; after that each cubic metre does less.</p>\n'
 section('retention', body, notes=(
     "Flysch lets little water into the ground, so most rain runs off fast there, and holding it back pays most: "
     f"{abs(efi.loc['ret_flysch'].d_days_without_groundwater_flow):.1f} days for 37 mil. m³, against {abs(efi.loc['ret_crystalline'].d_days_without_groundwater_flow):.1f} for 55 mil. m³ on crystalline rock. "
@@ -607,7 +607,6 @@ for t in (-50, 0, 50, 100, 150, 200):
     body += lab(x0_ + ax.X(t), y0_ + H_ - 22, f'{t} %'.replace('-', '−'), align='center', w=100)
 body += lab(x0_ + ax.X0, y0_ + H_ + 12, 'Water held: share of gap 1 closed →', w=520)
 body += lab(x0_ + ax.X0 - 60, y0_ - 16, 'Small streams: share of gap 2 closed', w=520)
-body += lab(x0_ + ax.X(155), y0_ + ax.Y(-20), 'Both goals met: upper right', align='center', w=380, color=BLUE)
 body += '<div style="position:absolute;left:1240px;top:300px;width:552px;display:flex;flex-direction:column;gap:14px">\n'
 body += '<div style="display:flex;flex-direction:row;gap:28px;margin-bottom:10px">'
 for col, n in (('#9FB2BD', 'Designed sample'), (BLUE, 'Optimiser')):
@@ -616,7 +615,7 @@ body += '</div>\n'
 for i, r in enumerate(lc.itertuples()):
     body += (f'<div style="display:flex;flex-direction:row;align-items:center;gap:14px"><p style="width:40px;height:40px;border-radius:20px;background:{ORANGE};color:{PAPER};'
              f'font-size:24px;font-weight:600;text-align:center;line-height:40px">{i + 1}</p><p class="sm" style="color:{INK}">{names[r.portfolio]}</p></div>\n')
-body += '</div>\n'
+body += '<p class="sm" style="margin-top:20px">Both goals are met in the upper right corner. No run gets there.</p>\n</div>\n'
 section('front', body, notes=(
     "Each dot is one model run, placed by how much of each gap it closes. The grey ones are the designed sample; the blue ones are the "
     "settings the optimiser proposed, which line the outer edge. The numbered dots are the named portfolios. Stored water can be pushed "
@@ -646,10 +645,10 @@ for a_ in amb:
 body += lab(x0_ + ax.X0, y0_ + H_ + 12, 'How far every lever moves towards its technical maximum →', w=800)
 for a_, v_ in zip(amb[1:], g2[1:]):
     if a_ == 1:
-        body += lab(x0_ + ax.X(a_) - 24, y0_ + ax.Y(v_) + 4, f'{v_:.0f} %', align='right', w=90, style=f'color:{BLUE};font-weight:600')
+        body += lab(x0_ + ax.X(a_) + 20, y0_ + ax.Y(v_), f'{v_:.0f} %', w=80, style=f'color:{BLUE};font-weight:600')
     else:
         body += lab(x0_ + ax.X(a_), y0_ + ax.Y(v_) - 32, f'{v_:.0f} %', align='center', w=90, style=f'color:{BLUE};font-weight:600')
-body += lab(x0_ + ax.X(1) - 24, y0_ + ax.Y(g1[-1]) + 40, f'{g1[-1]:.0f} %', align='right', w=90, style=f'color:{MUTED};font-weight:600')
+body += lab(x0_ + ax.X(1) + 20, y0_ + ax.Y(g1[-1]), f'{g1[-1]:.0f} %', w=80, style=f'color:{MUTED};font-weight:600')
 body += f'''<div style="position:absolute;left:1300px;top:320px;width:492px;display:flex;flex-direction:column;gap:28px">
 <div style="display:flex;flex-direction:row;align-items:center;gap:12px"><div style="width:36px;height:6px;background:{BLUE}"></div><p class="sm" style="color:{INK}">Small streams, gap 2</p></div>
 <div style="display:flex;flex-direction:row;align-items:center;gap:12px"><div style="width:36px;height:6px;background:#8FA3AE"></div><p class="sm" style="color:{INK}">Water held, gap 1</p></div>

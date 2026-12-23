@@ -405,7 +405,7 @@ body += '<div class="rise" style="--i:1;margin-top:40px"><table style="width:166
 for a, b, c_ in lv:
     body += f'<tr><td style="font-weight:600">{a}</td><td>{b}</td><td>{c_}</td></tr>\n'
 body += '</table></div>\n'
-body += f'<p class="sm" style="margin-top:28px">Mezi pákami nejsou nádrže (přidají zadrženou vodu, ale žádný malý tok nezasáhnou), náklady ani úpravy koryt. Plán na konci přidává probírky, posklizňové zbytky, větrolamy a odběry.</p>\n'
+body += f'<p class="sm" style="margin-top:28px">Mezi pákami nejsou nádrže (přidají zadrženou vodu, ale žádný malý tok nezasáhnou), náklady ani úpravy koryt. Plán na konci přidává čtyři další.</p>\n'
 section('levers', body, notes=(
     "Retence se nastavuje zvlášť pro pět skupin hornin, proto je pák čtrnáct. Zastupuje suché nádrže, zasakovací pásy, "
     "obnovené mokré nivy a malé přehrážky. Předpoklad: zachytí polovinu rychlého odtoku povodí, denně nechá vsáknout "
@@ -417,7 +417,7 @@ section('levers', body, notes=(
 st_ = [('Vzorek', f'{NS} nastavení pák: dnešek, každá páka na obou koncích a latinská hyperkrychle. Každé je plný běh modelu.'),
        ('Učení', 'Lineární model a Gaussovský proces pro každý výstup, naučené na bězích modelu.'),
        ('Hledání', 'SLSQP z 51 startů na náhradním modelu: čtyři úrovně ambicí, váhy cílů, objemy retence.'),
-       ('Ověření', f'Každé optimum znovu spočteno modelem a přidáno do trénovacích dat. Dvě kola, běhů: {NO}.')]
+       ('Ověření', f'Každé optimum znovu spočteno modelem a přidáno do trénovacích dat. Dvě kola a závěrečná kontrola, běhů: {NO}.')]
 fit = pd.read_csv(T + 'levers_surrogate_fit.csv').set_index('output')
 body = header('Metoda', 'Vzorek, náhradní model, hledání, ověření')
 body += '<div style="display:flex;flex-direction:row;align-items:stretch;margin-top:56px">\n'
@@ -554,7 +554,7 @@ body += lab(x0_ + ax.X0, y0_ + H_ + 12, 'Objem, mil. m³', w=300)
 for r in pts.itertuples():
     if r.v:
         body += lab(x0_ + ax.X(r.v), y0_ + ax.Y(r.g) - 28, f'{r.g:.0f} %', align='center', w=80, style=f'color:{INK};font-weight:600')
-body += f'<p class="sm" style="position:absolute;left:{x0_}px;top:{y0_ + H_ + 40}px;width:662px">Prvních 25 mil. m³ jde 15 do flyše a 10 do krystalinika. Potom přínos rychle klesá.</p>\n'
+body += f'<p class="sm" style="position:absolute;left:{x0_}px;top:{y0_ + H_ + 40}px;width:662px">Z 25 mil. m³ jde 15 do flyše a 10 do krystalinika. Nejvíc udělá prvních 10; každý další krychlový metr už méně.</p>\n'
 section('retention', body, notes=(
     "Flyš propouští do země málo vody, většina deště tam rychle odteče, a proto se zadržení vyplatí nejvíc: "
     f"{cz(abs(efi.loc['ret_flysch'].d_days_without_groundwater_flow), 1)} dne za 37 mil. m³, proti {cz(abs(efi.loc['ret_crystalline'].d_days_without_groundwater_flow), 1)} za 55 mil. m³ na krystaliniku. "
@@ -614,7 +614,6 @@ for t in (-50, 0, 50, 100, 150, 200):
     body += lab(x0_ + ax.X(t), y0_ + H_ - 22, f'{t} %'.replace('-', '−'), align='center', w=100)
 body += lab(x0_ + ax.X0, y0_ + H_ + 12, 'Zadržená voda: vyrovnáno z deficitu 1 →', w=600)
 body += lab(x0_ + ax.X0 - 60, y0_ - 16, 'Malé toky: vyrovnáno z deficitu 2', w=520)
-body += lab(x0_ + ax.X(155), y0_ + ax.Y(-20), 'Oba cíle splněny: vpravo nahoře', align='center', w=380, color=BLUE)
 body += '<div style="position:absolute;left:1240px;top:300px;width:552px;display:flex;flex-direction:column;gap:14px">\n'
 body += '<div style="display:flex;flex-direction:row;gap:28px;margin-bottom:10px">'
 for col, n in (('#9FB2BD', 'Navržený vzorek'), (BLUE, 'Optimalizátor')):
@@ -623,7 +622,7 @@ body += '</div>\n'
 for i, r in enumerate(lc.itertuples()):
     body += (f'<div style="display:flex;flex-direction:row;align-items:center;gap:14px"><p style="width:40px;height:40px;border-radius:20px;background:{ORANGE};color:{PAPER};'
              f'font-size:24px;font-weight:600;text-align:center;line-height:40px">{i + 1}</p><p class="sm" style="color:{INK}">{names[r.portfolio]}</p></div>\n')
-body += '</div>\n'
+body += '<p class="sm" style="margin-top:20px">Oba cíle jsou splněny v pravém horním rohu. Žádný běh tam nedosáhl.</p>\n</div>\n'
 section('front', body, notes=(
     "Každý bod je jeden běh modelu, umístěný podle toho, kolik z každého deficitu vyrovná. Šedé jsou navržený vzorek; modré jsou "
     "nastavení navržená optimalizátorem, která lemují vnější okraj. Očíslované body jsou pojmenované varianty. Zadrženou vodu lze s péčí o půdu "
@@ -653,10 +652,10 @@ for a_ in amb:
 body += lab(x0_ + ax.X0, y0_ + H_ + 12, 'Jak daleko se každá páka posune k technickému maximu →', w=820)
 for a_, v_ in zip(amb[1:], g2[1:]):
     if a_ == 1:
-        body += lab(x0_ + ax.X(a_) - 24, y0_ + ax.Y(v_) + 4, f'{v_:.0f} %', align='right', w=90, style=f'color:{BLUE};font-weight:600')
+        body += lab(x0_ + ax.X(a_) + 20, y0_ + ax.Y(v_), f'{v_:.0f} %', w=80, style=f'color:{BLUE};font-weight:600')
     else:
         body += lab(x0_ + ax.X(a_), y0_ + ax.Y(v_) - 32, f'{v_:.0f} %', align='center', w=90, style=f'color:{BLUE};font-weight:600')
-body += lab(x0_ + ax.X(1) - 24, y0_ + ax.Y(g1[-1]) + 40, f'{g1[-1]:.0f} %', align='right', w=90, style=f'color:{MUTED};font-weight:600')
+body += lab(x0_ + ax.X(1) + 20, y0_ + ax.Y(g1[-1]), f'{g1[-1]:.0f} %', w=80, style=f'color:{MUTED};font-weight:600')
 body += f'''<div style="position:absolute;left:1300px;top:320px;width:492px;display:flex;flex-direction:column;gap:28px">
 <div style="display:flex;flex-direction:row;align-items:center;gap:12px"><div style="width:36px;height:6px;background:{BLUE}"></div><p class="sm" style="color:{INK}">Malé toky, deficit 2</p></div>
 <div style="display:flex;flex-direction:row;align-items:center;gap:12px"><div style="width:36px;height:6px;background:#8FA3AE"></div><p class="sm" style="color:{INK}">Zadržená voda, deficit 1</p></div>
@@ -800,7 +799,7 @@ section('cause', body, notes=(
     "jsou malé toky v dnešní krajině suché 72 dní v roce, prakticky stejně jako v samotných 60. letech. V modelu tedy téměř celá ztráta pochází z klimatu. "
     "Model neobsahuje utužení půd ani napřímená koryta pramenných toků, takže jejich podíl může chybět. "
     "Cíl této části je přísnější než předtím: léta 1961–1970, prvních deset let záznamů, místo let 1961–1990."),
-    source='Model. Řádky 2 až 4: dnešní krajina a užívání vody s počasím let 1961–1970.')
+    source='Model. Řádky 2 až 4: dnešní krajina a užívání vody s počasím let 1961–1970. Cílem jsou zde léta 1961–1970, přísněji než 1961–1990.')
 
 # ---------------------------------------------------------------------- 24 concentrate
 mw3, mh3 = 960, 960 / 1.4565

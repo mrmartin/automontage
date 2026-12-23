@@ -196,6 +196,38 @@ def _match(p: pd.DataFrame, d: pd.DataFrame, tol=2e-3) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _best(m: pd.DataFrame, d: pd.DataFrame, g: dict) -> pd.DataFrame:
+    """The best model run allowed in each search. Usually the optimum of the stand-in; where another run inside the same
+    bounds scored better, that run is taken (the stand-in is off by a few tenths of a day)."""
+    X = scale(d)
+    area = _group_area()
+    vol = sum(d[k].values * a / 1000.0 for k, a in zip(levers.RET, area))
+    other = np.array([k not in levers.RET for k in KEYS])
+    s1, s2 = d.goal1_pct.values, d.goal2_pct.values
+    rows = []
+    for r in m.to_dict("records"):
+        n = r["search"]
+        if n.startswith("retention"):
+            ok = (np.abs(X - X0)[:, other] < 1e-4).all(1) & (vol <= float(n.split()[1]) + 0.05)
+            obj = s2
+        else:
+            c = float(n.split()[1].rstrip(":")) if n.startswith("ambition") else 1.0
+            bd = _bounds(c)
+            ok = ((X >= bd[:, 0] - 2e-3) & (X <= bd[:, 1] + 2e-3)).all(1)
+            w = float(n.split("=")[1]) if n.startswith("front") else 1.0 if "most water" in n else 0.5 if "both" in n else 0.0
+            obj = w * s1 + (1 - w) * s2
+            if "nothing worse" in n:
+                ok &= (s1 >= 0) & (d.q_out_355.values >= g["base"].q_out_355)
+        j = int(np.argmax(np.where(ok, obj, -np.inf)))
+        r["pred_dryb_small"] -= r["dryb_small"]                    # error of the stand-in at its own optimum
+        r["pred_store_total"] -= r["store_total"]
+        r.update(d.iloc[j].to_dict())
+        r["pred_dryb_small"] += r["dryb_small"]
+        r["pred_store_total"] += r["store_total"]
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
 def check(n_round: int):
     """Surrogate against the model at the optima it proposed."""
     p = pd.read_csv(OUT / f"proposed_{n_round}.csv")
@@ -264,7 +296,7 @@ def tables(n_round=None):
     # portfolios of the last round of searches, as run by the model
     n_round = max(int(f.stem.split("_")[1]) for f in OUT.glob("proposed_*.csv")) if n_round is None else n_round
     p = pd.read_csv(OUT / f"proposed_{n_round}.csv")
-    m = _match(p, d)
+    m = _best(_match(p, d), d, g)
     out = []
     for r in m.to_dict("records"):
         x = {k: r[k] for k in KEYS}

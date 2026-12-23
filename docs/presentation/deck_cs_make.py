@@ -269,11 +269,11 @@ tab = [tuple(x.replace('.', ',') if x[:1] == '0' else x for x in r) for r in tab
     ("""st_ = [('Sample', f'{NS} lever settings: today, each lever at both ends, and a Latin hypercube. Each a full model run.'),
        ('Learn', 'A linear model plus a Gaussian process for each output, trained on the runs.'),
        ('Search', 'SLSQP from 51 starts on the stand-in: four ambition levels, goal weights, retention budgets.'),
-       ('Verify', f'Every optimum run again with the model and added to the training set. Two rounds, {NO} runs.')]""",
+       ('Verify', f'Every optimum run again with the model and added to the training set. Two rounds and a last check, {NO} runs.')]""",
      """st_ = [('Vzorek', f'{NS} nastavení pák: dnešek, každá páka na obou koncích a latinská hyperkrychle. Každé je plný běh modelu.'),
        ('Učení', 'Lineární model a Gaussovský proces pro každý výstup, naučené na bězích modelu.'),
        ('Hledání', 'SLSQP z 51 startů na náhradním modelu: čtyři úrovně ambicí, váhy cílů, objemy retence.'),
-       ('Ověření', f'Každé optimum znovu spočteno modelem a přidáno do trénovacích dat. Dvě kola, běhů: {NO}.')]"""),
+       ('Ověření', f'Každé optimum znovu spočteno modelem a přidáno do trénovacích dat. Dvě kola a závěrečná kontrola, běhů: {NO}.')]"""),
     ("header('The method', 'Sample, learn a stand-in, search, verify')", "header('Metoda', 'Vzorek, náhradní model, hledání, ověření')"),
     ('<p class="num" style="font-size:72px">{fit.loc["dryb_small", "rmse"]:.1f} days</p><p class="sm">typical error of the stand-in on runs it had not seen (the gap is {GAP_D:.0f} days)</p>',
      '<p class="num" style="font-size:72px">{cz(fit.loc["dryb_small", "rmse"], 1)} dne</p><p class="sm">typická chyba náhradního modelu na bězích, které neviděl (deficit je {GAP_D:.0f} dní)</p>'),
@@ -333,8 +333,8 @@ gname = {'ret_crystalline': 'krystalinikum', 'ret_flysch': 'flyš', 'ret_neogene
     ("'Best placement of a retention budget'", "'Nejlepší rozmístění daného objemu retence'"),
     ("'Share of the small-stream gap closed against the volume of retention, best placement'", "'Vyrovnaný podíl deficitu malých toků podle objemu retence, nejlepší rozmístění'"),
     ("'Volume, mil. m³', w=300", "'Objem, mil. m³', w=300"),
-    ("The first 25 mil. m³ go 15 to the flysch and 10 to crystalline rock. Returns fall fast after that.",
-     "Prvních 25 mil. m³ jde 15 do flyše a 10 do krystalinika. Potom přínos rychle klesá."),
+    ("Of 25 mil. m³, 15 go to the flysch and 10 to crystalline rock. The first 10 do most; after that each cubic metre does less.",
+     "Z 25 mil. m³ jde 15 do flyše a 10 do krystalinika. Nejvíc udělá prvních 10; každý další krychlový metr už méně."),
     ('''    "Flysch lets little water into the ground, so most rain runs off fast there, and holding it back pays most: "
     f"{abs(efi.loc['ret_flysch'].d_days_without_groundwater_flow):.1f} days for 37 mil. m³, against {abs(efi.loc['ret_crystalline'].d_days_without_groundwater_flow):.1f} for 55 mil. m³ on crystalline rock. "
     "The curve on the right is the optimiser's best placement for each budget. The retention assumptions (share of runoff met, days to soak) "
@@ -366,7 +366,7 @@ gname = {'ret_crystalline': 'krystalinikum', 'ret_flysch': 'flyš', 'ret_neogene
     ("'Share of the stored-water gap and of the small-stream gap closed in each model run'", "'Vyrovnaný podíl deficitu zadržené vody a deficitu malých toků v každém běhu modelu'"),
     ("'Water held: share of gap 1 closed →', w=520", "'Zadržená voda: vyrovnáno z deficitu 1 →', w=600"),
     ("'Small streams: share of gap 2 closed', w=520", "'Malé toky: vyrovnáno z deficitu 2', w=520"),
-    ("'Both goals met: upper right'", "'Oba cíle splněny: vpravo nahoře'"),
+    ("Both goals are met in the upper right corner. No run gets there.", "Oba cíle jsou splněny v pravém horním rohu. Žádný běh tam nedosáhl."),
     ("(('#9FB2BD', 'Designed sample'), (BLUE, 'Optimiser'))", "(('#9FB2BD', 'Navržený vzorek'), (BLUE, 'Optimalizátor'))"),
     ('''    "Each dot is one model run, placed by how much of each gap it closes. The grey ones are the designed sample; the blue ones are the "
     "settings the optimiser proposed, which line the outer edge. The numbered dots are the named portfolios. Stored water can be pushed "

@@ -1,0 +1,8 @@
+portfolio,drains,forest_mix,ret_crystalline,ret_flysch,ret_neogene,ret_culm,ret_cretaceous_perm,unseal,soil_cap,fodder,spring,to_grass,to_forest,ponds
+everything for the streams,1.0,1.0,6.0,6.0,6.0,6.0,6.0,1.0,0.0,0.03,0.4,0.0,0.2,0.0
+everything for stored water,1.0,1.0,6.0,6.0,6.0,6.0,6.0,1.0,0.2,0.03,0.4,0.0,0.0,0.03
+"half of everything, for the streams",0.5,0.5,3.0,3.0,3.0,3.0,3.0,0.5,0.0,0.074,0.26,0.0,0.1,0.0
+"half of everything, for both goals",0.5,0.5,3.0,3.0,3.0,3.0,3.0,0.5,0.1,0.074,0.26,0.0,0.015,0.015
+"no change of crops or land use, full",1.0,1.0,6.0,6.0,6.0,6.0,6.0,1.0,0.0,0.1189822217628671,0.1191943586590042,0.0,0.0,0.0
+"no change of crops or land use, half",0.5,0.5,3.0,3.0,3.0,3.0,3.0,0.5,0.0,0.1189822217628671,0.1191943586590042,0.0,0.0,0.0
+25 mil. m3 of retention where it works best,0.0,0.0,1.117,2.392,0.0,0.0,0.0,0.0,0.0,0.119,0.119,0.0,0.0,0.0
