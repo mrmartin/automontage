@@ -462,10 +462,11 @@ system under the same climate.
 * Named portfolios were also run for 2031-2070 under the six climate models (scored 2041-2070) and with
   other retention assumptions (a quarter or three quarters of the fast runoff met; 3 or 30 days to soak).
 * Not in the search: costs, reservoirs, measures on the channel itself, wells.
-* Correction, 23 December 2026: in these runs retained and soaked-away water bypassed the percolation limit of the unit
-  (`cperc`). The kernel now applies the limit (`snow_p[12]` = 1): natural percolation comes first, soak-aways next, retention
-  last; what does not fit runs off or waits in the store. Runs without measures are unchanged. Only the named portfolios
-  were run again (`levers_chosen_corrected.csv`).
+* Retained and soaked-away water enters groundwater within the daily percolation limit of the unit (`cperc`; `snow_p[12]` = 1):
+  natural percolation comes first, soak-aways next, retention last; what does not fit runs off or waits in the store.
+  Correction, 23 December 2026: the first runs of the levers bypassed this limit, and their results were too favourable. All runs
+  (sample, optima, portfolios, six climate models, other retention assumptions) were made again and the search repeated. The old
+  runs are kept in `data/results/levers/before_limit/`. Runs without measures are not affected.
 
 **Back to 1961-1970** (`voda/model/feasible.py`). Same evaluation as the levers, with the limit on. Reference: dry days per reach
 and groundwater per unit in 1961-1970 of the historical run, same active-network rule. New levers: thinning and
