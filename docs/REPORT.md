@@ -80,11 +80,11 @@ floods"), except where a section says otherwise.
   drier than in 1961-1990.** The basin holds 627 mil. m³ less than in 1961-1990 (9 %) and
   small streams are dry 100 days a year instead of 77. No single measure at its tested size
   brings the streams back: the best takes back 8 % of the extra dry days. An optimiser over
-  fourteen levers (section 6) finds that both goals are within reach in the model only with
-  nearly everything at its technical maximum: broadleaved forest in place of conifers, small
-  retention in the flysch, sealed runoff soaked into the ground, closed drains and a
-  different crop mix close 89 % of the stream gap and 80 % of the stored-water gap; half of that programme closes 54 % and 43 %
-  (corrected on 23 December 2026). Against the stricter target of 1961-1970 the basin as a whole cannot be brought back by
+  fourteen levers (section 6) finds no setting that reaches both goals. With nearly everything
+  at its technical maximum, broadleaved forest in place of conifers, small retention in the
+  flysch, sealed runoff soaked into the ground, closed drains and a different crop mix close
+  89 % of the stream gap and 80 % of the stored-water gap; half of that programme closes 54 %
+  and 44 % (corrected on 23 December 2026). Against the stricter target of 1961-1970 the basin as a whole cannot be brought back by
   feasible means (39 % of the stream gap); concentrated work can bring back 306 catchments with 2,944 km of small streams in
   today's climate. Reservoirs on all 28 protected sites would
   hold 391 mil. m³ (62 % of the loss) and reach no small stream. Soil care holds 263 mil. m³

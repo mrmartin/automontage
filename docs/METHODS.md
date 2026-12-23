@@ -458,7 +458,8 @@ system under the same climate.
 * Search: SLSQP from 51 starts on the stand-in, for (a) each goal and their sum with every lever limited
   to a quarter, a half, three quarters or all of its range, (b) weights between the goals at full
   range, (c) a fixed volume of retention placed among the rock groups. Each optimum is run with the
-  model and added to the training set; two rounds (30 more runs with the named portfolios).
+  model and added to the training set: two rounds and a last check (39 more runs with the named portfolios).
+  Where another run inside the same bounds scored better than the optimum of the stand-in, that run is reported.
 * Named portfolios were also run for 2031-2070 under the six climate models (scored 2041-2070) and with
   other retention assumptions (a quarter or three quarters of the fast runoff met; 3 or 30 days to soak).
 * Not in the search: costs, reservoirs, measures on the channel itself, wells.

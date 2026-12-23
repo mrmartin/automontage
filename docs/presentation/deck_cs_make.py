@@ -3,6 +3,9 @@ S = '/tmp/claude-0/-home-user-automontage/5431fa9b-52ee-524e-ab37-1ab75af14ff2/s
 src = open(S + 'deck_build.py').read()
 
 R = [
+    # ---------------------------------------------------------------- layout of the longer Czech texts
+    ('body += \'<div style="position:absolute;left:1220px;top:790px;width:572px;', 'body += \'<div style="position:absolute;left:1220px;top:830px;width:572px;'),
+    ("str(v).replace('-', '−'), align='center' if fx > 0 else 'left', w=130)", "str(v).replace('-', '−'), align='center' if fx > 0 else 'left', w=130 if fx < 1 else 110, style=f'background:{PAPER};border-radius:4px')"),
     # ---------------------------------------------------------------- set-up
     ("scratchpad/deck/project/slides/'", "scratchpad/deck_cs/project/slides/'"),
     ("'/_blob/3a0e309fe8e5bdca48b1fcac03d6d0f4'", "'/_blob/e7d01c4fde733f2f1c6e6ff9a23c0273'"),
@@ -71,9 +74,9 @@ facts = [('25,379 km²', 'model domain, Czech, Austrian and Slovak parts'), ('2,
          ('1960–2025', 'observed climate; 68 climate-model runs to 2100')]""",
      """rocks = [('#C9B79C', 'Krystalinikum', ''), ('#D9782D', 'Flyš', ''),
          ('#E9DDB5', 'Neogenní pánve', ''), ('#8FA3AE', 'Kulm', ''), ('#B9C7A2', 'Křída a perm', '')]
-facts = [(f'25{NB}379 km²', 'modelová oblast, česká, rakouská a slovenská část'), (f'2{NB}918', 'dílčích povodí, počítaných den po dni'),
-         (f'55{NB}611', 'mapovaných toků až po prameny v měřítku 1 : 10 000'), ('39', 'nádrží, každá s vlastním pravidlem'),
-         ('1960–2025', 'pozorované klima; 68 běhů klimatických modelů do roku 2100')]"""),
+facts = [(f'25{NB}379 km²', 'modelová oblast v ČR, Rakousku a na Slovensku'), (f'2{NB}918', 'dílčích povodí, počítaných den po dni'),
+         (f'55{NB}611', 'mapovaných toků až po prameny'), ('39', 'nádrží, každá s vlastním pravidlem'),
+         ('1960–2025', 'pozorované klima; 68 scénářů do roku 2100')]"""),
     ('''    "Five rock groups set how fast rain gets into the ground and how long groundwater feeds the streams. The flysch of the "
     "Carpathian east, in orange, lets little water through: most rain there runs off fast. That will matter for where retention pays."))''',
      '''    "Pět skupin hornin určuje, jak rychle se déšť dostane do země a jak dlouho podzemní voda napájí toky. Flyš karpatského "
@@ -86,7 +89,7 @@ facts = [(f'25{NB}379 km²', 'modelová oblast, česká, rakouská a slovenská 
      "ends = (('Potenciální výpar', 'pet_mm', ORANGE), ('Srážky', 'p_mm', BLUE), ('Odtok', 'runoff_mm', INK))"),
     ('<p class="sm">precipitation</p>', '<p class="sm">srážky</p>'),
     ('<p class="sm">evaporative demand</p>', '<p class="sm">potenciální výpar</p>'),
-    ('<p class="sm">runoff; gauges −28 %</p>', '<p class="sm">odtok; stanice −28 %</p>'),
+    ('<p class="sm">runoff; gauges −28 %</p>', '<p class="sm">odtok;<br>stanice −28 %</p>'),
     ('''    f"Changes are 2011–2025 against 1961–1990. Precipitation barely moved. Evaporative demand rose by {ch['pet_mm']:.0f} % with 1.7 °C of warming, "
     "more sunshine reaching the ground and corrected wind. The model reproduces the measured fall of river flow: −27 % against −28 % at 96 gauges. "
     f"Water reaching groundwater fell by {abs(ch['recharge_mm']):.0f} %. The drying is climatic: water use takes about 2 % of the outflow."),

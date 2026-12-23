@@ -141,16 +141,16 @@ for n, (fx, fy) in cities.items():
     body += lab(cx + 12, cy, n, cls='lab', w=len(n) * 15 + 16, style=f'font-weight:600;color:{INK};background:{PAPER};padding:0 6px;border-radius:4px')
 rocks = [('#C9B79C', 'Krystalinikum', ''), ('#D9782D', 'Flyš', ''),
          ('#E9DDB5', 'Neogenní pánve', ''), ('#8FA3AE', 'Kulm', ''), ('#B9C7A2', 'Křída a perm', '')]
-facts = [(f'25{NB}379 km²', 'modelová oblast, česká, rakouská a slovenská část'), (f'2{NB}918', 'dílčích povodí, počítaných den po dni'),
-         (f'55{NB}611', 'mapovaných toků až po prameny v měřítku 1 : 10 000'), ('39', 'nádrží, každá s vlastním pravidlem'),
-         ('1960–2025', 'pozorované klima; 68 běhů klimatických modelů do roku 2100')]
+facts = [(f'25{NB}379 km²', 'modelová oblast v ČR, Rakousku a na Slovensku'), (f'2{NB}918', 'dílčích povodí, počítaných den po dni'),
+         (f'55{NB}611', 'mapovaných toků až po prameny'), ('39', 'nádrží, každá s vlastním pravidlem'),
+         ('1960–2025', 'pozorované klima; 68 scénářů do roku 2100')]
 body += '<div style="position:absolute;left:1220px;top:280px;width:572px;display:flex;flex-direction:column;gap:16px">\n'
 for i, (a, b) in enumerate(facts):
     body += (f'<div class="rise" style="--i:{i + 1};display:flex;flex-direction:column;gap:2px">'
              f'<p style="font-family:\'Fraunces\',Georgia,serif;font-size:44px;font-weight:600;color:{INK};line-height:1.1">{a}</p>'
              f'<p class="sm">{b}</p></div>\n')
 body += '</div>\n'
-body += '<div style="position:absolute;left:1220px;top:790px;width:572px;display:flex;flex-direction:row;flex-wrap:wrap;gap:12px 28px">\n'
+body += '<div style="position:absolute;left:1220px;top:830px;width:572px;display:flex;flex-direction:row;flex-wrap:wrap;gap:12px 28px">\n'
 for c, n, a in rocks:
     body += (f'<div style="display:flex;flex-direction:row;align-items:center;gap:12px"><div style="width:22px;height:22px;border-radius:4px;background:{c}"></div>'
              f'<p class="lab">{n}</p></div>\n')
@@ -188,7 +188,7 @@ for name, k, c in ends:
 body += f'''<div style="position:absolute;left:1572px;top:350px;width:220px;display:flex;flex-direction:column;gap:28px">
 <div class="rise" style="--i:3"><p class="num b" style="font-size:72px">{sg(ch["p_mm"])} %</p><p class="sm">srážky</p></div>
 <div class="rise" style="--i:4"><p class="num o" style="font-size:72px">{sg(ch["pet_mm"])} %</p><p class="sm">potenciální výpar</p></div>
-<div class="rise" style="--i:5"><p class="num" style="font-size:72px">{sg(ch["runoff_mm"])} %</p><p class="sm">odtok; stanice −28 %</p></div>
+<div class="rise" style="--i:5"><p class="num" style="font-size:72px">{sg(ch["runoff_mm"])} %</p><p class="sm">odtok;<br>stanice −28 %</p></div>
 </div>'''
 body = body.replace(f'left:{cx0 + ax.X(yrs[-3]) + 14:.0f}px', f'left:{cx0 + ax.X(yrs[-3]) + 14:.0f}px')
 section('climate', body, notes=(
@@ -242,7 +242,7 @@ body += f'<img class="fadein" src="{IMG_LIGHT}" alt="Mapa všech mapovaných tok
 # legend
 body += f'<div style="position:absolute;left:128px;top:356px;width:330px;height:18px;border-radius:9px;background:linear-gradient(90deg,#2B7BB9 0%,#9FC3DD 15%,#E7E1D6 25%,#F0B27A 50%,#D9782D 75%,#9C4A12 100%)"></div>\n'
 for v, fx in ((-30, 0.0), (0, 0.25), ('+30', 0.5), ('+90 dní', 1.0)):
-    body += lab(128 + fx * 330, 404, str(v).replace('-', '−'), align='center' if fx > 0 else 'left', w=130)
+    body += lab(128 + fx * 330, 404, str(v).replace('-', '−'), align='center' if fx > 0 else 'left', w=130 if fx < 1 else 110, style=f'background:{PAPER};border-radius:4px')
 body += lab(128, 300, 'Změna počtu dní v roce bez průtoku z podzemní vody, 2011–2025', w=520, style=f'white-space:normal;line-height:1.2;background:{PAPER};padding:2px 6px;border-radius:4px')
 # bars
 per = [('1961–1990', s61), ('1991–2020', hs.loc['1991-2020']), ('2011–2025', s11), ('sucho 2015–2019', hs.loc['2015-2019'])]
