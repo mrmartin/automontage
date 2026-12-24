@@ -1,0 +1,25 @@
+group,subbasin,n,in_programme,finished_2024,under_way_2024,not_started_2024,finished_2027_expected,cancelled_2027_expected,n_with_cost,cost_mczk,cost_of_finished_mczk,draft4_n,draft4_n_with_cost,draft4_cost_mczk
+contaminated sites,DYJ,16.0,0.0,2.0,6.0,8.0,6.0,1.0,13.0,2290.4,41.4,11,9,0.6
+contaminated sites,MOV,28.0,1.0,5.0,15.0,8.0,8.0,0.0,18.0,973.0,64.7,20,0,0.0
+drought: drinking water supply,DYJ,229.0,205.0,39.0,111.0,79.0,91.0,19.0,155.0,4854.2,475.8,3,0,0.0
+drought: drinking water supply,MOV,12.0,12.0,5.0,4.0,3.0,6.0,2.0,8.0,2242.8,39.7,4,0,0.0
+drought: small retention and reservoirs,DYJ,3.0,3.0,0.0,2.0,1.0,0.0,0.0,1.0,1.0,0.0,1,0,0.0
+drought: small retention and reservoirs,MOV,1.0,1.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,1,0,0.0
+fish passage,DYJ,7.0,4.0,0.0,7.0,0.0,0.0,0.0,2.0,3.5,0.0,10,5,61.5
+fish passage,MOV,9.0,4.0,1.0,8.0,0.0,2.0,1.0,7.0,177.0,29.8,5,3,97.7
+flood protection,DYJ,,,,,,,,,,,39,38,15207.9
+flood protection,MOV,,,,,,,,,,,76,73,51371.0
+landscape and protected species,DYJ,3.0,3.0,0.0,3.0,0.0,0.0,0.0,0.0,0.0,0.0,3,0,0.0
+landscape and protected species,MOV,5.0,5.0,0.0,5.0,0.0,0.0,0.0,0.0,0.0,0.0,5,0,0.0
+other general,DYJ,15.0,15.0,0.0,15.0,0.0,0.0,0.0,0.0,0.0,0.0,15,0,0.0
+other general,MOV,13.0,13.0,0.0,13.0,0.0,0.0,0.0,0.0,0.0,0.0,13,0,0.0
+river restoration,DYJ,65.0,60.0,9.0,45.0,11.0,17.0,14.0,38.0,1064.0,178.4,48,23,406.1
+river restoration,MOV,96.0,69.0,19.0,53.0,24.0,31.0,27.0,75.0,2124.5,417.8,42,31,982.3
+sewage works,DYJ,270.0,188.0,51.0,122.0,97.0,75.0,3.0,222.0,9251.3,2624.2,296,219,14159.0
+sewage works,MOV,199.0,137.0,44.0,116.0,39.0,64.0,5.0,174.0,10315.1,2399.5,188,147,9138.2
+sewers and other point sources,DYJ,249.0,159.0,57.0,119.0,73.0,91.0,7.0,195.0,13375.7,3523.7,199,150,13757.4
+sewers and other point sources,MOV,155.0,102.0,30.0,107.0,18.0,51.0,6.0,126.0,4990.8,708.5,142,99,3967.0
+small retention and water regime,DYJ,,,,,,,,,,,13,9,623.7
+small retention and water regime,MOV,,,,,,,,,,,12,12,509.3
+storm overflows,DYJ,6.0,5.0,2.0,2.0,2.0,3.0,0.0,6.0,950.4,767.4,3,3,160.0
+storm overflows,MOV,,,,,,,,,,,2,1,6.0

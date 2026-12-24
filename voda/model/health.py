@@ -10,7 +10,7 @@ water from a neighbour upstream), so one model run tests one setting in every on
 same time, and every catchment can be given its own mix.
 
 A setting X is a dict {measure: array (N,)} with the share (0..1) of the measure's POTENTIAL in that catchment.
-The potential (hectares, m3 or km) comes from maps: data/health/potential.parquet (voda/health/potential.py).
+The potential (hectares, m3 or km) comes from maps: data/health/potential_*.parquet (voda/health/potential.py).
 Effects have a low, a central and a high value (EFFECT); where they come from is in data/health/evidence.
 """
 from __future__ import annotations
@@ -23,26 +23,32 @@ import pandas as pd
 from . import core, fast, feasible, goals, levers, params, project
 
 OUT = project.RES / "health"
-POT = project.ROOT / "data/health/potential.parquet"
+POT = project.ROOT / "data/health"        # potential_by2050.parquet, potential_most.parquet
+SPRING_SOWN = 0.33       # share of crops sown in spring, which leave room for a cover crop
+AUTUMN_DEMAND_MM = 55.0  # evaporative demand of arable land in September-November
+BARLEY = 0.25            # spring cereals at a full dose of the barley measure, share of the arable land
 J = {"low": 0, "central": 1, "high": 2}
-MEASURES = ["conv", "thin", "care", "hedge", "pools", "stream", "unseal", "drains", "pump", "roads"]
+MEASURES = ["conv", "thin", "care", "hedge", "barley", "pools", "stream", "unseal", "drains", "pump", "roads"]
 #   effect            low   central high
 EFFECT = dict(
-    conv=(0.0, 0.08, 0.15),            # less evaporation of a broadleaved or mixed stand against conifers
+    conv=(-0.06, 0.03, 0.07),          # less evaporation of a broadleaved or mixed stand against conifers (sign disputed)
     thin=(0.02, 0.05, 0.08),           # less evaporation of a stand kept open, mean over the cycle
-    mulch=(0.25, 0.6, 1.0),            # strength of the FAO-56 mulch rule on bare ground
-    care_rain=(0.1, 0.3, 0.5),         # less heavy-rain runoff on arable land under soil care
-    care_awc=(0.0, 0.02, 0.05),        # more plant-available water there
+    mulch=(0.0, 0.5, 1.0),             # strength of the FAO-56 mulch rule on bare ground
+    care_rain=(0.0, 0.30, 0.55),       # less heavy-rain runoff on arable land under soil care (data/health/soils)
+    care_awc=(0.0, 0.01, 0.05),        # more plant-available water there: twenty years of cover crops give 0.4-1.1 %
+    cover_mm=(27.0, 10.0, 0.0),        # water a cover crop drinks in autumn, on the third of the fields sown in spring
     hedge=(0.02, 0.05, 0.10),          # less crop demand in the shelter
     catch=(0.25, 0.5, 0.75),           # share of the fast runoff that meets a pool
     v_quick=(0.0, 0.3, 0.6),           # restored valley floor: share of the passing fast runoff that enters it
-    v_k=(0.05, 0.02, 0.01),            # restored valley floor: share given back to the stream each day
-    roads=(0.05, 0.15, 0.30),          # slower fast flow where forest roads and ditches no longer drain
+    v_k=(1 / 5, 1 / 25, 1 / 100),      # restored valley floor: share given back to the stream each day, loam
+    v_k_flysch=(1.0, 1.0, 1 / 4),      # the same for the thin gravel of flysch valleys
+    v_wet=(1.2, 0.6, 0.3),             # extra evaporation of the wet strip against open water (2 / 1 / 0.5 mm a day in summer)
+    roads=(0.03, 0.15, 0.30),          # slower fast flow where forest roads and ditches no longer drain: 0.4 / 2 / 4.5 mm a year back
 )
 
 
-def potential(b) -> pd.DataFrame:
-    return pd.read_parquet(POT).set_index("uid").reindex(b.units.uid.values)
+def potential(b, which="by2050") -> pd.DataFrame:
+    return pd.read_parquet(POT / f"potential_{which}.parquet").set_index("uid").reindex(b.units.uid.values)
 
 
 def setup(e, pot, X: dict, j=1, eff=None):
@@ -58,13 +64,18 @@ def setup(e, pot, X: dict, j=1, eff=None):
     fr[:, D] -= d
     fr[:, C] += d
     attrs["frac"] = fr.astype(np.float32)
-    share = {k: x[k] * pot[k + "_share"].values for k in ("conv", "thin", "care", "hedge", "unseal", "roads")}
+    share = {k: x[k] * pot[k + "_share"].values for k in ("conv", "thin", "care", "hedge", "barley", "unseal", "roads")}
     veg = b.veg.copy()
     c, m = levers.CONIFER, ef["conv"]
     forest = (1.0 - m * ((1.0 - c) + c * share["conv"])) / (1.0 - m * (1.0 - c)) * (1.0 - ef["thin"] * share["thin"])
     veg[:, F] *= forest.astype(np.float32)[:, None, None]
     mf = 1.0 - feasible.mulch_factor(ef["mulch"])                                  # (12,)
     crop = (1.0 - share["care"][:, None] * mf[None, :]) * (1.0 - ef["hedge"] * share["hedge"])[:, None]
+    autumn = np.zeros(12)
+    autumn[8:11] = ef["cover_mm"] * SPRING_SOWN / AUTUMN_DEMAND_MM
+    crop = crop * (1.0 + share["care"][:, None] * autumn[None, :])
+    bf = levers.crop_factor(levers.TODAY_FODDER, BARLEY) - 1.0                     # spring cereals 12 % -> 25 % of the arable land
+    crop = crop * (1.0 + share["barley"][:, None] * bf[None, :])
     for k in (C, D):
         veg[:, k] *= crop.astype(np.float32)[:, None, :]
     po = dict(snow_p=a0["snow_p"].copy())
@@ -81,8 +92,8 @@ def setup(e, pot, X: dict, j=1, eff=None):
     s = x["stream"]
     mx[:, core.MX_VCAP] = s * pot[f"stream_mm_{('low', 'central', 'high')[j]}"].values
     mx[:, core.MX_VIN] = s * pot.stream_share.values
-    mx[:, core.MX_VK] = ef["v_k"]
-    mx[:, core.MX_VWET] = s * pot.stream_wet_share.values
+    mx[:, core.MX_VK] = np.where(attrs["geo"] == 1, ef["v_k_flysch"], ef["v_k"])
+    mx[:, core.MX_VWET] = s * pot.stream_wet_share.values * ef["v_wet"]
     mx[:, core.MX_VQ] = ef["v_quick"]
     po["mx"] = mx
     slow = (1.0 - ef["roads"] * share["roads"]).astype(np.float32)
@@ -92,10 +103,10 @@ def setup(e, pot, X: dict, j=1, eff=None):
 
 
 class Model:
-    def __init__(self, runner=None, tag="obs"):
+    def __init__(self, runner=None, tag="obs", which="by2050"):
         self.f = fast.Fast(runner, tag)
         self.b, self.e = self.f.b, self.f.e
-        self.pot = potential(self.b)
+        self.pot = potential(self.b, which)
 
     def run(self, X, j=1, eff=None, full=False):
         at, veg, po, add = setup(self.e, self.pot, X, j, eff)
@@ -107,10 +118,10 @@ LEVELS = (1 / 3, 2 / 3, 1.0)
 KEEP = ("dry", "spell", "gw", "soil", "ret", "recharge", "aet", "quick", "base", "km30", "km50", "km90")
 
 
-def singles():
-    """Every measure alone at three sizes, central effects: one model run each -> data/results/health/singles.npz"""
+def singles(which="by2050"):
+    """Every measure alone at three sizes, central effects: one model run each -> data/results/health/singles_<which>.npz"""
     OUT.mkdir(parents=True, exist_ok=True)
-    m = Model()
+    m = Model(which=which)
     d = {}
     for k in [None] + MEASURES:
         for lv in ((0.0,) if k is None else LEVELS):
@@ -118,17 +129,17 @@ def singles():
             for q in KEEP:
                 d[f"{k or 'today'}|{lv:.3f}|{q}"] = o[q].astype(np.float32)
             print(k, round(lv, 2), round(float(np.nansum(o["dry"] * m.f.km) / m.f.km.sum()), 2), flush=True)
-    np.savez(OUT / "singles.npz", km=m.f.km, area=m.b.area, **d)
+    np.savez(OUT / f"singles_{which}.npz", km=m.f.km, area=m.b.area, **d)
 
 
 class Plan:
     """Chooses, for every catchment, the cheapest steps of the measures and corrects them with model runs."""
 
-    def __init__(self, cost="central"):
-        z = np.load(OUT / "singles.npz")
+    def __init__(self, cost="central", which="by2050"):
+        z = np.load(OUT / f"singles_{which}.npz")
         self.z, self.km, self.area = z, z["km"], z["area"]
         self.n = len(self.km)
-        self.pot = pd.read_parquet(POT).set_index("uid").reindex(range(self.n))
+        self.pot = pd.read_parquet(POT / f"potential_{which}.parquet").set_index("uid").reindex(range(self.n))
         self.today = z["today|0.000|dry"].astype(float)
         ref = pd.read_parquet(OUT / "ref_reaches.parquet")
         s = ref[ref.small]
@@ -200,3 +211,11 @@ class Plan:
                 print("round", r, "days", round(float(np.nansum(o["dry"] * w)), 2), "catchments at target", int(hit.sum()), "km", round(self.km[hit].sum()),
                       "cost bn/a", round(self.annual(X).sum() / 1e9, 2), "median factor", round(float(np.median(self.c[ok])), 2), flush=True)
         return X, o
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1]
+    if cmd == "singles":
+        singles(sys.argv[2] if len(sys.argv) > 2 else "by2050")
+    else:
+        raise SystemExit(__doc__)

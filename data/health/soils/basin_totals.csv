@@ -1,0 +1,43 @@
+quantity,value,unit,kind,note
+arable land on the grid (Czech field blocks + ESA map abroad),966300.0,ha,derived,
+"soil loss from arable land, central",8559400.0,t/yr,derived,"R 640 at the Czech mean, official slopes, crops 2021-25"
+"soil loss from arable land, central",8.858,t/ha/yr,derived,published realistic range for Czechia 6.9-13.8 (Kapicka 2025)
+"soil loss from arable land, low",4.044,t/ha/yr,derived,"R = 400 as in the Czech guideline, slopes of our 25 m grid"
+"soil loss from arable land, high",13.8,t/ha/yr,literature,upper end of Kapicka 2025
+with the crop rules DZES 5 of 2025 fully kept,6.844,t/ha/yr,derived,"no wide-row crops on SEO, their C halved on MEO (assumption); Czech blocks only"
+"same fields, slopes cut every 100 m",7.334,t/ha/yr,derived,"hedge banks, strips or terraces that stop the water"
+"same fields, slopes cut every 50 m",5.929,t/ha/yr,derived,upper bound of small fields
+soil loss from all land,9398800.0,t/yr,derived,
+soil loss from all land,3.869,t/ha/yr,derived,"Krasa 2019: 2.73 for 27,472 km2 above 58 Czech reservoirs"
+share of arable land over 4 t/ha/yr,0.5439,share,derived,
+share of arable land over 8 t/ha/yr,0.3347,share,derived,
+share of arable land over 10 t/ha/yr,0.2704,share,derived,
+share of arable land that gives half of the soil loss,0.1884,share,derived,"Czech blocks, worst first"
+share of arable loss within 100 m of a stream,0.1432,share,derived,
+"mud carried into streams, low",1438000.0,t/yr,derived,delivery ratio 15.3 % (Borrelli 2018)
+"mud carried into streams, central",2142900.0,t/yr,derived,delivery ratio 22.8 % (Krasa 2019)
+"mud carried into streams, high",3172600.0,t/yr,derived,delivery ratio by catchment size (Vanoni 1975)
+"suspended load leaving the basin, Morava at Lanzhot 1999-2008",107100.0,t/yr,measured,"monthly samples, floods missed: lower bound; data/health/quality/cq_loads.csv"
+"suspended load leaving the basin, Dyje at Pohansko 1999-2008",30040.0,t/yr,measured,same; below the Nove Mlyny reservoirs
+"phosphorus bound to this mud, low",848.4,t/yr,derived,0.59 kg P/t
+"phosphorus bound to this mud, central",1564.0,t/yr,derived,"0.73 kg P/t, mean of three ploughed plots in Lower Austria"
+"phosphorus bound to this mud, high",2633.0,t/yr,derived,0.83 kg P/t
+official class SEO: share of arable land,0.05419,share,measured,LPIS 19 Dec 2026
+official class MEO higher risk: share,0.3495,share,measured,LPIS
+official class MEO lower risk: share,0.255,share,measured,LPIS
+our loss on SEO blocks,26.71,t/ha/yr,derived,check of our map against the official classes
+our loss on MEO higher risk,14.04,t/ha/yr,derived,
+our loss on MEO lower risk,6.477,t/ha/yr,derived,
+our loss on blocks without a class,2.864,t/ha/yr,derived,
+arable blocks in the Czech part,98430.0,blocks,measured,LPIS
+mean arable block,7.993,ha,measured,LPIS
+arable land in blocks over 30 ha,0.3061,share,measured,LPIS
+"arable land in steep long blocks (5 % or more, 300 m downhill or more)",0.4206,share,derived,
+their share of the soil loss,0.731,share,derived,
+drained land in the register,222400.0,ha,measured,"ZVHS register, year known for 95 %"
+of it built 1950-1989,163600.0,ha,measured,
+"streams regulated, open and piped",4240.0,km,measured,ZVHS register
+of it 1950-1989,3113.0,km,measured,
+"carbon of arable topsoil 0-30 cm, SoilGrids",22.73,g/kg,derived,too high: Czech monitoring has most arable sites at 10-20
+arable subsoil over the critical density,0.4075,share,derived,"SoilGrids density 30-60 cm against Lhotsky's limits; a risk, not a measurement"
+"runoff cut under soil care, arable mean",0.3177,share,derived,clay rule

@@ -1,0 +1,244 @@
+round,subbasin,kind,status,n,n_pct,river_km,river_km_pct,catchment_km2,catchment_pct
+2012,DYJ,river,ecology high or good,14,12.1,330.0,13.6,1191.0,11.2
+2012,DYJ,river,ecology moderate,59,50.9,1186.4,48.8,5038.7,47.5
+2012,DYJ,river,ecology poor,31,26.7,672.7,27.6,3308.0,31.2
+2012,DYJ,river,ecology bad,12,10.3,244.1,10.0,1068.2,10.1
+2012,DYJ,river,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2012,DYJ,river,chemistry good,38,32.8,726.5,29.9,2953.0,27.8
+2012,DYJ,river,chemistry failing,78,67.2,1706.7,70.1,7653.0,72.2
+2012,DYJ,river,both good,5,4.3,154.7,6.4,669.4,6.3
+2012,DYJ,river,all bodies,116,100.0,2433.2,100.0,10606.0,100.0
+2012,DYJ,reservoir,ecology high or good,0,0.0,0.0,,0.0,0.0
+2012,DYJ,reservoir,ecology moderate,2,11.1,0.0,,20.6,3.9
+2012,DYJ,reservoir,ecology poor,6,33.3,0.0,,266.1,50.7
+2012,DYJ,reservoir,ecology bad,5,27.8,0.0,,236.6,45.1
+2012,DYJ,reservoir,ecology not assessed,5,27.8,0.0,,1.6,0.3
+2012,DYJ,reservoir,chemistry good,12,66.7,0.0,,228.5,43.5
+2012,DYJ,reservoir,chemistry failing,6,33.3,0.0,,296.4,56.5
+2012,DYJ,reservoir,both good,0,0.0,0.0,,0.0,0.0
+2012,DYJ,reservoir,all bodies,18,100.0,0.0,,524.9,100.0
+2012,DYJ,all,ecology high or good,14,10.4,330.0,13.6,1191.0,10.7
+2012,DYJ,all,ecology moderate,61,45.5,1186.4,48.8,5059.4,45.5
+2012,DYJ,all,ecology poor,37,27.6,672.7,27.6,3574.0,32.1
+2012,DYJ,all,ecology bad,17,12.7,244.1,10.0,1304.9,11.7
+2012,DYJ,all,ecology not assessed,5,3.7,0.0,0.0,1.6,0.0
+2012,DYJ,all,chemistry good,50,37.3,726.5,29.9,3181.5,28.6
+2012,DYJ,all,chemistry failing,84,62.7,1706.7,70.1,7949.4,71.4
+2012,DYJ,all,both good,5,3.7,154.7,6.4,669.4,6.0
+2012,DYJ,all,all bodies,134,100.0,2433.2,100.0,11130.9,100.0
+2012,MOV,river,ecology high or good,55,37.9,742.9,32.3,2785.5,29.4
+2012,MOV,river,ecology moderate,53,36.6,957.4,41.7,4226.3,44.5
+2012,MOV,river,ecology poor,29,20.0,473.9,20.6,1925.6,20.3
+2012,MOV,river,ecology bad,8,5.5,123.0,5.4,551.9,5.8
+2012,MOV,river,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2012,MOV,river,chemistry good,84,57.9,1164.9,50.7,4189.4,44.1
+2012,MOV,river,chemistry failing,61,42.1,1132.2,49.3,5299.9,55.9
+2012,MOV,river,both good,42,29.0,521.4,22.7,1843.3,19.4
+2012,MOV,river,all bodies,145,100.0,2297.2,100.0,9489.3,100.0
+2012,MOV,reservoir,ecology high or good,0,0.0,0.0,,0.0,0.0
+2012,MOV,reservoir,ecology moderate,2,66.7,0.0,,17.7,80.7
+2012,MOV,reservoir,ecology poor,0,0.0,0.0,,0.0,0.0
+2012,MOV,reservoir,ecology bad,1,33.3,0.0,,4.2,19.3
+2012,MOV,reservoir,ecology not assessed,0,0.0,0.0,,0.0,0.0
+2012,MOV,reservoir,chemistry good,2,66.7,0.0,,16.7,76.0
+2012,MOV,reservoir,chemistry failing,1,33.3,0.0,,5.3,24.0
+2012,MOV,reservoir,both good,0,0.0,0.0,,0.0,0.0
+2012,MOV,reservoir,all bodies,3,100.0,0.0,,22.0,100.0
+2012,MOV,all,ecology high or good,55,37.2,742.9,32.3,2785.5,29.3
+2012,MOV,all,ecology moderate,55,37.2,957.4,41.7,4244.0,44.6
+2012,MOV,all,ecology poor,29,19.6,473.9,20.6,1925.6,20.2
+2012,MOV,all,ecology bad,9,6.1,123.0,5.4,556.2,5.8
+2012,MOV,all,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2012,MOV,all,chemistry good,86,58.1,1164.9,50.7,4206.1,44.2
+2012,MOV,all,chemistry failing,62,41.9,1132.2,49.3,5305.2,55.8
+2012,MOV,all,both good,42,28.4,521.4,22.7,1843.3,19.4
+2012,MOV,all,all bodies,148,100.0,2297.2,100.0,9511.3,100.0
+2012,both,river,ecology high or good,69,26.4,1072.9,22.7,3976.5,19.8
+2012,both,river,ecology moderate,112,42.9,2143.8,45.3,9265.1,46.1
+2012,both,river,ecology poor,60,23.0,1146.6,24.2,5233.6,26.0
+2012,both,river,ecology bad,20,7.7,367.0,7.8,1620.1,8.1
+2012,both,river,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2012,both,river,chemistry good,122,46.7,1891.4,40.0,7142.4,35.5
+2012,both,river,chemistry failing,139,53.3,2838.9,60.0,12952.9,64.5
+2012,both,river,both good,47,18.0,676.1,14.3,2512.7,12.5
+2012,both,river,all bodies,261,100.0,4730.4,100.0,20095.3,100.0
+2012,both,reservoir,ecology high or good,0,0.0,0.0,,0.0,0.0
+2012,both,reservoir,ecology moderate,4,19.0,0.0,,38.4,7.0
+2012,both,reservoir,ecology poor,6,28.6,0.0,,266.1,48.6
+2012,both,reservoir,ecology bad,6,28.6,0.0,,240.9,44.0
+2012,both,reservoir,ecology not assessed,5,23.8,0.0,,1.6,0.3
+2012,both,reservoir,chemistry good,14,66.7,0.0,,245.2,44.8
+2012,both,reservoir,chemistry failing,7,33.3,0.0,,301.7,55.2
+2012,both,reservoir,both good,0,0.0,0.0,,0.0,0.0
+2012,both,reservoir,all bodies,21,100.0,0.0,,546.9,100.0
+2012,both,all,ecology high or good,69,24.5,1072.9,22.7,3976.5,19.3
+2012,both,all,ecology moderate,116,41.1,2143.8,45.3,9303.4,45.1
+2012,both,all,ecology poor,66,23.4,1146.6,24.2,5499.7,26.6
+2012,both,all,ecology bad,26,9.2,367.0,7.8,1861.0,9.0
+2012,both,all,ecology not assessed,5,1.8,0.0,0.0,1.6,0.0
+2012,both,all,chemistry good,136,48.2,1891.4,40.0,7387.6,35.8
+2012,both,all,chemistry failing,146,51.8,2838.9,60.0,13254.6,64.2
+2012,both,all,both good,47,16.7,676.1,14.3,2512.7,12.2
+2012,both,all,all bodies,282,100.0,4730.4,100.0,20642.2,100.0
+2018,DYJ,river,ecology high or good,1,0.9,5.3,0.2,9.0,0.1
+2018,DYJ,river,ecology moderate,51,44.0,983.6,40.4,3793.4,35.8
+2018,DYJ,river,ecology poor,49,42.2,1089.2,44.8,4914.6,46.3
+2018,DYJ,river,ecology bad,15,12.9,355.0,14.6,1888.9,17.8
+2018,DYJ,river,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2018,DYJ,river,chemistry good,60,51.7,1232.9,50.7,4971.9,46.9
+2018,DYJ,river,chemistry failing,56,48.3,1200.2,49.3,5634.1,53.1
+2018,DYJ,river,both good,1,0.9,5.3,0.2,9.0,0.1
+2018,DYJ,river,all bodies,116,100.0,2433.2,100.0,10606.0,100.0
+2018,DYJ,reservoir,ecology high or good,0,0.0,0.0,,0.0,0.0
+2018,DYJ,reservoir,ecology moderate,6,42.9,0.0,,234.3,44.6
+2018,DYJ,reservoir,ecology poor,3,21.4,0.0,,95.9,18.3
+2018,DYJ,reservoir,ecology bad,5,35.7,0.0,,194.7,37.1
+2018,DYJ,reservoir,ecology not assessed,0,0.0,0.0,,0.0,0.0
+2018,DYJ,reservoir,chemistry good,14,100.0,0.0,,524.9,100.0
+2018,DYJ,reservoir,chemistry failing,0,0.0,0.0,,0.0,0.0
+2018,DYJ,reservoir,both good,0,0.0,0.0,,0.0,0.0
+2018,DYJ,reservoir,all bodies,14,100.0,0.0,,524.9,100.0
+2018,DYJ,all,ecology high or good,1,0.8,5.3,0.2,9.0,0.1
+2018,DYJ,all,ecology moderate,57,43.8,983.6,40.4,4027.7,36.2
+2018,DYJ,all,ecology poor,52,40.0,1089.2,44.8,5010.5,45.0
+2018,DYJ,all,ecology bad,20,15.4,355.0,14.6,2083.6,18.7
+2018,DYJ,all,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2018,DYJ,all,chemistry good,74,56.9,1232.9,50.7,5496.8,49.4
+2018,DYJ,all,chemistry failing,56,43.1,1200.2,49.3,5634.1,50.6
+2018,DYJ,all,both good,1,0.8,5.3,0.2,9.0,0.1
+2018,DYJ,all,all bodies,130,100.0,2433.2,100.0,11130.9,100.0
+2018,MOV,river,ecology high or good,23,15.8,253.7,10.5,856.2,8.7
+2018,MOV,river,ecology moderate,71,48.6,1077.1,44.7,4395.8,44.5
+2018,MOV,river,ecology poor,32,21.9,633.8,26.3,2475.0,25.1
+2018,MOV,river,ecology bad,20,13.7,444.4,18.4,2150.5,21.8
+2018,MOV,river,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2018,MOV,river,chemistry good,72,49.3,1028.1,42.7,3868.4,39.2
+2018,MOV,river,chemistry failing,74,50.7,1380.8,57.3,6009.0,60.8
+2018,MOV,river,both good,16,11.0,173.1,7.2,563.1,5.7
+2018,MOV,river,all bodies,146,100.0,2408.9,100.0,9877.4,100.0
+2018,MOV,reservoir,ecology high or good,0,0.0,0.0,,0.0,0.0
+2018,MOV,reservoir,ecology moderate,1,33.3,0.0,,5.3,24.0
+2018,MOV,reservoir,ecology poor,1,33.3,0.0,,12.4,56.6
+2018,MOV,reservoir,ecology bad,1,33.3,0.0,,4.2,19.3
+2018,MOV,reservoir,ecology not assessed,0,0.0,0.0,,0.0,0.0
+2018,MOV,reservoir,chemistry good,3,100.0,0.0,,22.0,100.0
+2018,MOV,reservoir,chemistry failing,0,0.0,0.0,,0.0,0.0
+2018,MOV,reservoir,both good,0,0.0,0.0,,0.0,0.0
+2018,MOV,reservoir,all bodies,3,100.0,0.0,,22.0,100.0
+2018,MOV,all,ecology high or good,23,15.4,253.7,10.5,856.2,8.6
+2018,MOV,all,ecology moderate,72,48.3,1077.1,44.7,4401.0,44.5
+2018,MOV,all,ecology poor,33,22.1,633.8,26.3,2487.4,25.1
+2018,MOV,all,ecology bad,21,14.1,444.4,18.4,2154.7,21.8
+2018,MOV,all,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2018,MOV,all,chemistry good,75,50.3,1028.1,42.7,3890.3,39.3
+2018,MOV,all,chemistry failing,74,49.7,1380.8,57.3,6009.0,60.7
+2018,MOV,all,both good,16,10.7,173.1,7.2,563.1,5.7
+2018,MOV,all,all bodies,149,100.0,2408.9,100.0,9899.4,100.0
+2018,both,river,ecology high or good,24,9.2,259.0,5.3,865.2,4.2
+2018,both,river,ecology moderate,122,46.6,2060.7,42.6,8189.2,40.0
+2018,both,river,ecology poor,81,30.9,1723.0,35.6,7389.6,36.1
+2018,both,river,ecology bad,35,13.4,799.4,16.5,4039.4,19.7
+2018,both,river,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2018,both,river,chemistry good,132,50.4,2261.1,46.7,8840.2,43.2
+2018,both,river,chemistry failing,130,49.6,2581.0,53.3,11643.1,56.8
+2018,both,river,both good,17,6.5,178.5,3.7,572.1,2.8
+2018,both,river,all bodies,262,100.0,4842.1,100.0,20483.3,100.0
+2018,both,reservoir,ecology high or good,0,0.0,0.0,,0.0,0.0
+2018,both,reservoir,ecology moderate,7,41.2,0.0,,239.6,43.8
+2018,both,reservoir,ecology poor,4,23.5,0.0,,108.4,19.8
+2018,both,reservoir,ecology bad,6,35.3,0.0,,199.0,36.4
+2018,both,reservoir,ecology not assessed,0,0.0,0.0,,0.0,0.0
+2018,both,reservoir,chemistry good,17,100.0,0.0,,546.9,100.0
+2018,both,reservoir,chemistry failing,0,0.0,0.0,,0.0,0.0
+2018,both,reservoir,both good,0,0.0,0.0,,0.0,0.0
+2018,both,reservoir,all bodies,17,100.0,0.0,,546.9,100.0
+2018,both,all,ecology high or good,24,8.6,259.0,5.3,865.2,4.1
+2018,both,all,ecology moderate,129,46.2,2060.7,42.6,8428.7,40.1
+2018,both,all,ecology poor,85,30.5,1723.0,35.6,7498.0,35.7
+2018,both,all,ecology bad,41,14.7,799.4,16.5,4238.4,20.2
+2018,both,all,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2018,both,all,chemistry good,149,53.4,2261.1,46.7,9387.1,44.6
+2018,both,all,chemistry failing,130,46.6,2581.0,53.3,11643.1,55.4
+2018,both,all,both good,17,6.1,178.5,3.7,572.1,2.7
+2018,both,all,all bodies,279,100.0,4842.1,100.0,21030.2,100.0
+2024,DYJ,river,ecology high or good,3,2.6,32.2,1.3,97.0,0.9
+2024,DYJ,river,ecology moderate,62,53.4,1217.9,50.1,5167.3,48.7
+2024,DYJ,river,ecology poor,44,37.9,992.5,40.8,4284.3,40.4
+2024,DYJ,river,ecology bad,7,6.0,190.5,7.8,1057.3,10.0
+2024,DYJ,river,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2024,DYJ,river,chemistry good,67,57.8,1423.7,58.5,6194.6,58.4
+2024,DYJ,river,chemistry failing,49,42.2,1009.5,41.5,4411.3,41.6
+2024,DYJ,river,both good,3,2.6,32.2,1.3,97.0,0.9
+2024,DYJ,river,all bodies,116,100.0,2433.2,100.0,10606.0,100.0
+2024,DYJ,reservoir,ecology high or good,0,0.0,0.0,,0.0,0.0
+2024,DYJ,reservoir,ecology moderate,8,57.1,0.0,,334.4,63.7
+2024,DYJ,reservoir,ecology poor,1,7.1,0.0,,1.6,0.3
+2024,DYJ,reservoir,ecology bad,5,35.7,0.0,,189.0,36.0
+2024,DYJ,reservoir,ecology not assessed,0,0.0,0.0,,0.0,0.0
+2024,DYJ,reservoir,chemistry good,10,71.4,0.0,,389.2,74.1
+2024,DYJ,reservoir,chemistry failing,4,28.6,0.0,,135.7,25.9
+2024,DYJ,reservoir,both good,0,0.0,0.0,,0.0,0.0
+2024,DYJ,reservoir,all bodies,14,100.0,0.0,,524.9,100.0
+2024,DYJ,all,ecology high or good,3,2.3,32.2,1.3,97.0,0.9
+2024,DYJ,all,ecology moderate,70,53.8,1217.9,50.1,5501.7,49.4
+2024,DYJ,all,ecology poor,45,34.6,992.5,40.8,4285.9,38.5
+2024,DYJ,all,ecology bad,12,9.2,190.5,7.8,1246.3,11.2
+2024,DYJ,all,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2024,DYJ,all,chemistry good,77,59.2,1423.7,58.5,6583.8,59.1
+2024,DYJ,all,chemistry failing,53,40.8,1009.5,41.5,4547.0,40.9
+2024,DYJ,all,both good,3,2.3,32.2,1.3,97.0,0.9
+2024,DYJ,all,all bodies,130,100.0,2433.2,100.0,11130.9,100.0
+2024,MOV,river,ecology high or good,29,19.9,376.4,15.6,1226.7,12.4
+2024,MOV,river,ecology moderate,79,54.1,1384.1,57.5,5983.1,60.6
+2024,MOV,river,ecology poor,33,22.6,557.8,23.2,2279.1,23.1
+2024,MOV,river,ecology bad,5,3.4,90.6,3.8,388.5,3.9
+2024,MOV,river,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2024,MOV,river,chemistry good,45,30.8,701.4,29.1,2685.3,27.2
+2024,MOV,river,chemistry failing,101,69.2,1707.5,70.9,7192.1,72.8
+2024,MOV,river,both good,11,7.5,145.9,6.1,486.0,4.9
+2024,MOV,river,all bodies,146,100.0,2408.9,100.0,9877.4,100.0
+2024,MOV,reservoir,ecology high or good,1,33.3,0.0,,5.3,24.0
+2024,MOV,reservoir,ecology moderate,1,33.3,0.0,,12.4,56.6
+2024,MOV,reservoir,ecology poor,0,0.0,0.0,,0.0,0.0
+2024,MOV,reservoir,ecology bad,1,33.3,0.0,,4.2,19.3
+2024,MOV,reservoir,ecology not assessed,0,0.0,0.0,,0.0,0.0
+2024,MOV,reservoir,chemistry good,1,33.3,0.0,,12.4,56.6
+2024,MOV,reservoir,chemistry failing,2,66.7,0.0,,9.5,43.4
+2024,MOV,reservoir,both good,0,0.0,0.0,,0.0,0.0
+2024,MOV,reservoir,all bodies,3,100.0,0.0,,22.0,100.0
+2024,MOV,all,ecology high or good,30,20.1,376.4,15.6,1232.0,12.4
+2024,MOV,all,ecology moderate,80,53.7,1384.1,57.5,5995.5,60.6
+2024,MOV,all,ecology poor,33,22.1,557.8,23.2,2279.1,23.0
+2024,MOV,all,ecology bad,6,4.0,90.6,3.8,392.8,4.0
+2024,MOV,all,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2024,MOV,all,chemistry good,46,30.9,701.4,29.1,2697.8,27.3
+2024,MOV,all,chemistry failing,103,69.1,1707.5,70.9,7201.6,72.7
+2024,MOV,all,both good,11,7.4,145.9,6.1,486.0,4.9
+2024,MOV,all,all bodies,149,100.0,2408.9,100.0,9899.4,100.0
+2024,both,river,ecology high or good,32,12.2,408.6,8.4,1323.7,6.5
+2024,both,river,ecology moderate,141,53.8,2602.0,53.7,11150.5,54.4
+2024,both,river,ecology poor,77,29.4,1550.3,32.0,6563.4,32.0
+2024,both,river,ecology bad,12,4.6,281.2,5.8,1445.8,7.1
+2024,both,river,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2024,both,river,chemistry good,112,42.7,2125.1,43.9,8879.9,43.4
+2024,both,river,chemistry failing,150,57.3,2717.0,56.1,11603.4,56.6
+2024,both,river,both good,14,5.3,178.1,3.7,583.0,2.8
+2024,both,river,all bodies,262,100.0,4842.1,100.0,20483.3,100.0
+2024,both,reservoir,ecology high or good,1,5.9,0.0,,5.3,1.0
+2024,both,reservoir,ecology moderate,9,52.9,0.0,,346.8,63.4
+2024,both,reservoir,ecology poor,1,5.9,0.0,,1.6,0.3
+2024,both,reservoir,ecology bad,6,35.3,0.0,,193.2,35.3
+2024,both,reservoir,ecology not assessed,0,0.0,0.0,,0.0,0.0
+2024,both,reservoir,chemistry good,11,64.7,0.0,,401.7,73.4
+2024,both,reservoir,chemistry failing,6,35.3,0.0,,145.2,26.6
+2024,both,reservoir,both good,0,0.0,0.0,,0.0,0.0
+2024,both,reservoir,all bodies,17,100.0,0.0,,546.9,100.0
+2024,both,all,ecology high or good,33,11.8,408.6,8.4,1329.0,6.3
+2024,both,all,ecology moderate,150,53.8,2602.0,53.7,11497.3,54.7
+2024,both,all,ecology poor,78,28.0,1550.3,32.0,6565.0,31.2
+2024,both,all,ecology bad,18,6.5,281.2,5.8,1639.1,7.8
+2024,both,all,ecology not assessed,0,0.0,0.0,0.0,0.0,0.0
+2024,both,all,chemistry good,123,44.1,2125.1,43.9,9281.6,44.1
+2024,both,all,chemistry failing,156,55.9,2717.0,56.1,11748.7,55.9
+2024,both,all,both good,14,5.0,178.1,3.7,583.0,2.8
+2024,both,all,all bodies,279,100.0,4842.1,100.0,21030.2,100.0

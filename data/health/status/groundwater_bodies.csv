@@ -1,0 +1,53 @@
+gwb_id,name,subbasin,layer,area_km2,quantity_2012,quantity_2018,quantity_2024,chem_2012,chem_2018,chem_2024,chem_reasons_2018,chem_reasons_2024,pressures_2018,pressures_2024,problems_2026
+16100,Kvartér Horní Moravy,MOV,upper,92.2,,2,2,3,3,2,"1,1,2-trichloreten (trichloretylen) (TCE, TRI);PAU;chloridy;chloroform;dusičnany;kovy;pesticidy",,air_deposition;contaminated_sites;farming;unknown;urban_runoff,,farm_fertiliser;farm_pesticides;contaminated_sites;drought
+16210,Pliopleistocén Hornomoravského úvalu - severní část,MOV,upper,356.8,,2,2,3,3,3,benzen;chloridy;dusičnany;fosforečnany;kovy;pesticidy,pesticidy,air_deposition;contaminated_sites;farming;urban_runoff,legacy,sewage;farm_fertiliser;farm_pesticides;contaminated_sites;drought
+16220,Pliopleistocén Hornomoravského úvalu - jižní část,MOV,upper,289.1,,3,2,3,3,2,PAU;amonné ionty;benzen;chloridy;dusičnany;kovy;pesticidy;sírany,,abstraction;air_deposition;contaminated_sites;farming;unknown;urban_runoff,,sewage;farm_fertiliser;farm_pesticides;contaminated_sites;drought
+16230,Pliopleistocén Blaty,MOV,upper,99.7,,3,2,3,3,2,amonné ionty;chloridy;chloroform;dusičnany;pesticidy,,abstraction;farming;unknown;urban_runoff,,sewage;farm_fertiliser;farm_pesticides;contaminated_sites;drought
+16240,"Kvartér Valové, Romže a Hané",MOV,upper,84.2,,2,2,3,3,3,amonné ionty;chloroform;dusičnany;fosforečnany;pesticidy,NO3;PO4;pesticidy;trichlorethylen + tetrachlorethen,farming;unknown,farming;legacy;other_human,sewage;farm_fertiliser;farm_pesticides
+16310,Kvartér Horní Bečvy,MOV,upper,52.5,,2,2,3,3,2,kovy;pesticidy,,contaminated_sites;farming,,drought
+16320,Kvartér Dolní Bečvy,MOV,upper,52.8,,2,2,3,3,3,PAU;amonné ionty;pesticidy,PAU;pesticidy,air_deposition;farming,legacy;other_human,sewage;farm_fertiliser;farm_pesticides
+16410,Kvartér Dyje,DYJ,upper,167.4,,2,2,3,3,3,amonné ionty;dusičnany;fosforečnany;pesticidy;sírany,NH4;pesticidy,farming;unknown,legacy;other_human,sewage;farm_fertiliser;farm_pesticides
+16420,Kvartér Jevišovky,DYJ,upper,102.2,,2,2,3,3,3,PAU;amonné ionty;chloridy;dusičnany;pesticidy;sírany,NH4;NO3;SO4;chloridy;pesticidy,air_deposition;farming;unknown;urban_runoff,farming;legacy;other_human,sewage;farm_fertiliser;farm_pesticides
+16430,Kvartér Svratky,DYJ,upper,152.3,,2,2,3,3,3,amonné ionty;benzen;chloridy;chloroform;dusičnany;fosforečnany;pesticidy,NO3;pesticidy,contaminated_sites;farming;unknown;urban_runoff,farming;legacy,sewage;farm_fertiliser;farm_pesticides;contaminated_sites
+16440,Kvartér Jihlavy,DYJ,upper,50.5,,2,2,3,3,3,amonné ionty;fosforečnany;pesticidy,NH4;NO3;PO4;pesticidy,farming,farming;legacy;other_human,sewage;farm_fertiliser;farm_pesticides
+16510,Kvartér Dolnomoravského úvalu,MOV,upper,168.2,,2,2,3,3,3,PAU;amonné ionty;benzen;dusičnany;fosforečnany;kovy;pesticidy,NH4;pesticidy,contaminated_sites;farming,farming;legacy,sewage;farm_fertiliser;farm_pesticides;contaminated_sites;drought
+16520,Kvartér soutokové oblasti Moravy a Dyje,DYJ,upper,216.8,,3,2,3,3,3,PAU;amonné ionty;benzen;dusičnany;fosforečnany;kovy;pesticidy;sírany,NH4;pesticidy,abstraction;air_deposition;contaminated_sites;farming;unknown,farming;households_without_sewer;legacy,sewage;farm_fertiliser;contaminated_sites;drought
+22110,Bečevská brána,MOV,main,169.3,2,2,2,3,3,3,amonné ionty;dusičnany;pesticidy,NH4;pesticidy,farming,farming;legacy,sewage;farm_fertiliser;farm_pesticides
+22201,Hornomoravský úval - severní část,MOV,main,605.9,2,2,2,3,3,3,PAU;dusitany;pesticidy,NO2;pesticidy,air_deposition;farming,farming;legacy,sewage;farm_fertiliser;farm_pesticides;contaminated_sites;low_recharge
+22202,Hornomoravský úval - jižní část,MOV,main,376.6,2,2,2,2,3,2,dusičnany;pesticidy,,farming,,sewage;farm_fertiliser;farm_pesticides;contaminated_sites;low_recharge
+22203,Hornomoravský úval - střední část,MOV,main,274.8,2,2,2,3,3,3,fosforečnany;pesticidy,NH4;chloridy;kovy;pesticidy,farming,farming;households_without_sewer;legacy;unknown,sewage;farm_fertiliser;farm_pesticides;contaminated_sites;low_recharge
+22300,Vyškovská brána,MOV,main,733.9,,2,2,3,2,2,,,,,sewage;farm_fertiliser;farm_pesticides;contaminated_sites;deep_wells;low_recharge;drought
+22410,Dyjsko-svratecký úval,DYJ,main,1460.8,2,2,2,3,3,2,PAU;amonné ionty;dusičnany;kovy,,contaminated_sites;farming,,sewage;farm_fertiliser;farm_pesticides;contaminated_sites;deep_wells;low_recharge
+22420,Kuřimská kotlina,DYJ,main,80.1,3,2,2,3,3,3,amonné ionty;dusičnany;fosforečnany;pesticidy,NH4;NO3;pesticidy,farming,farming;legacy,sewage;farm_fertiliser;farm_pesticides;contaminated_sites;deep_wells;low_recharge;drought
+22501,Dolnomoravský úval - severní část,MOV,main,172.7,2,2,2,2,3,3,amonné ionty;pesticidy,pesticidy,farming,farming;legacy,sewage;farm_fertiliser;farm_pesticides;contaminated_sites;low_recharge
+22502,Dolnomoravský úval - střední část,MOV,main,549.2,2,2,2,3,2,2,,,,,sewage;farm_fertiliser;farm_pesticides;contaminated_sites;low_recharge
+22503,Dolnomoravský úval - jižní část,DYJ,main,695.1,2,2,2,3,3,3,amonné ionty;dusičnany;pesticidy;sírany,NH4;pesticidy,farming;unknown,farming;households_without_sewer;legacy,sewage;farm_fertiliser;farm_pesticides;contaminated_sites;drought
+31100,Pavlovské vrchy a okolí,DYJ,main,62.5,2,2,2,3,3,3,amonné ionty;chloridy;kovy,NH4;chloridy,contaminated_sites;farming;urban_runoff,farming;unknown,sewage;farm_fertiliser;contaminated_sites
+32210,Flyš v povodí  Bečvy,MOV,main,1291.6,2,2,2,2,2,2,,,,,sewage;contaminated_sites
+32221,Flyš v povodí Moravy - severní část,MOV,main,1028.2,2,2,2,2,2,2,,,,,sewage;contaminated_sites
+32222,Flyš v povodí Moravy - jižní část,MOV,main,662.9,2,2,2,2,2,2,,,,,sewage;contaminated_sites
+32230,Flyš v povodí Váhu - severní část,MOV,main,316.9,2,2,2,3,2,2,,,,,
+32240,Flyš v povodí Váhu - jižní část,MOV,main,109.7,2,2,2,2,2,2,,,,,
+32301,Středomoravské Karpaty - severní část,DYJ,main,1001.2,2,2,2,2,2,2,,,,,sewage;farm_fertiliser;farm_pesticides;drought
+32302,Středomoravské Karpaty - jižní část,DYJ,main,163.3,2,2,2,2,2,3,,NH4;pesticidy,,households_without_sewer;legacy,sewage;farm_fertiliser;farm_pesticides
+42320,Ústecká synklinála v povodí Svitavy,DYJ,main,358.0,3,3,3,3,3,2,dusičnany;kovy;pesticidy,,abstraction;contaminated_sites;farming,abstraction,farm_fertiliser;contaminated_sites;deep_wells;low_recharge;drought
+42620,Kyšperská synklinála - jižní část,MOV,main,236.4,2,2,2,3,3,2,PAU;amonné ionty;chloridy;dusičnany;fosforečnany,,air_deposition;farming;urban_runoff,,sewage;contaminated_sites;drought
+42800,Velkoopatovická křída,MOV,main,49.6,3,3,2,3,3,2,dusičnany;pesticidy,,abstraction;farming,,low_recharge;drought
+42920,Králický prolom - jižní část,MOV,main,44.6,2,2,2,3,3,2,amonné ionty,,farming,,
+52120,Poorlický perm - jižní část,MOV,main,209.6,2,2,2,3,3,3,dusičnany;kovy;pesticidy,NO3;kovy;pesticidy,air_deposition;farming,air_deposition;farming;legacy,farm_fertiliser;farm_pesticides
+52210,Boskovická brázda - severní část,DYJ,main,323.3,2,2,2,3,3,3,amonné ionty;dusičnany;fosforečnany;pesticidy;sírany,NH4;pesticidy,farming;unknown,farming;legacy,sewage;farm_fertiliser;farm_pesticides;drought
+52220,Boskovická brázda - jižní část,DYJ,main,128.9,3,2,2,3,3,3,dusičnany;fosforečnany;kovy;pesticidy,pesticidy,air_deposition;farming,legacy,farm_fertiliser;farm_pesticides;low_recharge;drought
+64321,Krystalinikum jižní části Východních Sudet,MOV,main,1357.8,2,2,2,2,2,2,,,,,sewage;contaminated_sites
+64322,Krystalinikum jižní části Východních Sudet - Morava po soutok s tokem Moravská Sázava,MOV,main,39.8,2,2,2,2,3,2,pesticidy,,farming,,farm_fertiliser;farm_pesticides
+64323,Krystalinikum jižní části Východních Sudet - Oskava po ústí do toku Morava,MOV,main,25.1,2,2,2,2,3,2,kovy;pesticidy,,air_deposition;farming,,farm_fertiliser;farm_pesticides
+65401,Krystalinikum v povodí Dyje - západní část,DYJ,main,1400.2,2,2,2,3,2,2,,,,,sewage;farm_fertiliser;farm_pesticides
+65402,Krystalinikum v povodí Dyje - východní část,DYJ,main,422.5,2,2,2,3,3,3,dusičnany;pesticidy,NO3;PO4;pesticidy,farming,farming;households_without_sewer;legacy,farm_fertiliser;farm_pesticides
+65500,Krystalinikum v povodí Jihlavy,DYJ,main,2568.9,2,2,2,3,3,2,PAU;dusičnany;kovy;pesticidy,,contaminated_sites;farming,,sewage;farm_fertiliser;contaminated_sites;drought
+65601,Krystalinikum v povodí Svratky - střední část,DYJ,main,1243.5,2,2,2,3,2,2,,,,,sewage;contaminated_sites;drought
+65602,Krystalinikum v povodí Svratky - Svitava po soutok s tokem Punkva,DYJ,main,43.5,2,2,2,2,2,2,,,,,
+65603,Krystalinikum v povodí Svratky - západní část,DYJ,main,321.4,2,2,2,3,3,3,"1,1,2-trichloreten (trichloretylen) (TCE, TRI);dusičnany;kovy;pesticidy",NO3;pesticidy,contaminated_sites;farming,farming;legacy,farm_fertiliser;contaminated_sites
+65700,Krystalinikum brněnské jednotky,DYJ,main,501.1,2,2,2,3,3,3,amonné ionty;dusičnany;pesticidy,NH4;NO3;pesticidy,farming,farming;legacy,sewage;contaminated_sites;drought
+66120,Kulm Nízkého Jeseníku v povodí Moravy,MOV,main,790.9,2,2,2,2,2,2,,,,,sewage;contaminated_sites;drought
+66200,Kulm Drahanské vrchoviny,MOV,main,1215.5,2,2,2,2,3,2,kovy;pesticidy,,contaminated_sites;farming,,sewage;contaminated_sites;drought
+66300,Moravský kras,DYJ,main,88.6,2,2,2,3,3,3,dusičnany;pesticidy,NO3;pesticidy,farming,farming;legacy,deep_wells;low_recharge
+66400,Mladečský kras,MOV,main,74.6,3,2,2,3,3,3,amonné ionty;dusičnany;kovy;pesticidy,pesticidy,air_deposition;farming,legacy,sewage;farm_fertiliser;drought

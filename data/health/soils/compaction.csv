@@ -1,0 +1,16 @@
+what,value,unit,source,read_how,note
+farmland at risk,33,%,"State of the Environment 2016 (high 16.3 + upper middle 16.8 %), in the ministry's analysis for goal E",report,risk from soil properties
+farmland at risk,40,%,Ministry of Agriculture web page Utuzeni pudy (https://mze.gov.cz/public/portal/mze/puda/ochrana-pudy-a-krajiny/degradace-pud/utuzeni-pudy),page,
+farmland at risk,49,%,Ministry report Puda 11/2018 (https://mze.gov.cz/public/portal/mze/-q341667---E_pNbUEG/puda-11-2018),report,"about 30 % of it by nature, 70 % by machines"
+farmland compacted below the plough layer,90,%,"soil monitoring 2017, quoted in the ministry's analysis for goal E",report,"""up to 90 %""; the same text says no current national study exists"
+subsoil vulnerability high,16.2,% of farmland,Ministry web page Utuzeni pudy,page,"upper middle 16.84, lower middle 21.51, low 23.71, negligible 19.59 %"
+resampled pits of the 1960s after 40 years,,,Ministry report Puda 11/2018,report,"density up, pores down, significant; organic matter stable in topsoil"
+European subsoils compacted,25,%,Schjonning et al. 2015,extract,"others 3 % (Panagos 2024), over 20 % of arable at chronic risk (Keller and Or 2022, PNAS)"
+runoff in a smooth wheel track,74.3,% of 87 mm in 1 h,"Kovaricek, Hula et al., VUZT (https://mze.gov.cz/public/portal/mze/-q330049 (also -q330047, -q330051))",report,"heavy loam, maize"
+runoff in a track with lug marks,41.9,% of 87 mm in 1 h,same,report,
+runoff outside tracks,9.2,% of 87 mm in 1 h,same,report,
+infiltration in tracks on light soil,30-40,% of the rain,same,report,runoff starts 5 times earlier
+share of the first pass in the damage,85,%,same,report,"random traffic can touch up to 100 % of the field, controlled traffic about a third"
+saturated conductivity after hooves and trailer,-80,%,Agronomy Research 12(1):59 (2014),extract,place not shown in the extract
+recovery of infiltration after one heavy pass,1-2,years,"Swiss Soil Structure Observatory, EGU2018-9906 and Keller et al. 2021",extract,topsoil water flow recovers first; pore volume had not recovered after 2 years
+Swedish long-term trials (21),0,,"Swedish long-term trials, SLU",extract,conductivity not clearly different between treatments: the effect varies from field to field

@@ -1,0 +1,521 @@
+round,subbasin,list,item,n_bodies,bodies_pct,catchment_pct
+2018,DYJ,failing element,phosphorus,120,92.3,94.2
+2018,DYJ,failing element,nitrogen,105,80.8,87.7
+2018,DYJ,failing element,oxygen,103,79.2,80.4
+2018,DYJ,failing element,phytobenthos,94,72.3,78.1
+2018,DYJ,failing element,invertebrates,84,64.6,72.3
+2018,DYJ,failing element,specific_pollutants,70,53.8,61.2
+2018,DYJ,failing element,priority_substances,52,40.0,47.3
+2018,DYJ,failing element,temperature,50,38.5,43.0
+2018,DYJ,failing element,fish,36,27.7,45.6
+2018,DYJ,failing element,acidity,18,13.8,11.1
+2018,DYJ,failing element,phytoplankton,16,12.3,6.8
+2018,DYJ,failing element,macrophytes,12,9.2,16.4
+2018,DYJ,failing element,transparency,12,9.2,3.6
+2018,MOV,failing element,phosphorus,101,67.8,79.9
+2018,MOV,failing element,invertebrates,88,59.1,70.0
+2018,MOV,failing element,oxygen,84,56.4,61.8
+2018,MOV,failing element,phytobenthos,80,53.7,61.1
+2018,MOV,failing element,nitrogen,78,52.3,53.6
+2018,MOV,failing element,priority_substances,71,47.7,57.6
+2018,MOV,failing element,specific_pollutants,65,43.6,47.5
+2018,MOV,failing element,temperature,48,32.2,45.7
+2018,MOV,failing element,fish,29,19.5,34.6
+2018,MOV,failing element,macrophytes,8,5.4,8.8
+2018,MOV,failing element,acidity,7,4.7,2.6
+2018,MOV,failing element,phytoplankton,7,4.7,6.2
+2018,MOV,failing element,transparency,2,1.3,0.2
+2018,both,failing element,phosphorus,221,79.2,87.5
+2018,both,failing element,oxygen,187,67.0,71.6
+2018,both,failing element,nitrogen,183,65.6,71.6
+2018,both,failing element,phytobenthos,174,62.4,70.1
+2018,both,failing element,invertebrates,172,61.6,71.2
+2018,both,failing element,specific_pollutants,135,48.4,54.8
+2018,both,failing element,priority_substances,123,44.1,52.1
+2018,both,failing element,temperature,98,35.1,44.3
+2018,both,failing element,fish,65,23.3,40.4
+2018,both,failing element,acidity,25,9.0,7.1
+2018,both,failing element,phytoplankton,23,8.2,6.5
+2018,both,failing element,macrophytes,20,7.2,12.8
+2018,both,failing element,transparency,14,5.0,2.0
+2024,DYJ,failing element,phosphorus,117,90.0,93.8
+2024,DYJ,failing element,nitrogen,103,79.2,88.3
+2024,DYJ,failing element,oxygen,86,66.2,69.8
+2024,DYJ,failing element,specific_pollutants,78,60.0,72.3
+2024,DYJ,failing element,phytobenthos,72,55.4,62.0
+2024,DYJ,failing element,invertebrates,70,53.8,56.4
+2024,DYJ,failing element,priority_substances,53,40.8,40.9
+2024,DYJ,failing element,temperature,34,26.2,31.6
+2024,DYJ,failing element,phytoplankton,18,13.8,8.3
+2024,DYJ,failing element,macrophytes,11,8.5,15.4
+2024,DYJ,failing element,transparency,9,6.9,2.9
+2024,DYJ,failing element,acidity,8,6.2,7.5
+2024,MOV,failing element,priority_substances,103,69.1,72.7
+2024,MOV,failing element,phosphorus,101,67.8,80.4
+2024,MOV,failing element,oxygen,79,53.0,59.3
+2024,MOV,failing element,invertebrates,73,49.0,59.6
+2024,MOV,failing element,phytobenthos,65,43.6,47.3
+2024,MOV,failing element,nitrogen,59,39.6,42.6
+2024,MOV,failing element,temperature,43,28.9,40.3
+2024,MOV,failing element,specific_pollutants,40,26.8,35.3
+2024,MOV,failing element,fish,32,21.5,35.3
+2024,MOV,failing element,macrophytes,10,6.7,13.4
+2024,MOV,failing element,phytoplankton,8,5.4,10.8
+2024,MOV,failing element,acidity,1,0.7,0.5
+2024,MOV,failing element,transparency,1,0.7,0.0
+2024,both,failing element,phosphorus,218,78.1,87.5
+2024,both,failing element,oxygen,165,59.1,64.9
+2024,both,failing element,nitrogen,162,58.1,66.8
+2024,both,failing element,priority_substances,156,55.9,55.9
+2024,both,failing element,invertebrates,143,51.3,57.9
+2024,both,failing element,phytobenthos,137,49.1,55.1
+2024,both,failing element,specific_pollutants,118,42.3,54.9
+2024,both,failing element,temperature,77,27.6,35.7
+2024,both,failing element,fish,32,11.5,16.6
+2024,both,failing element,phytoplankton,26,9.3,9.5
+2024,both,failing element,macrophytes,21,7.5,14.5
+2024,both,failing element,transparency,10,3.6,1.5
+2024,both,failing element,acidity,9,3.2,4.2
+2018,DYJ,pressure,sewage_works,99,76.2,85.8
+2018,DYJ,pressure,farming,96,73.8,81.4
+2018,DYJ,pressure,households_without_sewer,96,73.8,84.2
+2018,DYJ,pressure,other_human,67,51.5,48.5
+2018,DYJ,pressure,air_deposition,42,32.3,34.9
+2018,DYJ,pressure,barriers,26,20.0,22.4
+2018,DYJ,pressure,channel_works,15,11.5,16.5
+2018,DYJ,pressure,fish_ponds,7,5.4,8.4
+2018,DYJ,pressure,flow_change,4,3.1,4.0
+2018,DYJ,pressure,legacy,2,1.5,0.4
+2018,DYJ,pressure,storm_overflows,2,1.5,1.4
+2018,DYJ,pressure,contaminated_sites,1,0.8,0.3
+2018,DYJ,pressure,forestry,1,0.8,0.5
+2018,DYJ,pressure,unknown,1,0.8,0.0
+2018,MOV,pressure,households_without_sewer,88,59.1,69.9
+2018,MOV,pressure,farming,80,53.7,60.8
+2018,MOV,pressure,sewage_works,80,53.7,68.8
+2018,MOV,pressure,air_deposition,71,47.7,59.0
+2018,MOV,pressure,other_human,59,39.6,50.6
+2018,MOV,pressure,barriers,24,16.1,20.5
+2018,MOV,pressure,channel_works,21,14.1,18.4
+2018,MOV,pressure,storm_overflows,6,4.0,4.3
+2018,MOV,pressure,industry,3,2.0,2.2
+2018,MOV,pressure,flow_change,2,1.3,1.4
+2018,MOV,pressure,contaminated_sites,1,0.7,0.2
+2018,MOV,pressure,forestry,1,0.7,0.4
+2018,both,pressure,households_without_sewer,184,65.9,77.5
+2018,both,pressure,sewage_works,179,64.2,77.8
+2018,both,pressure,farming,176,63.1,71.7
+2018,both,pressure,other_human,126,45.2,49.5
+2018,both,pressure,air_deposition,113,40.5,46.2
+2018,both,pressure,barriers,50,17.9,21.5
+2018,both,pressure,channel_works,36,12.9,17.4
+2018,both,pressure,storm_overflows,8,2.9,2.8
+2018,both,pressure,fish_ponds,7,2.5,4.5
+2018,both,pressure,flow_change,6,2.2,2.8
+2018,both,pressure,industry,3,1.1,1.0
+2018,both,pressure,contaminated_sites,2,0.7,0.3
+2018,both,pressure,forestry,2,0.7,0.5
+2018,both,pressure,legacy,2,0.7,0.2
+2018,both,pressure,unknown,1,0.4,0.0
+2024,DYJ,pressure,sewage_works,99,76.2,86.6
+2024,DYJ,pressure,households_without_sewer,97,74.6,85.1
+2024,DYJ,pressure,farming,94,72.3,78.4
+2024,DYJ,pressure,air_deposition,41,31.5,34.2
+2024,DYJ,pressure,unknown,31,23.8,26.7
+2024,DYJ,pressure,barriers,24,18.5,19.3
+2024,DYJ,pressure,storm_overflows,19,14.6,21.7
+2024,DYJ,pressure,other_human,17,13.1,6.6
+2024,DYJ,pressure,channel_works,12,9.2,13.7
+2024,DYJ,pressure,fish_ponds,7,5.4,8.4
+2024,DYJ,pressure,flow_change,4,3.1,4.0
+2024,DYJ,pressure,industry,3,2.3,2.1
+2024,DYJ,pressure,contaminated_sites,1,0.8,0.3
+2024,MOV,pressure,households_without_sewer,96,64.4,72.2
+2024,MOV,pressure,air_deposition,92,61.7,66.5
+2024,MOV,pressure,sewage_works,85,57.0,71.9
+2024,MOV,pressure,farming,75,50.3,59.1
+2024,MOV,pressure,unknown,51,34.2,45.2
+2024,MOV,pressure,barriers,23,15.4,23.1
+2024,MOV,pressure,channel_works,19,12.8,18.1
+2024,MOV,pressure,other_human,16,10.7,13.6
+2024,MOV,pressure,storm_overflows,13,8.7,10.0
+2024,MOV,pressure,industry,4,2.7,3.0
+2024,MOV,pressure,flow_change,2,1.3,1.4
+2024,MOV,pressure,contaminated_sites,1,0.7,0.2
+2024,both,pressure,households_without_sewer,193,69.2,79.1
+2024,both,pressure,sewage_works,184,65.9,79.7
+2024,both,pressure,farming,169,60.6,69.3
+2024,both,pressure,air_deposition,133,47.7,49.4
+2024,both,pressure,unknown,82,29.4,35.4
+2024,both,pressure,barriers,47,16.8,21.0
+2024,both,pressure,other_human,33,11.8,9.9
+2024,both,pressure,storm_overflows,32,11.5,16.2
+2024,both,pressure,channel_works,31,11.1,15.8
+2024,both,pressure,fish_ponds,7,2.5,4.5
+2024,both,pressure,industry,7,2.5,2.5
+2024,both,pressure,flow_change,6,2.2,2.8
+2024,both,pressure,contaminated_sites,2,0.7,0.3
+2018,DYJ,pressure behind biology,sewage_works,88,67.7,79.8
+2018,DYJ,pressure behind biology,households_without_sewer,83,63.8,77.6
+2018,DYJ,pressure behind biology,barriers,18,13.8,18.3
+2018,DYJ,pressure behind biology,channel_works,15,11.5,16.5
+2018,DYJ,pressure behind biology,other_human,10,7.7,2.6
+2018,DYJ,pressure behind biology,fish_ponds,7,5.4,8.4
+2018,DYJ,pressure behind biology,flow_change,4,3.1,4.0
+2018,DYJ,pressure behind biology,farming,3,2.3,2.3
+2018,DYJ,pressure behind biology,storm_overflows,1,0.8,0.9
+2018,MOV,pressure behind biology,sewage_works,68,45.6,61.4
+2018,MOV,pressure behind biology,households_without_sewer,58,38.9,46.7
+2018,MOV,pressure behind biology,barriers,22,14.8,19.7
+2018,MOV,pressure behind biology,channel_works,21,14.1,18.4
+2018,MOV,pressure behind biology,farming,9,6.0,3.2
+2018,MOV,pressure behind biology,other_human,5,3.4,2.2
+2018,MOV,pressure behind biology,storm_overflows,3,2.0,2.9
+2018,MOV,pressure behind biology,flow_change,1,0.7,1.3
+2018,MOV,pressure behind biology,forestry,1,0.7,0.4
+2018,MOV,pressure behind biology,industry,1,0.7,1.1
+2018,both,pressure behind biology,sewage_works,156,55.9,71.1
+2018,both,pressure behind biology,households_without_sewer,141,50.5,63.1
+2018,both,pressure behind biology,barriers,40,14.3,19.0
+2018,both,pressure behind biology,channel_works,36,12.9,17.4
+2018,both,pressure behind biology,other_human,15,5.4,2.4
+2018,both,pressure behind biology,farming,12,4.3,2.7
+2018,both,pressure behind biology,fish_ponds,7,2.5,4.5
+2018,both,pressure behind biology,flow_change,5,1.8,2.7
+2018,both,pressure behind biology,storm_overflows,4,1.4,1.8
+2018,both,pressure behind biology,forestry,1,0.4,0.2
+2018,both,pressure behind biology,industry,1,0.4,0.5
+2024,DYJ,pressure behind biology,households_without_sewer,74,56.9,67.1
+2024,DYJ,pressure behind biology,sewage_works,74,56.9,68.3
+2024,DYJ,pressure behind biology,barriers,15,11.5,13.8
+2024,DYJ,pressure behind biology,channel_works,9,6.9,10.7
+2024,DYJ,pressure behind biology,fish_ponds,7,5.4,8.4
+2024,DYJ,pressure behind biology,flow_change,4,3.1,4.0
+2024,DYJ,pressure behind biology,other_human,3,2.3,0.2
+2024,DYJ,pressure behind biology,farming,2,1.5,1.4
+2024,DYJ,pressure behind biology,storm_overflows,1,0.8,0.9
+2024,MOV,pressure behind biology,sewage_works,66,44.3,61.7
+2024,MOV,pressure behind biology,households_without_sewer,55,36.9,44.8
+2024,MOV,pressure behind biology,barriers,20,13.4,17.4
+2024,MOV,pressure behind biology,channel_works,19,12.8,18.1
+2024,MOV,pressure behind biology,farming,7,4.7,2.6
+2024,MOV,pressure behind biology,flow_change,2,1.3,1.4
+2024,MOV,pressure behind biology,storm_overflows,2,1.3,1.6
+2024,MOV,pressure behind biology,industry,1,0.7,1.1
+2024,both,pressure behind biology,sewage_works,140,50.2,65.2
+2024,both,pressure behind biology,households_without_sewer,129,46.2,56.6
+2024,both,pressure behind biology,barriers,35,12.5,15.5
+2024,both,pressure behind biology,channel_works,28,10.0,14.2
+2024,both,pressure behind biology,farming,9,3.2,2.0
+2024,both,pressure behind biology,fish_ponds,7,2.5,4.5
+2024,both,pressure behind biology,flow_change,6,2.2,2.8
+2024,both,pressure behind biology,other_human,3,1.1,0.1
+2024,both,pressure behind biology,storm_overflows,3,1.1,1.2
+2024,both,pressure behind biology,industry,1,0.4,0.5
+2018,DYJ,pressure behind phosphorus,sewage_works,95,73.1,82.6
+2018,DYJ,pressure behind phosphorus,households_without_sewer,85,65.4,74.6
+2018,DYJ,pressure behind phosphorus,farming,61,46.9,49.8
+2018,DYJ,pressure behind phosphorus,other_human,11,8.5,3.4
+2018,DYJ,pressure behind phosphorus,fish_ponds,4,3.1,2.4
+2018,DYJ,pressure behind phosphorus,barriers,1,0.8,0.2
+2018,DYJ,pressure behind phosphorus,contaminated_sites,1,0.8,0.3
+2018,DYJ,pressure behind phosphorus,flow_change,1,0.8,0.2
+2018,DYJ,pressure behind phosphorus,storm_overflows,1,0.8,0.9
+2018,MOV,pressure behind phosphorus,sewage_works,77,51.7,67.5
+2018,MOV,pressure behind phosphorus,households_without_sewer,76,51.0,62.6
+2018,MOV,pressure behind phosphorus,farming,56,37.6,46.0
+2018,MOV,pressure behind phosphorus,industry,3,2.0,2.2
+2018,MOV,pressure behind phosphorus,storm_overflows,2,1.3,0.9
+2018,MOV,pressure behind phosphorus,other_human,1,0.7,0.2
+2018,both,pressure behind phosphorus,sewage_works,172,61.6,75.5
+2018,both,pressure behind phosphorus,households_without_sewer,161,57.7,69.0
+2018,both,pressure behind phosphorus,farming,117,41.9,48.0
+2018,both,pressure behind phosphorus,other_human,12,4.3,1.9
+2018,both,pressure behind phosphorus,fish_ponds,4,1.4,1.3
+2018,both,pressure behind phosphorus,industry,3,1.1,1.0
+2018,both,pressure behind phosphorus,storm_overflows,3,1.1,0.9
+2018,both,pressure behind phosphorus,barriers,1,0.4,0.1
+2018,both,pressure behind phosphorus,contaminated_sites,1,0.4,0.2
+2018,both,pressure behind phosphorus,flow_change,1,0.4,0.1
+2024,DYJ,pressure behind phosphorus,sewage_works,92,70.8,82.1
+2024,DYJ,pressure behind phosphorus,households_without_sewer,85,65.4,75.4
+2024,DYJ,pressure behind phosphorus,farming,60,46.2,49.7
+2024,DYJ,pressure behind phosphorus,other_human,6,4.6,1.9
+2024,DYJ,pressure behind phosphorus,fish_ponds,4,3.1,2.4
+2024,DYJ,pressure behind phosphorus,industry,3,2.3,2.1
+2024,DYJ,pressure behind phosphorus,barriers,1,0.8,0.2
+2024,DYJ,pressure behind phosphorus,contaminated_sites,1,0.8,0.3
+2024,DYJ,pressure behind phosphorus,flow_change,1,0.8,0.2
+2024,DYJ,pressure behind phosphorus,storm_overflows,1,0.8,0.9
+2024,MOV,pressure behind phosphorus,sewage_works,79,53.0,69.5
+2024,MOV,pressure behind phosphorus,households_without_sewer,78,52.3,63.4
+2024,MOV,pressure behind phosphorus,farming,59,39.6,47.1
+2024,MOV,pressure behind phosphorus,industry,3,2.0,2.2
+2024,MOV,pressure behind phosphorus,storm_overflows,2,1.3,0.9
+2024,both,pressure behind phosphorus,sewage_works,171,61.3,76.2
+2024,both,pressure behind phosphorus,households_without_sewer,163,58.4,69.8
+2024,both,pressure behind phosphorus,farming,119,42.7,48.5
+2024,both,pressure behind phosphorus,industry,6,2.2,2.1
+2024,both,pressure behind phosphorus,other_human,6,2.2,1.0
+2024,both,pressure behind phosphorus,fish_ponds,4,1.4,1.3
+2024,both,pressure behind phosphorus,storm_overflows,3,1.1,0.9
+2024,both,pressure behind phosphorus,barriers,1,0.4,0.1
+2024,both,pressure behind phosphorus,contaminated_sites,1,0.4,0.2
+2024,both,pressure behind phosphorus,flow_change,1,0.4,0.1
+2026,DYJ,significant problem,barriers,130,100.0,100.0
+2026,DYJ,significant problem,farm_fertiliser,125,96.2,97.5
+2026,DYJ,significant problem,households_without_sewer,114,87.7,95.1
+2026,DYJ,significant problem,drought,102,78.5,85.3
+2026,DYJ,significant problem,sewage_below_2000,93,71.5,77.9
+2026,DYJ,significant problem,storm_overflows,84,64.6,80.8
+2026,DYJ,significant problem,farm_pesticides,48,36.9,41.8
+2026,DYJ,significant problem,air_deposition,41,31.5,43.0
+2026,DYJ,significant problem,sewage_above_2000,36,27.7,41.0
+2026,DYJ,significant problem,flow_change,33,25.4,27.4
+2026,DYJ,significant problem,flood_risk,30,23.1,34.0
+2026,DYJ,significant problem,channel_works,28,21.5,25.9
+2026,DYJ,significant problem,fish_ponds,23,17.7,17.8
+2026,DYJ,significant problem,contaminated_sites,17,13.1,22.4
+2026,DYJ,significant problem,abstraction,10,7.7,15.5
+2026,DYJ,significant problem,hydropower,10,7.7,15.5
+2026,DYJ,significant problem,industry,4,3.1,2.4
+2026,DYJ,significant problem,mine_water,0,0.0,0.0
+2026,DYJ,significant problem,mining,0,0.0,0.0
+2026,DYJ,significant problem,other,0,0.0,0.0
+2026,MOV,significant problem,households_without_sewer,115,77.2,87.3
+2026,MOV,significant problem,drought,115,77.2,80.8
+2026,MOV,significant problem,air_deposition,106,71.1,83.1
+2026,MOV,significant problem,farm_fertiliser,93,62.4,73.3
+2026,MOV,significant problem,barriers,87,58.4,65.9
+2026,MOV,significant problem,storm_overflows,85,57.0,75.8
+2026,MOV,significant problem,sewage_below_2000,65,43.6,54.1
+2026,MOV,significant problem,flood_risk,62,41.6,55.5
+2026,MOV,significant problem,farm_pesticides,42,28.2,36.3
+2026,MOV,significant problem,sewage_above_2000,33,22.1,36.5
+2026,MOV,significant problem,channel_works,22,14.8,18.9
+2026,MOV,significant problem,contaminated_sites,17,11.4,11.5
+2026,MOV,significant problem,flow_change,13,8.7,5.8
+2026,MOV,significant problem,abstraction,8,5.4,7.7
+2026,MOV,significant problem,hydropower,8,5.4,7.7
+2026,MOV,significant problem,industry,5,3.4,7.0
+2026,MOV,significant problem,fish_ponds,1,0.7,0.0
+2026,MOV,significant problem,mine_water,0,0.0,0.0
+2026,MOV,significant problem,mining,0,0.0,0.0
+2026,MOV,significant problem,other,0,0.0,0.0
+2026,both,significant problem,households_without_sewer,229,82.1,91.4
+2026,both,significant problem,farm_fertiliser,218,78.1,86.1
+2026,both,significant problem,barriers,217,77.8,84.0
+2026,both,significant problem,drought,217,77.8,83.2
+2026,both,significant problem,storm_overflows,169,60.6,78.4
+2026,both,significant problem,sewage_below_2000,158,56.6,66.7
+2026,both,significant problem,air_deposition,147,52.7,61.9
+2026,both,significant problem,flood_risk,92,33.0,44.1
+2026,both,significant problem,farm_pesticides,90,32.3,39.2
+2026,both,significant problem,sewage_above_2000,69,24.7,38.9
+2026,both,significant problem,channel_works,50,17.9,22.6
+2026,both,significant problem,flow_change,46,16.5,17.2
+2026,both,significant problem,contaminated_sites,34,12.2,17.3
+2026,both,significant problem,fish_ponds,24,8.6,9.4
+2026,both,significant problem,abstraction,18,6.5,11.9
+2026,both,significant problem,hydropower,18,6.5,11.9
+2026,both,significant problem,industry,9,3.2,4.5
+2026,both,significant problem,mine_water,0,0.0,0.0
+2026,both,significant problem,mining,0,0.0,0.0
+2026,both,significant problem,other,0,0.0,0.0
+2018,DYJ,substance,fluoranthene,38,29.2,33.4
+2018,DYJ,substance,alachlor metabolites,35,26.9,28.2
+2018,DYJ,substance,manganese,28,21.5,27.2
+2018,DYJ,substance,benzo(ghi)perylene,21,16.2,19.2
+2018,DYJ,substance,benzo(b)fluoranthene,16,12.3,14.5
+2018,DYJ,substance,benzo(a)pyrene,14,10.8,15.3
+2018,DYJ,substance,NTA,13,10.0,16.2
+2018,DYJ,substance,EDTA,12,9.2,15.7
+2018,DYJ,substance,metolachlor and metabolites,12,9.2,9.2
+2018,DYJ,substance,mercury,10,7.7,10.2
+2018,DYJ,substance,AOX,9,6.9,8.6
+2018,DYJ,substance,iron,9,6.9,10.1
+2018,DYJ,substance,bisphenol A,5,3.8,2.8
+2018,DYJ,substance,hexachlorcyklohexan,4,3.1,5.0
+2018,DYJ,substance,boron,3,2.3,3.2
+2018,DYJ,substance,brominated diphenyl ethers,3,2.3,2.7
+2018,DYJ,substance,isoproturon,3,2.3,3.1
+2018,DYJ,substance,MCPA,2,1.5,1.3
+2018,DYJ,substance,acetochlor a jeho metabolity,2,1.5,0.4
+2018,DYJ,substance,benzo(k)fluoranthene,2,1.5,1.4
+2018,DYJ,substance,lindan,2,1.5,1.2
+2018,DYJ,substance,selenium,2,1.5,1.4
+2018,DYJ,substance,terbutylazin a jeho metabolity,2,1.5,2.1
+2018,DYJ,substance,chlorotoluron,1,0.8,0.3
+2018,DYJ,substance,chlorpyrifos (chlorpyrifos- ethyl),1,0.8,1.3
+2018,DYJ,substance,fenitrotion,1,0.8,1.4
+2018,DYJ,substance,fention,1,0.8,0.9
+2018,DYJ,substance,metazachlor,1,0.8,1.3
+2018,MOV,substance,fluoranthene,66,44.3,53.2
+2018,MOV,substance,bisphenol A,35,23.5,23.1
+2018,MOV,substance,benzo(ghi)perylene,28,18.8,21.4
+2018,MOV,substance,benzo(b)fluoranthene,25,16.8,20.1
+2018,MOV,substance,alachlor metabolites,16,10.7,9.4
+2018,MOV,substance,benzo(a)pyrene,14,9.4,9.7
+2018,MOV,substance,manganese,10,6.7,6.0
+2018,MOV,substance,EDTA,8,5.4,10.7
+2018,MOV,substance,benzo(k)fluoranthene,7,4.7,5.3
+2018,MOV,substance,NTA,6,4.0,6.0
+2018,MOV,substance,mercury,6,4.0,8.1
+2018,MOV,substance,metolachlor and metabolites,4,2.7,2.6
+2018,MOV,substance,AOX,3,2.0,2.7
+2018,MOV,substance,MCPA,3,2.0,2.0
+2018,MOV,substance,boron,2,1.3,2.3
+2018,MOV,substance,fenantren,2,1.3,3.9
+2018,MOV,substance,iron,2,1.3,1.7
+2018,MOV,substance,"1,2-cis-dichloreten",1,0.7,0.3
+2018,MOV,substance,"2,4-dichlorfenoxyoctová kyselina (2,4-D)",1,0.7,0.3
+2018,MOV,substance,baryum,1,0.7,0.5
+2018,MOV,substance,brominated diphenyl ethers,1,0.7,3.7
+2018,MOV,substance,chlorotoluron,1,0.7,0.6
+2018,MOV,substance,chlorpyrifos (chlorpyrifos- ethyl),1,0.7,0.6
+2018,MOV,substance,fention,1,0.7,0.4
+2018,MOV,substance,hexazinon,1,0.7,0.5
+2018,MOV,substance,hliník,1,0.7,1.2
+2018,MOV,substance,kadmium a jeho sloučeniny - rozpuštěné,1,0.7,0.2
+2018,MOV,substance,metazachlor,1,0.7,0.7
+2018,MOV,substance,nonylphenol,1,0.7,0.4
+2018,MOV,substance,pyren,1,0.7,0.4
+2018,MOV,substance,tenzidy aniontové (PAL),1,0.7,0.6
+2018,MOV,substance,uhlovodíky C10-C40,1,0.7,0.6
+2018,both,substance,fluoranthene,104,37.3,42.7
+2018,both,substance,alachlor metabolites,51,18.3,19.3
+2018,both,substance,benzo(ghi)perylene,49,17.6,20.2
+2018,both,substance,benzo(b)fluoranthene,41,14.7,17.2
+2018,both,substance,bisphenol A,40,14.3,12.4
+2018,both,substance,manganese,38,13.6,17.2
+2018,both,substance,benzo(a)pyrene,28,10.0,12.7
+2018,both,substance,EDTA,20,7.2,13.3
+2018,both,substance,NTA,19,6.8,11.4
+2018,both,substance,mercury,16,5.7,9.2
+2018,both,substance,metolachlor and metabolites,16,5.7,6.1
+2018,both,substance,AOX,12,4.3,5.8
+2018,both,substance,iron,11,3.9,6.2
+2018,both,substance,benzo(k)fluoranthene,9,3.2,3.2
+2018,both,substance,MCPA,5,1.8,1.7
+2018,both,substance,boron,5,1.8,2.8
+2018,both,substance,brominated diphenyl ethers,4,1.4,3.2
+2018,both,substance,hexachlorcyklohexan,4,1.4,2.6
+2018,both,substance,isoproturon,3,1.1,1.7
+2018,both,substance,acetochlor a jeho metabolity,2,0.7,0.2
+2018,both,substance,chlorotoluron,2,0.7,0.5
+2018,both,substance,chlorpyrifos (chlorpyrifos- ethyl),2,0.7,1.0
+2018,both,substance,fenantren,2,0.7,1.8
+2018,both,substance,fention,2,0.7,0.7
+2018,both,substance,lindan,2,0.7,0.6
+2018,both,substance,metazachlor,2,0.7,1.0
+2018,both,substance,selenium,2,0.7,0.7
+2018,both,substance,terbutylazin a jeho metabolity,2,0.7,1.1
+2018,both,substance,"1,2-cis-dichloreten",1,0.4,0.1
+2018,both,substance,"2,4-dichlorfenoxyoctová kyselina (2,4-D)",1,0.4,0.1
+2018,both,substance,baryum,1,0.4,0.3
+2018,both,substance,fenitrotion,1,0.4,0.7
+2018,both,substance,hexazinon,1,0.4,0.3
+2018,both,substance,hliník,1,0.4,0.6
+2018,both,substance,kadmium a jeho sloučeniny - rozpuštěné,1,0.4,0.1
+2018,both,substance,nonylphenol,1,0.4,0.2
+2018,both,substance,pyren,1,0.4,0.2
+2018,both,substance,tenzidy aniontové (PAL),1,0.4,0.3
+2018,both,substance,uhlovodíky C10-C40,1,0.4,0.3
+2024,DYJ,substance,iron,41,31.5,45.0
+2024,DYJ,substance,fluoranthene,36,27.7,30.5
+2024,DYJ,substance,benzo(ghi)perylene,30,23.1,28.8
+2024,DYJ,substance,AOX,24,18.5,23.3
+2024,DYJ,substance,benzo(b)fluoranthene,22,16.9,17.4
+2024,DYJ,substance,benzo(a)pyrene,21,16.2,18.3
+2024,DYJ,substance,manganese,19,14.6,19.0
+2024,DYJ,substance,EDTA,17,13.1,19.4
+2024,DYJ,substance,alachlor metabolites,14,10.8,9.9
+2024,DYJ,substance,NTA,13,10.0,15.9
+2024,DYJ,substance,bisphenol A,5,3.8,3.7
+2024,DYJ,substance,metolachlor and metabolites,5,3.8,3.0
+2024,DYJ,substance,nonylphenol,5,3.8,5.1
+2024,DYJ,substance,boron,4,3.1,4.0
+2024,DYJ,substance,mercury,4,3.1,1.2
+2024,DYJ,substance,mercury in biota,4,3.1,2.8
+2024,DYJ,substance,selenium,4,3.1,3.0
+2024,DYJ,substance,DICHLORVOS,3,2.3,1.5
+2024,DYJ,substance,benzo(k)fluoranthene,3,2.3,2.5
+2024,DYJ,substance,FENITROTHION,2,1.5,1.3
+2024,DYJ,substance,HCH,2,1.5,1.0
+2024,DYJ,substance,MCPA,2,1.5,1.9
+2024,DYJ,substance,brominated diphenyl ethers,2,1.5,2.5
+2024,DYJ,substance,"2,4-DCPA",1,0.8,1.0
+2024,DYJ,substance,CHLORPYRIFOS,1,0.8,0.2
+2024,DYJ,substance,CYPERMETHRIN,1,0.8,1.0
+2024,DYJ,substance,FENANTREN,1,0.8,0.7
+2024,DYJ,substance,G-HCH,1,0.8,0.6
+2024,DYJ,substance,HBCDD,1,0.8,1.1
+2024,DYJ,substance,PYREN,1,0.8,0.7
+2024,DYJ,substance,TBA-MB,1,0.8,0.7
+2024,MOV,substance,fluoranthene,76,51.0,59.0
+2024,MOV,substance,benzo(ghi)perylene,70,47.0,53.2
+2024,MOV,substance,benzo(b)fluoranthene,60,40.3,47.8
+2024,MOV,substance,benzo(a)pyrene,40,26.8,26.8
+2024,MOV,substance,benzo(k)fluoranthene,19,12.8,13.5
+2024,MOV,substance,EDTA,16,10.7,19.3
+2024,MOV,substance,NTA,9,6.0,7.8
+2024,MOV,substance,PFOS,9,6.0,8.5
+2024,MOV,substance,alachlor metabolites,8,5.4,4.9
+2024,MOV,substance,bisphenol A,7,4.7,5.3
+2024,MOV,substance,nonylphenol,7,4.7,5.6
+2024,MOV,substance,manganese,5,3.4,4.1
+2024,MOV,substance,AOX,4,2.7,3.2
+2024,MOV,substance,PYREN,4,2.7,2.3
+2024,MOV,substance,mercury,3,2.0,0.6
+2024,MOV,substance,metolachlor and metabolites,3,2.0,1.5
+2024,MOV,substance,C10-C40,2,1.3,1.0
+2024,MOV,substance,HBCDD,2,1.3,3.9
+2024,MOV,substance,MCPA,2,1.3,1.4
+2024,MOV,substance,boron,2,1.3,2.3
+2024,MOV,substance,iron,2,1.3,1.3
+2024,MOV,substance,BA,1,0.7,0.5
+2024,MOV,substance,CD-R,1,0.7,0.2
+2024,MOV,substance,CHLORPYRIFOS,1,0.7,1.5
+2024,MOV,substance,CYPERMETHRIN,1,0.7,0.6
+2024,MOV,substance,DICHLORVOS,1,0.7,0.1
+2024,MOV,substance,MO,1,0.7,0.4
+2024,MOV,substance,PCDD_PCDF_PCB-DL,1,0.7,0.5
+2024,MOV,substance,brominated diphenyl ethers,1,0.7,0.7
+2024,MOV,substance,mercury in biota,1,0.7,0.7
+2024,both,substance,fluoranthene,112,40.1,43.9
+2024,both,substance,benzo(ghi)perylene,100,35.8,40.3
+2024,both,substance,benzo(b)fluoranthene,82,29.4,31.7
+2024,both,substance,benzo(a)pyrene,61,21.9,22.3
+2024,both,substance,iron,43,15.4,24.4
+2024,both,substance,EDTA,33,11.8,19.4
+2024,both,substance,AOX,28,10.0,13.8
+2024,both,substance,manganese,24,8.6,12.0
+2024,both,substance,NTA,22,7.9,12.1
+2024,both,substance,alachlor metabolites,22,7.9,7.6
+2024,both,substance,benzo(k)fluoranthene,22,7.9,7.7
+2024,both,substance,bisphenol A,12,4.3,4.4
+2024,both,substance,nonylphenol,12,4.3,5.3
+2024,both,substance,PFOS,9,3.2,4.0
+2024,both,substance,metolachlor and metabolites,8,2.9,2.3
+2024,both,substance,mercury,7,2.5,0.9
+2024,both,substance,boron,6,2.2,3.2
+2024,both,substance,PYREN,5,1.8,1.4
+2024,both,substance,mercury in biota,5,1.8,1.8
+2024,both,substance,DICHLORVOS,4,1.4,0.9
+2024,both,substance,MCPA,4,1.4,1.7
+2024,both,substance,selenium,4,1.4,1.6
+2024,both,substance,HBCDD,3,1.1,2.4
+2024,both,substance,brominated diphenyl ethers,3,1.1,1.6
+2024,both,substance,C10-C40,2,0.7,0.5
+2024,both,substance,CHLORPYRIFOS,2,0.7,0.8
+2024,both,substance,CYPERMETHRIN,2,0.7,0.8
+2024,both,substance,FENITROTHION,2,0.7,0.7
+2024,both,substance,HCH,2,0.7,0.6
+2024,both,substance,"2,4-DCPA",1,0.4,0.5
+2024,both,substance,BA,1,0.4,0.3
+2024,both,substance,CD-R,1,0.4,0.1
+2024,both,substance,FENANTREN,1,0.4,0.4
+2024,both,substance,G-HCH,1,0.4,0.3
+2024,both,substance,MO,1,0.4,0.2
+2024,both,substance,PCDD_PCDF_PCB-DL,1,0.4,0.2
+2024,both,substance,TBA-MB,1,0.4,0.3

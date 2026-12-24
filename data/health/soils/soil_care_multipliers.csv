@@ -1,0 +1,12 @@
+name,meaning,low,central,high,unit,basis,time_to_build_up
+runoff_cut,less fast runoff of heavy rain on arable land under soil care (care_rain in voda/model/health.py),0,0.30,0.55,share,"plots -55, -25 and +13 % (mulch), -49, -60 and +21 % (no-till); none on clay-rich soil: use runoff_cut_central per uid",first season with 30 % cover
+runoff_cut_track,"the same from controlled traffic alone (tracks on 35 instead of 70 % of the field), cloudburst",0,0.2,0.36,share,"our sum from Czech simulator runs (runoff 9 % outside tracks, 42 % in them); the 70 % is an assumption",first season
+soil_evaporation_cut,less evaporation of bare soil,0,0.15,0.30,share,30 % cover x FAO-56 rule (5 % per 10 % cover); 0 in the soil model at continental sites; 0.30 needs 8 t/ha of residue,"first season, falls as straw rots"
+mulch_strength,the same as strength of the mulch rule in voda/model/health.py (cover 0.6),0,0.5,1.0,share,0.15 / 0.30,same
+plant_water_gain,more plant-available water in the root zone (care_awc in voda/model/health.py),0,0.01,0.05,share,see the sum in README; 0.05 needs a broken plough pan and deeper roots as well (assumption),20 years or more
+percolation_capacity,largest seepage through the subsoil (cperc),1,1,1,factor,set by the rock; no study of soil care on it,
+seepage_check,change of yearly seepage under a cared field: the model result should stay inside,-0.10,0.05,0.10,share,"model study -10 %, lysimeters +10 % (p 0.02) and +8 % (not significant)",first years
+cover_crop_drink,"water a green cover crop takes from autumn seepage, only on fields left bare before a spring crop",0,10,27,mm a year,27 is the meta-analysis mean; lower here because frost kills mustard and phacelia (assumption),each year it is sown
+erosion_cut,less soil loss from arable land,0.4,0.7,0.9,share,"plots -38, -70, -90 % (mulch)",first season
+phosphorus_cut_bound,less phosphorus bound to mud,0.4,0.7,0.9,share,"plots -44, -71, -88 %",first season
+phosphorus_cut_total,"less phosphorus in runoff, dissolved included",0.2,0.5,0.7,share,assumption: bound cut minus the rise of dissolved P (Daryanto 2017),first season

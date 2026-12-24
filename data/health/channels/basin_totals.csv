@@ -1,0 +1,50 @@
+what,value,unit,kind
+"streams mapped in Czechia, open channel",26336.891,km,measured
+of which straightened (rule),10265.2683,km,derived
+of which straightened (rule),0.3898,share,derived
+piped underground (ZABAGED),903.5245,km,measured
+"restorable: straightened, bank strips under 20 % built-up",9412.5198,km,derived
+"extra channel length if restored, low",705.6375,km,derived
+"bed raised, mean over restorable length, low",0.0698,m,derived
+"re-wetted soil water, low",0.2409,mil. m3,derived
+"re-wetted soil water per restored km, low",25.5916,m3/km,derived
+"change of bankfull channel volume, low",-7.8072,mil. m3,derived
+"extra channel length if restored, central",1469.828,km,derived
+"bed raised, mean over restorable length, central",0.1998,m,derived
+"re-wetted soil water, central",3.8682,mil. m3,derived
+"re-wetted soil water per restored km, central",410.9684,m3/km,derived
+"change of bankfull channel volume, central",-20.7599,mil. m3,derived
+"extra channel length if restored, high",2685.8247,km,derived
+"bed raised, mean over restorable length, high",0.4539,m,derived
+"re-wetted soil water, high",29.0057,mil. m3,derived
+"re-wetted soil water per restored km, high",3081.611,m3/km,derived
+"change of bankfull channel volume, high",-36.2497,mil. m3,derived
+"valley floor beside restorable reaches (<1 m, not built-up)",1484.1525,km2,derived
+bankfull volume of all channels today,393.9224,mil. m3,derived
+"valley floor < 1 m above bank level, whole basin",3610.7969,km2,derived
+"valley floor < 2 m above bank level, whole basin",4313.4256,km2,derived
+"valley floor < 1 m, streams over 5 km2 only",1666.0419,km2,derived
+land cover of the valley floor < 1 m: tree,0.3289,share,derived
+land cover of the valley floor < 1 m: grass,0.1667,share,derived
+land cover of the valley floor < 1 m: arable,0.4048,share,derived
+land cover of the valley floor < 1 m: built,0.0562,share,derived
+land cover of the valley floor < 1 m: bare,0.0004,share,derived
+land cover of the valley floor < 1 m: water,0.0429,share,derived
+water on the unbuilt valley floor at 0.3 m,975.8593,mil. m3,derived
+water on the unbuilt valley floor at 0.5 m,1626.4322,mil. m3,derived
+"official flood zone, 5-year flood",389.2444,km2,measured
+"official flood zone, 20-year flood",818.59,km2,measured
+"official flood zone, 100-year flood",1354.1163,km2,measured
+"official flood zone, largest recorded flood",1037.9725,km2,measured
+floor of the main rivers checked for dikes,975.8206,km2,derived
+of which behind dikes or road banks,461.99,km2,derived
+of which behind them and outside the 20-year zone,297.4237,km2,derived
+of which behind them and outside the 100-year zone,155.135,km2,derived
+of the checked floor inside the 100-year zone,696.1525,km2,derived
+of the checked floor inside the 20-year zone,433.3988,km2,derived
+river banks checked for dikes,1884.2,km of bank,measured
+of which with a dike-like crest within 390 m,430.85,km of bank,derived
+"trees on the 20 m bank strips, WorldCover",0.637,share,measured
+"trees on the 20 m bank strips, calibrated on lidar",0.447,share,derived
+"streams with no tree on either strip, WorldCover",5839.3071,km,measured
+"streams with at least one bare bank, WorldCover",9457.1659,km,measured
