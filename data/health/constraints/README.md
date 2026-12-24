@@ -63,6 +63,7 @@ FROM LITERATURE (all read as search extracts, not in full)
 * Slides: good where surveyed. 19 of the 83 revised core catchments and 104 of the 249 kept in the plan lie mostly outside surveyed sheets.
 * The verdict depends on our thresholds: 10 to 33 of the 97 Czech core catchments dropped (14 as used), see `verdict_sensitivity.csv`. It is a desk filter; each site needs an engineering geologist.
 * Valley floor: 1:50 000 map and coarse terrain. With the mapped fills alone 5.8 instead of 6.5 mil. m3 fit.
+* The susceptibility map does not replace the register: 41 % of the mapped slide area lies in its low class, 42 % in its high class.
 * Buildings from satellite land cover; roads, pipes and flood safety not checked.
 
 ## Not obtained

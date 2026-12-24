@@ -1,0 +1,18 @@
+{
+ "stations": 58,
+ "discharge_a": 400.2,
+ "discharge_b": 225.55,
+ "flow_a": 1.3338194067643336,
+ "flow_b": 1.1108756104177973,
+ "median_ratio_measured": 0.6809466704411283,
+ "median_ratio_model": 0.8187064275843707,
+ "spearman": 0.1252268602540835,
+ "measured_most_people": 0.6710526315789472,
+ "model_most_people": 0.7845102118316569,
+ "measured_least_people": 0.71484375,
+ "model_least_people": 0.8536117096171407,
+ "fell": 0.9310344827586207,
+ "within_30pct": 0.6206896551724138,
+ "level_ratio": 1.0230093947810408,
+ "level_spearman": 0.7860219026728703
+}

@@ -15,3 +15,7 @@ data/results/hist_reservoir_volume_daily.parquet
 data/results/runs/fut_*/
 data/results/goals/*_reaches.parquet
 data/results/feasible/*.parquet
+data/results/health/*_reaches.parquet
+data/results/health/*_q.parquet
+data/results/health/*_units.parquet
+data/results/health/singles_*.npz

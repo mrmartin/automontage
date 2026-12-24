@@ -343,6 +343,7 @@ def counts(only=None):
             return nd.map_coordinates(a, np.meshgrid(ey, ex, indexing="ij"), order=1, mode="nearest")
         inu = rasterize([(geom, 1)], (ny, nx), transform=tr, dtype=np.uint8) == 1
         z = grid(dem, 1)
+        void = grid(dem) < -100                   # two units abroad reach past the edge of the terrain grid
         gy, gx = np.gradient(nd.gaussian_filter(z, 1.5), C)
         deg = np.degrees(np.arctan(np.hypot(gx, gy)))
         lc, dr, su, ow = grid(lcs), grid(drs) == 1, grid(sus), grid(own)
@@ -368,7 +369,7 @@ def counts(only=None):
         fill = ras(L["fill"]) == 1
         f_map = cor & fill & (deg <= FLOOR_FILL_DEG)
         f_ter = cor & (hand <= FLOOR_HAND_M) & (deg <= FLOOR_HAND_DEG)
-        floor = f_map | f_ter
+        floor = (f_map | f_ter) & ~nd.binary_dilation(void, iterations=8)
         built = lc == 50
         nearb = nd.distance_transform_edt(~built) * C <= HOUSE if built.any() else built
         src = ras(L["source"], touched=True) == 1
@@ -519,7 +520,11 @@ def tables():
     t["area_km2"], t["foreign_frac"] = u.area_km2.round(3), u.foreign_frac.round(3)
     t["plan"], t["core"] = t.index.isin(f[f.least_effort_pct <= 50].index), t.index.isin(f[f.core].index)
     abroad = u.foreign_frac >= 0.5
-    flysch = u.hgr_group.isin(["Flyšové sedimenty", "Sedimenty tektonických bradel"])
+    from scipy.spatial import cKDTree
+    known = u.hgr_group.notna()              # units abroad without a rock group take that of the nearest unit, as the model does (basin.py)
+    rock = u.hgr_group.copy()
+    rock[~known] = u.hgr_group[known].values[cKDTree(u.loc[known, ["x", "y"]].values).query(u.loc[~known, ["x", "y"]].values)[1]]
+    flysch = rock.isin(["Flyšové sedimenty", "Sedimenty tektonických bradel"])
     t["flysch"] = flysch
     t["small_streams_km"], t["streams_order1_3_km"] = km.reindex(t.index).round(2), km3.reindex(t.index).round(2)
     # 1 landslides
