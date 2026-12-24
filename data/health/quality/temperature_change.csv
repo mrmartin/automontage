@@ -1,0 +1,13 @@
+id,jul_aug_1961_1990,jul_aug_2021_2025,change_C,name,river,area_km2,dam_upstream
+0-203-1-355000,15.08,17.16,2.08,Moravičany,Morava,1559.11,False
+0-203-1-367000,16.53,18.76,2.23,Olomouc-Nové Sady,Morava,3323.43,False
+0-203-1-382000,16.33,18.11,1.78,Jarcová,Vsetínská Bečva,723.8,False
+0-203-1-383000,14.19,15.96,1.78,Horní Bečva,Rožnovská Bečva,14.04,True
+0-203-1-390000,17.9,20.93,3.03,Dluhonice,Bečva,1592.32,False
+0-203-1-403000,17.79,19.63,1.84,Kroměříž,Morava,7012.53,False
+0-203-1-421500,18.25,22.17,3.92,Strážnice,Morava,9145.07,False
+0-203-1-430000,18.22,20.35,2.13,Podhradí nad Dyjí,Dyje,1751.54,False
+0-203-1-445000,7.33,9.93,2.59,VD Vír pod vyrovnávací nádrží,Svratka,486.71,True
+0-203-1-457000,15.22,17.32,2.1,Bílovice nad Svitavou,Svitava,1120.18,False
+0-203-1-462000,17.87,20.34,2.47,Židlochovice,Svratka,3937.78,False
+0-203-1-478000,17.11,20.43,3.32,Ivančice,Jihlava,2679.7,True

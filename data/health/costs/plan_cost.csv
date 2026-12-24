@@ -1,0 +1,9 @@
+key,amount,unit,invest_bn_low,invest_bn_central,invest_bn_high,annual_mil_low,annual_mil_central,annual_mil_high
+conifer_to_mixed,44000.0,ha of conifers converted,2.61,4.98,5.21,82.5,186.47,193.82
+repeated_thinning,70000.0,ha of forest kept open,0.0,0.65,1.32,0.0,105.14,211.89
+residue_cover,28000.0,ha of arable land a year,0.0,0.0,0.0,-28.5,33.94,80.58
+windbreak_sheltered,23900.0,ha of sheltered arable land,0.29,0.6,1.91,-19.0,36.59,127.53
+pool_m3,8000000.0,m3 of storage,5.28,7.85,9.34,322.16,478.96,570.24
+unseal,19768920.0,m2 of sealed surface,0.99,7.91,19.18,70.2,482.56,1176.05
+drain_removal,7582.0,ha of drained land,0.74,1.17,1.59,23.51,94.32,122.07
+sum (without groundwater pumping),,,9.91,23.16,38.56,450.87,1417.98,2482.18

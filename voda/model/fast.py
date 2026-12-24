@@ -22,8 +22,9 @@ BETA = 0.35
 
 
 @njit(parallel=True, cache=True, fastmath=True)
-def _dry(base, base_ref, r0, wa, area_tot, nxt, rank, order, i0, i_reach, i_unit, qb, out):
-    """Days with less than THR in each reach. Reaches of unit u are r0[u]:r0[u+1]; wa = base weight x area."""
+def _dry(base, base_ref, r0, wa, nxt, rank, order, i0, i_reach, i_unit, qb, year, out, spell):
+    """Days with less than THR in each reach (out) and the longest run of them in each year, summed over the years
+    (spell; year: number of the year of each day). Reaches of unit u are r0[u]:r0[u+1]; wa = base weight x area."""
     n = base.shape[0]
     for u in prange(n):
         a, z = r0[u], r0[u + 1]
@@ -32,10 +33,17 @@ def _dry(base, base_ref, r0, wa, area_tot, nxt, rank, order, i0, i_reach, i_unit
             continue
         q = np.zeros(nr)
         cnt = np.zeros(nr, np.int64)
+        run = np.zeros(nr, np.int64)
+        top = np.zeros(nr, np.int64)
         tot = 0.0
         for r in range(a, z):
             tot += wa[r]
         for t in range(base.shape[1]):
+            if t > 0 and year[t] != year[t - 1]:
+                for r in range(a, z):
+                    spell[r] += top[r - a]
+                    top[r - a] = 0
+                    run[r - a] = 0
             act = 1.0
             if base_ref[u] > 0.0:
                 act = (base[u, t] / base_ref[u]) ** BETA
@@ -54,11 +62,17 @@ def _dry(base, base_ref, r0, wa, area_tot, nxt, rank, order, i0, i_reach, i_unit
                 r = order[j]
                 if q[r - a] < THR:
                     cnt[r - a] += 1
+                    run[r - a] += 1
+                    if run[r - a] > top[r - a]:
+                        top[r - a] = run[r - a]
+                else:
+                    run[r - a] = 0
                 d = nxt[r]
                 if d >= 0:
                     q[d - a] += q[r - a]
         for r in range(a, z):
             out[r] = cnt[r - a]
+            spell[r] += top[r - a]
 
 
 def network(b, re, ra, ybar):
@@ -136,10 +150,12 @@ class Fast:
 
     def reaches(self, base):
         n = self.net
-        out = np.zeros(len(n["rid"]))
-        _dry(np.ascontiguousarray(base[:, self.m]), self.e.base_ref.astype(float), n["r0"], n["wa"], self.b.area, n["nxt"], n["rank"], n["order"],
-             n["i0"], n["ir"], n["iu"], self.qb, out)
-        return out / self.years
+        out, spell = np.zeros(len(n["rid"])), np.zeros(len(n["rid"]))
+        yr = self.e.b.time.year.values if self.e.forcing is None else self.e.forcing["time"].year.values
+        yr = yr[self.m].astype(np.int64)
+        _dry(np.ascontiguousarray(base[:, self.m]), self.e.base_ref.astype(float), n["r0"], n["wa"], n["nxt"], n["rank"], n["order"],
+             n["i0"], n["ir"], n["iu"], self.qb, yr, out, spell)
+        return out / self.years, spell / len(np.unique(yr))
 
     def by_unit(self, dry):
         """Length-weighted mean dry days of the small streams of every catchment (NaN where it has none)."""
@@ -147,6 +163,11 @@ class Fast:
         w = np.bincount(n["uid"][s], (dry * n["km"])[s], self.b.n)
         with np.errstate(invalid="ignore", divide="ignore"):
             return w / self.km
+
+    def lengths(self, dry):
+        """km of small streams of each catchment with under 30 / 50 / 90 dry days a year."""
+        n, s = self.net, self.net["small"]
+        return {f"km{k}": np.bincount(n["uid"][s & (dry < k)], n["km"][s & (dry < k)], self.b.n) for k in (30, 50, 90)}
 
     def run(self, attrs, veg, po, add=None, full=False):
         """attrs, veg, po as from feasible.Runner.setup; add: steady extra base flow (mm/d). Returns arrays by unit."""
@@ -157,10 +178,10 @@ class Fast:
         base = r["base"]
         if add is not None:
             base += add.astype(np.float32)[:, None]
-        dry = self.reaches(base)
+        dry, spell = self.reaches(base)
         m = self.m
         y = 365.25
-        o = dict(dry=self.by_unit(dry), gw=(r["lz"][:, m] + r["uz"][:, m]).mean(1), soil=r["soil_mm"][:, m].mean(1), ret=r["ret"][:, m].mean(1),
+        o = dict(dry=self.by_unit(dry), spell=self.by_unit(spell), **self.lengths(dry), gw=(r["lz"][:, m] + r["uz"][:, m]).mean(1), soil=r["soil_mm"][:, m].mean(1), ret=r["ret"][:, m].mean(1),
                  recharge=r["recharge"][:, m].mean(1) * y, aet=r["aet"][:, m].mean(1) * y, quick=r["quick"][:, m].mean(1) * y,
                  base=base[:, m].mean(1) * y)
         if add is not None:
@@ -168,7 +189,7 @@ class Fast:
             o["gw"] = o["gw"] + add * ((1 - fs) / k2 + fs / k3)
             o["recharge"] = o["recharge"] + add * y
         if full:
-            o["dry_reach"] = dry
+            o["dry_reach"], o["spell_reach"] = dry, spell
             o["r"] = r
         return o
 
@@ -213,6 +234,32 @@ def _light_runner(f):
     return e
 
 
+def history():
+    """The historical run 1960-1990 scored the same way: dry days and longest spell of every reach in 1961-1970 and
+    1961-1990 -> data/results/health/ref_reaches.parquet"""
+    from .basin import Basin
+    b = Basin("1960-01-01", "1990-12-31")
+    th = project.load_theta()
+    warm = b.run(th, tslice=slice(0, 3653))["state"]
+    h = project.present_system(b, history=True)
+    r = b.run(th, human=project._routing(h), outputs=("runoff", "base"), class_yield=True, state=warm)
+    re, ra, base_ref, _ = goals._inputs()
+    n = network(b, re, ra, r["class_yield"].mean(2))
+    qb = reachflow.trailing_min(r["q"], reachflow.BASE_WINDOW)
+    t = b.time
+    o = pd.DataFrame(dict(uid=n["uid"], km=n["km"], small=n["small"]), index=pd.Index(n["rid"], name="rid"))
+    for y0, y1 in ((1961, 1970), (1961, 1990)):
+        m = np.asarray((t.year >= y0) & (t.year <= y1))
+        out, spell = np.zeros(len(n["rid"])), np.zeros(len(n["rid"]))
+        _dry(np.ascontiguousarray(r["base"][:, m]), base_ref.astype(float), n["r0"], n["wa"], n["nxt"], n["rank"], n["order"], n["i0"], n["ir"], n["iu"],
+             np.ascontiguousarray(qb[:, m]).astype(np.float32), t.year.values[m].astype(np.int64), out, spell)
+        o[f"dry_{y0}_{y1}"], o[f"spell_{y0}_{y1}"] = out / (m.sum() / 365.25), spell / (y1 - y0 + 1)
+    d = project.RES / "health"
+    d.mkdir(parents=True, exist_ok=True)
+    o.astype({c: np.float32 for c in o.columns if o[c].dtype == float}).to_parquet(d / "ref_reaches.parquet")
+    return o
+
+
 def future_runner(i):
     """feasible.FutureRunner for climate-model run i (0..5), its forcing 2031-2070 and state cached on disk."""
     from .basin import Basin
@@ -246,6 +293,8 @@ def future_runner(i):
 
 if __name__ == "__main__":
     import sys
+    if sys.argv[1] == "history":
+        history()
     if sys.argv[1] == "future":                 # prepare the caches of the climate-model runs, one after the other
         for i in range(6):
             fu = Fast(future_runner(i), f"fut{i}")

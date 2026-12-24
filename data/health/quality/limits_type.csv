@@ -1,0 +1,38 @@
+data,ind,sites,share_over_type_limit,share_km_over
+2004-2008 measured medians,tp,86,0.93,
+2019-20 mean x median/mean ratio,tp,252,0.853,0.947
+2020-21 mean x median/mean ratio,tp,277,0.83,0.935
+2021-22 mean x median/mean ratio,tp,250,0.876,0.958
+2022-23 mean x median/mean ratio,tp,247,0.854,0.948
+2023-24 mean x median/mean ratio,tp,251,0.833,0.939
+2024-25 mean x median/mean ratio,tp,248,0.879,0.959
+2004-2008 measured medians,no3n,86,0.407,
+2019-20 mean x median/mean ratio,no3n,252,0.556,0.598
+2020-21 mean x median/mean ratio,no3n,277,0.567,0.612
+2021-22 mean x median/mean ratio,no3n,250,0.532,0.554
+2022-23 mean x median/mean ratio,no3n,247,0.506,0.561
+2023-24 mean x median/mean ratio,no3n,251,0.558,0.606
+2024-25 mean x median/mean ratio,no3n,248,0.536,0.573
+2004-2008 measured medians,nh4n,86,0.477,
+2019-20 mean x median/mean ratio,nh4n,252,0.488,0.566
+2020-21 mean x median/mean ratio,nh4n,277,0.43,0.505
+2021-22 mean x median/mean ratio,nh4n,250,0.512,0.584
+2022-23 mean x median/mean ratio,nh4n,247,0.518,0.617
+2023-24 mean x median/mean ratio,nh4n,251,0.434,0.532
+2024-25 mean x median/mean ratio,nh4n,248,0.456,0.548
+2004-2008 measured medians,bod5,86,0.581,
+2019-20 mean x median/mean ratio,bod5,196,0.449,0.587
+2020-21 mean x median/mean ratio,bod5,215,0.47,0.615
+2021-22 mean x median/mean ratio,bod5,221,0.606,0.755
+2022-23 mean x median/mean ratio,bod5,224,0.54,0.682
+2023-24 mean x median/mean ratio,bod5,207,0.444,0.596
+2024-25 mean x median/mean ratio,bod5,198,0.47,0.682
+2004-2008 measured min,o2sat,86,0.256,
+2004-2008 measured max,temp,86,0.186,
+2004-2008 measured median,po4p,74,0.878,
+2019-20 90th percentile over the limit for the maximum,temp,252,0.063,0.247
+2020-21 90th percentile over the limit for the maximum,temp,277,0.043,0.168
+2021-22 90th percentile over the limit for the maximum,temp,250,0.08,0.295
+2022-23 90th percentile over the limit for the maximum,temp,247,0.073,0.278
+2023-24 90th percentile over the limit for the maximum,temp,251,0.092,0.28
+2024-25 90th percentile over the limit for the maximum,temp,249,0.068,0.236

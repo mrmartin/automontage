@@ -1,0 +1,6 @@
+strahler,km,map_intermittent_pct,model_dry_over30_pct,model_dry_over90_pct,model_dry_over180_pct,model_days_if_mapped_intermittent,model_days_if_mapped_permanent,auc
+1,11700.495,17.136,82.508,67.373,45.557,193.909,148.214,0.625
+2,6404.634,4.552,38.59,22.514,9.623,106.738,48.386,0.655
+3,3583.979,0.563,3.488,1.414,0.415,8.476,4.024,0.525
+4,1965.288,0.185,0.295,0.101,0.091,,0.416,
+5+,1935.05,0.0,0.031,0.031,0.02,,0.083,

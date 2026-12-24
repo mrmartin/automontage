@@ -1,0 +1,13 @@
+ind,term,value,lo90,hi90,mean_share_of_concentration,r2_log,typical_error_factor,streams
+tp,"people, g per person and day",0.29,0.197,0.383,0.517,0.522,2.048,253
+tp,"arable, mg/l",0.218,0.148,0.3,0.307,0.522,2.048,253
+tp,"grass, mg/l",0.08,0.03,0.135,0.139,0.522,2.048,253
+tp,"forest and other, mg/l",0.006,0.0,0.017,0.037,0.522,2.048,253
+no3n,"people, g per person and day",0.0,0.0,0.468,0.0,0.466,1.693,253
+no3n,"arable, mg/l",10.395,9.218,11.315,0.657,0.466,1.693,253
+no3n,"grass, mg/l",3.135,2.28,4.195,0.211,0.466,1.693,253
+no3n,"forest and other, mg/l",0.58,0.398,0.858,0.132,0.466,1.693,253
+nh4n,"people, g per person and day",0.194,0.043,0.294,0.461,0.27,2.872,253
+nh4n,"arable, mg/l",0.17,0.098,0.279,0.315,0.27,2.872,253
+nh4n,"grass, mg/l",0.052,0.0,0.116,0.109,0.27,2.872,253
+nh4n,"forest and other, mg/l",0.017,0.007,0.032,0.115,0.27,2.872,253

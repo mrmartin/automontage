@@ -97,6 +97,106 @@ class Model:
         self.b, self.e = self.f.b, self.f.e
         self.pot = potential(self.b)
 
-    def run(self, X, j=1, eff=None):
+    def run(self, X, j=1, eff=None, full=False):
         at, veg, po, add = setup(self.e, self.pot, X, j, eff)
-        return self.f.run(at, veg, po, add)
+        return self.f.run(at, veg, po, add, full)
+
+
+# ---------------------------------------------------------------------------------------------- single measures
+LEVELS = (1 / 3, 2 / 3, 1.0)
+KEEP = ("dry", "spell", "gw", "soil", "ret", "recharge", "aet", "quick", "base", "km30", "km50", "km90")
+
+
+def singles():
+    """Every measure alone at three sizes, central effects: one model run each -> data/results/health/singles.npz"""
+    OUT.mkdir(parents=True, exist_ok=True)
+    m = Model()
+    d = {}
+    for k in [None] + MEASURES:
+        for lv in ((0.0,) if k is None else LEVELS):
+            o = m.run({} if k is None else {k: lv})
+            for q in KEEP:
+                d[f"{k or 'today'}|{lv:.3f}|{q}"] = o[q].astype(np.float32)
+            print(k, round(lv, 2), round(float(np.nansum(o["dry"] * m.f.km) / m.f.km.sum()), 2), flush=True)
+    np.savez(OUT / "singles.npz", km=m.f.km, area=m.b.area, **d)
+
+
+class Plan:
+    """Chooses, for every catchment, the cheapest steps of the measures and corrects them with model runs."""
+
+    def __init__(self, cost="central"):
+        z = np.load(OUT / "singles.npz")
+        self.z, self.km, self.area = z, z["km"], z["area"]
+        self.n = len(self.km)
+        self.pot = pd.read_parquet(POT).set_index("uid").reindex(range(self.n))
+        self.today = z["today|0.000|dry"].astype(float)
+        ref = pd.read_parquet(OUT / "ref_reaches.parquet")
+        s = ref[ref.small]
+        g = lambda c: ((s[c] * s.km).groupby(s.uid).sum() / s.km.groupby(s.uid).sum()).reindex(range(self.n)).values  # noqa: E731
+        self.ref60, self.ref6190 = g("dry_1961_1970"), g("dry_1961_1990")
+        # gain in dry days and yearly cost of each step of each measure
+        nl = len(LEVELS)
+        self.gain = np.zeros((len(MEASURES), nl, self.n))
+        self.cost = np.zeros((len(MEASURES), nl, self.n))
+        for i, k in enumerate(MEASURES):
+            full = self.pot[f"{k}_qty"].values * self.pot[f"{k}_annual_{cost}"].values           # CZK a year at 100 % of the potential
+            prev = 0.0
+            for l_, lv in enumerate(LEVELS):
+                g_ = np.nan_to_num(self.today - z[f"{k}|{lv:.3f}|dry"])
+                self.gain[i, l_] = g_ - prev
+                prev = g_
+                self.cost[i, l_] = np.nan_to_num(full) / nl
+        self.c = np.ones(self.n)                                  # model result of a mix / sum of the single effects
+
+    def pick(self, need, price=None, allowed=None):
+        """Steps for every catchment. need (N,): dry days to win (NaN or <= 0: none). price: highest yearly cost
+        accepted per km of small stream and dry day won (CZK), None = whatever it takes."""
+        nm, nl = self.gain.shape[:2]
+        X = np.zeros((nm, self.n))
+        got = np.zeros(self.n)
+        for u in range(self.n):
+            if not need[u] > 0:
+                continue
+            step = np.zeros(nm, int)
+            want = need[u] / max(self.c[u], 0.2)
+            while got[u] < want:
+                best, bi = np.inf, -1
+                for i in range(nm):
+                    if step[i] >= nl or (allowed is not None and not allowed[i]):
+                        continue
+                    g = self.gain[i, step[i], u]
+                    if g <= 1e-6 or (self.cost[i, step[i], u] <= 0 and self.pot[f"{MEASURES[i]}_qty"].values[u] <= 0):
+                        continue
+                    e = self.cost[i, step[i], u] / (g * self.c[u] * self.km[u])
+                    if e < best:
+                        best, bi = e, i
+                if bi < 0 or (price is not None and best > price):
+                    break
+                g = self.gain[bi, step[bi], u]
+                f = min(1.0, (want - got[u]) / g)                  # the last step only as far as needed
+                X[bi, u] += f / nl
+                got[u] += f * g
+                step[bi] += 1
+        return X, got
+
+    def annual(self, X):
+        """Yearly cost of a plan by measure and catchment, CZK."""
+        out = np.zeros_like(X)
+        for i in range(X.shape[0]):
+            out[i] = X[i] * self.cost[i].sum(0)
+        return out
+
+    def solve(self, m, need, price=None, allowed=None, rounds=5, log=True):
+        """Pick, run, correct the catchment factors, pick again."""
+        for r in range(rounds):
+            X, got = self.pick(need, price, allowed)
+            o = m.run({k: X[i] for i, k in enumerate(MEASURES)})
+            real = self.today - o["dry"]
+            ok = got > 0.5
+            self.c[ok] = np.clip(0.5 * self.c[ok] + 0.5 * real[ok] / got[ok], 0.2, 1.5) if r else np.clip(real[ok] / got[ok], 0.2, 1.5)
+            if log:
+                w = self.km / self.km.sum()
+                hit = (need > 0) & (real >= 0.98 * need)
+                print("round", r, "days", round(float(np.nansum(o["dry"] * w)), 2), "catchments at target", int(hit.sum()), "km", round(self.km[hit].sum()),
+                      "cost bn/a", round(self.annual(X).sum() / 1e9, 2), "median factor", round(float(np.median(self.c[ok])), 2), flush=True)
+        return X, o

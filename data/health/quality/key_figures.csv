@@ -1,0 +1,35 @@
+figure,value,unit,kind,note
+"tp: share of river profiles over the decree limit 0.15 mg/l, 2024-25",0.448,share,measured,185 of 413 profiles
+"tp: the same, mean of five two-year windows 2020-21 to 2024-25",0.436,share,measured,range 0.39-0.48
+"tp: km of monitored streams over the limit, 2024-25",2445.898,km,derived,of 5226 km of monitored streams
+"no3n: share of river profiles over the decree limit 5.4 mg/l, 2024-25",0.143,share,measured,59 of 413 profiles
+"no3n: the same, mean of five two-year windows 2020-21 to 2024-25",0.175,share,measured,range 0.11-0.27
+"no3n: km of monitored streams over the limit, 2024-25",659.742,km,derived,of 5226 km of monitored streams
+"nh4n: share of river profiles over the decree limit 0.23 mg/l, 2024-25",0.199,share,measured,82 of 413 profiles
+"nh4n: the same, mean of five two-year windows 2020-21 to 2024-25",0.225,share,measured,range 0.20-0.27
+"nh4n: km of monitored streams over the limit, 2024-25",1012.707,km,derived,of 5226 km of monitored streams
+"bod5: share of river profiles over the decree limit 3.8 mg/l, 2024-25",0.08,share,measured,28 of 349 profiles
+"bod5: the same, mean of five two-year windows 2020-21 to 2024-25",0.102,share,measured,range 0.06-0.16
+"bod5: km of monitored streams over the limit, 2024-25",400.951,km,derived,of 4717 km of monitored streams
+"cod: share of river profiles over the decree limit 26.0 mg/l, 2024-25",0.171,share,measured,69 of 403 profiles
+"cod: the same, mean of five two-year windows 2020-21 to 2024-25",0.184,share,measured,range 0.14-0.22
+"cod: km of monitored streams over the limit, 2024-25",919.109,km,derived,of 5186 km of monitored streams
+tp: streams over the limit in every window since 2020-21,0.437,share,measured,190 streams with 4-5 windows
+tp: streams never over the limit since 2020-21,0.353,share,measured,
+"tp: share of streams over the limit of good state by type, 2024-25",0.879,share,derived,worst profile of the stream; median estimated from the mean
+"no3n: share of streams over the limit of good state by type, 2024-25",0.536,share,derived,worst profile of the stream; median estimated from the mean
+"nh4n: share of streams over the limit of good state by type, 2024-25",0.456,share,derived,worst profile of the stream; median estimated from the mean
+"bod5: share of streams over the limit of good state by type, 2024-25",0.47,share,derived,worst profile of the stream; median estimated from the mean
+"oxygen: share of stations whose yearly minimum saturation is under the type limit, 2004-2008 (no open data later)",0.256,share,measured,86 stations
+"temperature: gauges whose yearly maximum is over the type limit, 2021-2025",0.741,share,measured,20 of 27 gauges
+"temperature: days a year with a daily mean over 20 degrees, large rivers, 2021-2025",53.328,days,measured,"9 gauges over 1000 km2, not below dams"
+"temperature: July-August morning, 2021-2025 minus 1961-1990",2.398,C,derived,"9 gauges, 1.8-3.9; lower estimate"
+"nh4n: correlation of the share of profiles over the limit with the flow of the same two years, 2014-2025",-0.804,Spearman r,derived,12 windows
+"no3n: correlation of the share of profiles over the limit with the flow of the same two years, 2014-2025",0.65,Spearman r,derived,12 windows
+"tp: correlation of the share of profiles over the limit with the flow of the same two years, 2014-2025",-0.671,Spearman r,derived,12 windows
+"tp: share of the concentration in streams that comes from people, mean over units, mean flow",0.503,share,derived,stream regression
+tp: the same at the flow exceeded on 330 days a year,0.807,share,derived,"stream regression, modelled flow"
+tp: units whose predicted concentration is over the limit of good state by type,0.86,share,derived,typical error of a prediction: factor 2
+tp: units still over it with no phosphorus from people at all,0.667,share,derived,typical error of a prediction: factor 2
+"tp: units over the decree limit 0.15 mg/l, predicted",0.503,share,derived,
+tp: units over 0.15 mg/l with no phosphorus from people,0.075,share,derived,

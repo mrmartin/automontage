@@ -1,0 +1,43 @@
+run,case,profile,q355_before,q355_after,mean_before,mean_after
+obs,low,Morava at the Dyje mouth,6.509,6.624,47.4,47.274
+obs,low,Dyje at the mouth,10.869,10.899,30.7,30.639
+obs,central,Morava at the Dyje mouth,6.509,7.315,47.4,47.258
+obs,central,Dyje at the mouth,10.869,11.091,30.7,30.638
+obs,high,Morava at the Dyje mouth,6.509,7.542,47.4,47.358
+obs,high,Dyje at the mouth,10.869,11.297,30.7,30.691
+fut0,low,Morava at the Dyje mouth,3.051,3.108,35.549,35.421
+fut0,low,Dyje at the mouth,3.687,3.69,20.255,20.208
+fut0,central,Morava at the Dyje mouth,3.051,3.717,35.549,35.386
+fut0,central,Dyje at the mouth,3.687,3.716,20.255,20.205
+fut0,high,Morava at the Dyje mouth,3.051,4.034,35.549,35.483
+fut0,high,Dyje at the mouth,3.687,3.868,20.255,20.237
+fut1,low,Morava at the Dyje mouth,3.734,3.83,48.979,48.847
+fut1,low,Dyje at the mouth,10.215,10.232,27.307,27.252
+fut1,central,Morava at the Dyje mouth,3.734,4.51,48.979,48.818
+fut1,central,Dyje at the mouth,10.215,10.353,27.307,27.241
+fut1,high,Morava at the Dyje mouth,3.734,4.753,48.979,48.921
+fut1,high,Dyje at the mouth,10.215,10.538,27.307,27.283
+fut2,low,Morava at the Dyje mouth,4.484,4.571,58.912,58.788
+fut2,low,Dyje at the mouth,10.322,10.329,34.917,34.859
+fut2,central,Morava at the Dyje mouth,4.484,5.205,58.912,58.751
+fut2,central,Dyje at the mouth,10.322,10.523,34.917,34.842
+fut2,high,Morava at the Dyje mouth,4.484,5.488,58.912,58.852
+fut2,high,Dyje at the mouth,10.322,10.75,34.917,34.883
+fut3,low,Morava at the Dyje mouth,3.279,3.379,64.114,63.991
+fut3,low,Dyje at the mouth,10.219,10.229,40.078,40.019
+fut3,central,Morava at the Dyje mouth,3.279,4.052,64.114,63.95
+fut3,central,Dyje at the mouth,10.219,10.407,40.078,40.002
+fut3,high,Morava at the Dyje mouth,3.279,4.292,64.114,64.048
+fut3,high,Dyje at the mouth,10.219,10.617,40.078,40.042
+fut4,low,Morava at the Dyje mouth,5.088,5.187,64.216,64.08
+fut4,low,Dyje at the mouth,10.508,10.531,41.726,41.659
+fut4,central,Morava at the Dyje mouth,5.088,5.847,64.216,64.055
+fut4,central,Dyje at the mouth,10.508,10.834,41.726,41.649
+fut4,high,Morava at the Dyje mouth,5.088,6.102,64.216,64.166
+fut4,high,Dyje at the mouth,10.508,11.028,41.726,41.706
+fut5,low,Morava at the Dyje mouth,9.955,10.042,94.483,94.35
+fut5,low,Dyje at the mouth,13.501,13.563,72.198,72.126
+fut5,central,Morava at the Dyje mouth,9.955,10.685,94.483,94.312
+fut5,central,Dyje at the mouth,13.501,13.934,72.198,72.099
+fut5,high,Morava at the Dyje mouth,9.955,10.968,94.483,94.423
+fut5,high,Dyje at the mouth,13.501,14.08,72.198,72.149

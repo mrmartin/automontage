@@ -1,0 +1,6 @@
+indicator,limit,highest_mean_passed,lowest_mean_failed,stream_years,share_consistent
+bod5,3.8,3.79,3.81,899,1.0
+cod,26.0,26.0,26.0,1124,0.998
+nh4n,0.23,0.23,0.23,1129,0.997
+no3n,5.4,5.38,5.4,1129,0.998
+tp,0.15,0.15,0.15,1128,0.989
