@@ -125,16 +125,17 @@ def levels(k):
 KEEP = ("dry", "spell", "gw", "soil", "ret", "recharge", "aet", "quick", "base", "km30", "km50", "km90")
 
 
-def pools_only(which="by2050"):
-    """The two smallest pool sizes, added to an existing singles file."""
+def redo(which, names):
+    """Runs single measures again and puts them into an existing singles file."""
     f = OUT / f"singles_{which}.npz"
     d = dict(np.load(f))
     m = Model(which=which)
-    for lv in POOL_LEVELS[:2]:
-        o = m.run({"pools": lv})
-        for q in KEEP:
-            d[f"pools|{lv:.3f}|{q}"] = o[q].astype(np.float32)
-        print("pools", lv, round(float(np.nansum(o["dry"] * m.f.km) / m.f.km.sum()), 2), flush=True)
+    for k in names:
+        for lv in levels(k):
+            o = m.run({k: lv})
+            for q in KEEP:
+                d[f"{k}|{lv:.3f}|{q}"] = o[q].astype(np.float32)
+            print(k, round(lv, 2), round(float(np.nansum(o["dry"] * m.f.km) / m.f.km.sum()), 2), flush=True)
     np.savez(f, **d)
 
 
@@ -182,9 +183,11 @@ class Plan:
                 self.cost[i, l_] = np.nan_to_num(full) * self.width[i, l_]
         self.c = np.ones(self.n)                                  # model result of a mix / sum of the single effects
 
-    def pick(self, need, price=None, allowed=None):
+    def pick(self, need, price=None, allowed=None, cap=None):
         """Steps for every catchment. need (N,): dry days to win (NaN or <= 0: none). price: highest yearly cost
-        accepted per km of small stream and dry day won (CZK), None = whatever it takes."""
+        accepted per km of small stream and dry day won (CZK; a number or one per catchment), None = whatever it takes.
+        cap (measures, N): largest share of the full dose allowed there."""
+        price = None if price is None else np.broadcast_to(np.asarray(price, float), (self.n,))
         nm, nl = self.gain.shape[:2]
         X = np.zeros((nm, self.n))
         got = np.zeros(self.n)
@@ -196,6 +199,8 @@ class Plan:
             while got[u] < want:
                 best, bi = np.inf, -1
                 for i in range(nm):
+                    if cap is not None and X[i, u] >= cap[i, u] - 1e-9:
+                        continue
                     if step[i] >= nl or self.width[i, step[i]] <= 0 or (allowed is not None and not allowed[i]):
                         continue
                     g = self.gain[i, step[i], u]
@@ -204,10 +209,12 @@ class Plan:
                     e = self.cost[i, step[i], u] / (g * self.c[u] * self.km[u])
                     if e < best:
                         best, bi = e, i
-                if bi < 0 or (price is not None and best > price):
+                if bi < 0 or (price is not None and best > price[u]):
                     break
                 g = self.gain[bi, step[bi], u]
                 f = min(1.0, (want - got[u]) / g)                  # the last step only as far as needed
+                if cap is not None:
+                    f = min(f, (cap[bi, u] - X[bi, u]) / self.width[bi, step[bi]])
                 X[bi, u] += f * self.width[bi, step[bi]]
                 got[u] += f * g
                 step[bi] += 1
@@ -220,10 +227,10 @@ class Plan:
             out[i] = X[i] * self.cost[i].sum(0)
         return out
 
-    def solve(self, m, need, price=None, allowed=None, rounds=5, log=True):
+    def solve(self, m, need, price=None, allowed=None, rounds=5, log=True, cap=None):
         """Pick, run, correct the catchment factors, pick again."""
         for r in range(rounds):
-            X, got = self.pick(need, price, allowed)
+            X, got = self.pick(need, price, allowed, cap)
             o = m.run({k: X[i] for i, k in enumerate(MEASURES)})
             real = self.today - o["dry"]
             ok = got > 0.5
@@ -279,12 +286,92 @@ def plan(which="most"):
         save_plan(f"{which}_even{int(100 * f)}", q, X, m.run({k: X[i] for i, k in enumerate(MEASURES)}), nd)
 
 
+def go_full(e, pot, X, j=1, eff=None):
+    """The plan through the whole model: rivers, reservoirs and every reach (as feasible.Runner.go)."""
+    b = e.b
+    attrs, veg, po, add = setup(e, pot, X, j, eff)
+    r = b.run(e.theta, state=e.state, human=project._routing(e.h0), outputs=goals.GOUT + ("ret",), class_yield=True, attrs=attrs, veg=veg, par_override=po, forcing=e.forcing)
+    if e.forcing is not None:
+        r["time"] = e.forcing["time"]
+    r["base"] += add[:, None]
+    r["runoff"] += add[:, None]
+    fs, k2, k3 = e.a0["fslow"], e.a0["k2"], e.a0["k3"]
+    m = e.m
+    st = feasible.reachflow.reach_statistics(levers._WithAttrs(b, attrs), r, e.re, e.ra, {e.period: goals._dates(e.period)}, base_ref_units=e.base_ref)
+    u = pd.DataFrame(dict(uid=b.units.uid.values, gw=(r["lz"][:, m] + r["uz"][:, m]).mean(1) + add * ((1 - fs) / k2 + fs / k3), soil=r["soil_mm"][:, m].mean(1), ret=r["ret"][:, m].mean(1),
+                          recharge=r["recharge"][:, m].mean(1) * 365.25 + add * 365.25, aet=r["aet"][:, m].mean(1) * 365.25, quick=r["quick"][:, m].mean(1) * 365.25))
+    g = b.units[b.units.gauge.fillna("").astype(str) != ""]
+    q = pd.DataFrame({str(k): r["q"][i][m] for i, k in zip(g.index, g.gauge)}, index=pd.DatetimeIndex(r["time"])[m])
+    q["outlet"] = r["q"][e.out][m]
+    d = st[f"{e.period}:dry_base"].rename("dry_base")
+    return d, u, q
+
+
+def full(names, js=(1,), runner=None, tag=""):
+    e = runner or feasible.Runner()
+    pot = potential(e.b, "most")
+    for n in names:
+        for j in js:
+            z = None if n == "today" else np.load(OUT / f"plan_{n}.npz")
+            X = {} if z is None else {k: z["X"][i] for i, k in enumerate(MEASURES)}
+            d, u, q = go_full(e, pot, X, j)
+            s = feasible.summary(d, u, e.b.area, e.re) | dict(ret_mil_m3=float((e.b.area / e.b.area.sum() * u.ret).sum() * e.b.area.sum() / 1000),
+                q_mean=float(q.outlet.mean()), q355=float(np.quantile(q.outlet, 1 - 355 / 365.25)), peak=float(q.outlet.groupby(q.index.year).max().mean()))
+            f = f"full_{tag}{n}" + ("" if j == 1 else f"_{('low', 'central', 'high')[j]}")
+            d.to_frame().rename_axis("rid").to_parquet(OUT / f"{f}_reaches.parquet")
+            u.to_parquet(OUT / f"{f}_units.parquet")
+            q.astype(np.float32).to_parquet(OUT / f"{f}_q.parquet")
+            pd.Series(s).to_json(OUT / f"{f}.json")
+            print(f, {k: round(v, 2) for k, v in s.items()}, flush=True)
+
+
+CEILING = 320_700.0       # CZK a year: what one km of small stream costs to rebuild (data/health/costs, stream_small)
+ELSEWHERE = 12_000.0      # CZK per km and dry day won, in the catchments that cannot come back
+
+
+def focus(ceiling=CEILING, elsewhere=ELSEWHERE, name="plan", cost="central", j=1, eff=None):
+    """The proposed plan. (1) Catchments that come back to the 1960s for at most `ceiling` CZK a year and km get whatever
+    that takes, up to the technical end. (2) Everywhere else the cheap steps only, no further than owners, forest age
+    and market allow by 2050."""
+    p, m = Plan(cost=cost, which="most"), Model(which="most")
+    nd = need(p)
+    X, o = p.solve(m, nd, rounds=6)
+    save_plan(f"{name}_back", p, X, o, nd)
+    real = p.today - o["dry"]
+    c = p.annual(X).sum(0)
+    F = (nd > 0) & (real >= 0.98 * nd) & (c <= ceiling * p.km)
+    small = potential(m.b, "by2050")
+    cap = np.ones_like(X)
+    for i, k in enumerate(MEASURES):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            r = np.nan_to_num(small[f"{k}_qty"].values / p.pot[f"{k}_qty"].values)
+        cap[i, ~F] = np.clip(r, 0, 1)[~F]
+    price = np.where(F, np.inf, elsewhere)
+    wish = np.where(nd > 0, nd, np.where(p.km > 0, 0.0, 0.0))
+    q = Plan(cost=cost, which="most")
+    q.c = p.c.copy()
+    X, o = q.solve(m, wish, price=price, rounds=5, cap=cap)
+    s = save_plan(name, q, X, o, nd)
+    np.save(OUT / f"{name}_focus.npy", F)
+    w = p.km[F] / p.km[F].sum()
+    print("focus", int(F.sum()), "catchments", round(p.area[F].sum()), "km2", round(p.km[F].sum()), "km; days today / plan / 1960s", *(round(float((v[F] * w).sum()), 1) for v in (p.today, o["dry"], p.ref60)),
+          "cost there, mil", round(p.annual(X)[:, F].sum() / 1e6), "elsewhere", round(p.annual(X)[:, ~F].sum() / 1e6), flush=True)
+    return s
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "singles":
         singles(sys.argv[2] if len(sys.argv) > 2 else "by2050")
-    elif cmd == "pools":
-        pools_only(sys.argv[2])
+    elif cmd == "redo":
+        redo(sys.argv[2], sys.argv[3].split(","))
+    elif cmd == "full":
+        full(sys.argv[2].split(","), tuple(J[x] for x in (sys.argv[3].split(",") if len(sys.argv) > 3 else ["central"])))
+    elif cmd == "future":
+        i = int(sys.argv[3])
+        full(sys.argv[2].split(","), runner=fast.future_runner(i), tag=f"fut{i}_")
+    elif cmd == "focus":
+        focus()
     elif cmd == "plan":
         plan(sys.argv[2])
     else:

@@ -76,6 +76,10 @@ def build(which="by2050"):
     o["avoid"] = avoid
     slide = lambda c: 1.0 - con[c].fillna(0.0).values / 100.0  # noqa: E731
     o["unseal_share"] = o.unseal_share * np.where(avoid, 0.0, slide("sealed_at_slide_pct"))
+    for k in ("thin", "conv"):                             # less forest cover on a slide lets its water rise: leave those stands alone
+        o[f"{k}_share"] = o[f"{k}_share"] * slide("forest_at_slide_pct")
+    o["conv_qty"] = o.conv_share * levers.CONIFER * fr[:, core.FOREST] * ha
+    o["thin_qty"] = o.thin_share * fr[:, core.FOREST] * ha
     o["roads_share"] = o.roads_share * np.where(avoid, 0.0, slide("forest_at_slide_pct"))
     o["roads_qty"] = o.roads_share * fr[:, core.FOREST] * ha
     o["pools_room_ha"] = room

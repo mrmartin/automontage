@@ -24,8 +24,9 @@ from voda.model import project
 ROOT = project.ROOT
 Q = ROOT / "data/health/quality"
 OUT = project.RES / "health"
-LAND = {"tp": (0.218, 0.080, 0.006), "no3n": (10.395, 3.135, 0.580)}          # mg/l: arable, grass, other land
-PEOPLE_G = 0.290                                                                # g P per person and day reaching a stream
+_R = pd.read_csv(Q / "stream_regression.csv").set_index(["ind", "term"]).value
+LAND = {k: tuple(_R[k, t] for t in ("arable, mg/l", "grass, mg/l", "forest and other, mg/l")) for k in ("tp", "no3n")}   # mg/l
+PEOPLE_G = _R["tp", "people, g per person and day"]                             # g P per person and day reaching a stream
 SIZES = [0, 1000, 5000, 20000, 1e9]                                             # people in the municipality
 TODAY_OUT = np.array([2.6, 1.4, 1.0, 0.5])                                      # median P in plant outflow by size, mg/l
 #            low effect, central, high effect
@@ -51,7 +52,7 @@ def load():
     r["q"], r["q330"] = r.rid.map(s["2011-2025:q_mean"]), r.rid.map(s["2011-2025:q330"])
     u["q"], u["q330"] = r.groupby("uid").q.max().clip(lower=0), r.groupby("uid").q330.max()
     u = u.join(q[["p_plants", "p_no_plant", "p_erosion", "p_arable", "n_arable", "n_total", "p_total", "tp_pred", "no3n_pred", "alt_class", "pop"]])
-    u["crop"], u["grass"] = u.f_crop * u.area_km2, u.f_grass * u.area_km2
+    u["crop"], u["grass"] = (u.f_crop + u.f_crop_drained) * u.area_km2, u.f_grass * u.area_km2
     u["rest"] = u.area_km2 - u.crop - u.grass
     import geopandas as gpd
     mun = pd.read_csv(ROOT / "data/human/population/municipality_population.csv")
@@ -103,7 +104,7 @@ class Quality:
         load_p = people + land_p * self.Qm * yr
         c["tp"] = np.maximum(load_p - np.minimum(wp, 0.5 * load_p), 0) / (q * yr)
         c["tp_low"] = people / (self.Q330 * yr) + land_p                            # at the flow exceeded on 330 days: upper bound
-        dshare = (u["f_drained"].values if "f_drained" in u else 0.0)
+        dshare = (u.f_crop_drained / (u.f_crop + u.f_crop_drained).replace(0, np.nan)).fillna(0).values
         cn = ar * LAND["no3n"][0] * (1 - care * SPRING * COVER_N[lev]) * (1 - drains * dshare * DRAIN_N[lev])
         load_n = self.up(cn + gr * LAND["no3n"][1] + fo * LAND["no3n"][2]) / self.A * self.Qm * yr
         wn = self.up(wet) * WET_N[lev] / 1000.0

@@ -27,9 +27,9 @@ tp: streams never over the limit since 2020-21,0.353,share,measured,
 "nh4n: correlation of the share of profiles over the limit with the flow of the same two years, 2014-2025",-0.804,Spearman r,derived,12 windows
 "no3n: correlation of the share of profiles over the limit with the flow of the same two years, 2014-2025",0.65,Spearman r,derived,12 windows
 "tp: correlation of the share of profiles over the limit with the flow of the same two years, 2014-2025",-0.671,Spearman r,derived,12 windows
-"tp: share of the concentration in streams that comes from people, mean over units, mean flow",0.503,share,derived,stream regression
-tp: the same at the flow exceeded on 330 days a year,0.807,share,derived,"stream regression, modelled flow"
-tp: units whose predicted concentration is over the limit of good state by type,0.86,share,derived,typical error of a prediction: factor 2
-tp: units still over it with no phosphorus from people at all,0.667,share,derived,typical error of a prediction: factor 2
-"tp: units over the decree limit 0.15 mg/l, predicted",0.503,share,derived,
-tp: units over 0.15 mg/l with no phosphorus from people,0.075,share,derived,
+"tp: share of the concentration in streams that comes from people, mean over units, mean flow",0.509,share,derived,stream regression
+tp: the same at the flow exceeded on 330 days a year,0.81,share,derived,"stream regression, modelled flow"
+tp: units whose predicted concentration is over the limit of good state by type,0.856,share,derived,typical error of a prediction: factor 2
+tp: units still over it with no phosphorus from people at all,0.664,share,derived,typical error of a prediction: factor 2
+"tp: units over the decree limit 0.15 mg/l, predicted",0.516,share,derived,
+tp: units over 0.15 mg/l with no phosphorus from people,0.007,share,derived,

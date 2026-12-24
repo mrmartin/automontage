@@ -51,10 +51,10 @@ Full list with kind and note: `key_figures.csv`.
 - C-Q 1999-2008, 60 stations with a gauge: total P falls with flow at 67 % and rises at 2 %, median exponent -0.17 (-0.42 below median flow): people
   dominate. Nitrate rises with flow at 82 % (+0.22): soil. The highest 10 % of flow days carry 37 % of P, 46 % of nitrate, 67 % of sediment and 37 % of the water.
 - Dry years are worse for P (Spearman -0.67) and ammonium (-0.80) against the two-year flow, wet years for nitrate (+0.65); 12 overlapping windows.
-- Phosphorus into streams about 630 t/yr: reported discharges 36 %, erosion 30 %, arable 18 %, grass 7 %, people without a sewer 7 %, forest 2 %. In the
-  concentration at mean flow people make about half. Nitrogen about 10,800 t/yr: arable 51 %, discharges 19 %, grass 17 %, forest 10 %, no sewer 3 %.
+- Phosphorus into streams about 620 t/yr: reported discharges 37 %, erosion 30 %, arable 18 %, grass 7 %, people without a sewer 7 %, forest 2 %. In the
+  concentration at mean flow people make about half. Nitrogen about 10,500 t/yr: arable 52 %, discharges 20 %, grass 16 %, forest 9 %, no sewer 3 %.
   Export at Lanžhot and Pohansko in 2024-25: about 420 t P and 8,500 t NO3-N.
-- With no phosphorus from people at all, units predicted over 0.15 mg/l fall from 50 % to 8 %, but over the type limit only from 86 % to 67 %
+- With no phosphorus from people at all, units predicted over 0.15 mg/l fall from 52 % to 1 %, but over the type limit only from 86 % to 66 %
   (error of one prediction: factor 2; the land part may include some hidden village sewage).
 - Water temperature, July-August mornings: +2.4 °C (1.8-3.9) from 1961-1990 to 2021-2025 at 9 gauges not below dams; air at 67 stations +2.35 °C.
   Trend 1981-2010 +0.40 °C per decade (29 gauges). In 2021-2025 the yearly maximum was over the type limit at 20 of 27 gauges.
@@ -72,8 +72,10 @@ Full list with kind and note: `key_figures.csv`.
 4. Erosion in high flow: ASSUMED sediment yield 76 / 141 / 206 kg/ha/yr (76 = median of our stations; 206 = 566 Gg/yr over 27,472 km² above 58
    reservoirs, Krása et al. 2019, PubMed 30739021, search extract of the abstract only), 0.54-1.04 g P per kg (slope of particulate P on sediment in the samples),
    67 % of it in the highest 10 % of flow days. **This is the least certain term (70-364 t P).**
-- Independent check: the regression gives 0.29 g P per person and day (0.20-0.38) without using the register; the register gives about 0.25.
+- Independent check: the regression gives 0.29 g P per person and day (0.20-0.37) without using the register; the register gives about 0.25.
 - For nitrogen the regression cannot see people (0-0.5 g); there the point part rests on the register alone.
+
+- Corrected on 24 December 2026, 23:45 UTC: the regression first left the tile-drained fields (18 % of the arable land) in "other land"; they are arable now.
 
 ## Weak points
 - Monthly samples miss floods: loads of P and sediment in high flow are underestimated. C-Q relations come from 1999-2008, before many plants were upgraded.

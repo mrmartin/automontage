@@ -716,7 +716,7 @@ def sources() -> None:
     r["q330"] = r.rid.map(pd.read_parquet(ROOT / "data/results/reach_stats_hist.parquet")["2011-2025:q330"])
     u["q330"] = r.groupby("uid").q330.max()                                          # flow exceeded on 330 days of the year
     u["q"] = r.groupby("uid").q.max().clip(lower=0)                                  # modelled mean flow 2011-2025 at the outlet
-    u["crop"], u["grass"] = u.f_crop * u.area_km2, u.f_grass * u.area_km2
+    u["crop"], u["grass"] = (u.f_crop + u.f_crop_drained) * u.area_km2, u.f_grass * u.area_km2      # f_crop leaves out the tile-drained fields
     u["rest"] = u.area_km2 - u.crop - u.grass
     U = _upstream(u, ["pop", "crop", "grass", "rest"]).join(u[["q", "area_up_km2"]])
     U["q"] = U.q.clip(lower=U.area_up_km2 * .0008)
