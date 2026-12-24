@@ -115,7 +115,27 @@ class Model:
 
 # ---------------------------------------------------------------------------------------------- single measures
 LEVELS = (1 / 3, 2 / 3, 1.0)
+POOL_LEVELS = (0.03, 0.10, 1 / 3, 2 / 3, 1.0)           # the first pools do most of the work
+
+
+def levels(k):
+    return POOL_LEVELS if k == "pools" else LEVELS
+
+
 KEEP = ("dry", "spell", "gw", "soil", "ret", "recharge", "aet", "quick", "base", "km30", "km50", "km90")
+
+
+def pools_only(which="by2050"):
+    """The two smallest pool sizes, added to an existing singles file."""
+    f = OUT / f"singles_{which}.npz"
+    d = dict(np.load(f))
+    m = Model(which=which)
+    for lv in POOL_LEVELS[:2]:
+        o = m.run({"pools": lv})
+        for q in KEEP:
+            d[f"pools|{lv:.3f}|{q}"] = o[q].astype(np.float32)
+        print("pools", lv, round(float(np.nansum(o["dry"] * m.f.km) / m.f.km.sum()), 2), flush=True)
+    np.savez(f, **d)
 
 
 def singles(which="by2050"):
@@ -124,7 +144,7 @@ def singles(which="by2050"):
     m = Model(which=which)
     d = {}
     for k in [None] + MEASURES:
-        for lv in ((0.0,) if k is None else LEVELS):
+        for lv in ((0.0,) if k is None else levels(k)):
             o = m.run({} if k is None else {k: lv})
             for q in KEEP:
                 d[f"{k or 'today'}|{lv:.3f}|{q}"] = o[q].astype(np.float32)
@@ -146,17 +166,20 @@ class Plan:
         g = lambda c: ((s[c] * s.km).groupby(s.uid).sum() / s.km.groupby(s.uid).sum()).reindex(range(self.n)).values  # noqa: E731
         self.ref60, self.ref6190 = g("dry_1961_1970"), g("dry_1961_1990")
         # gain in dry days and yearly cost of each step of each measure
-        nl = len(LEVELS)
+        nl = max(len(levels(k)) for k in MEASURES)
+        self.width = np.zeros((len(MEASURES), nl))                # size of each step as a share of the full dose
         self.gain = np.zeros((len(MEASURES), nl, self.n))
         self.cost = np.zeros((len(MEASURES), nl, self.n))
         for i, k in enumerate(MEASURES):
             full = self.pot[f"{k}_qty"].values * self.pot[f"{k}_annual_{cost}"].values           # CZK a year at 100 % of the potential
-            prev = 0.0
-            for l_, lv in enumerate(LEVELS):
+            prev, low = 0.0, 0.0
+            for l_, lv in enumerate(levels(k)):
                 g_ = np.nan_to_num(self.today - z[f"{k}|{lv:.3f}|dry"])
                 self.gain[i, l_] = g_ - prev
                 prev = g_
-                self.cost[i, l_] = np.nan_to_num(full) / nl
+                self.width[i, l_] = lv - low
+                low = lv
+                self.cost[i, l_] = np.nan_to_num(full) * self.width[i, l_]
         self.c = np.ones(self.n)                                  # model result of a mix / sum of the single effects
 
     def pick(self, need, price=None, allowed=None):
@@ -173,7 +196,7 @@ class Plan:
             while got[u] < want:
                 best, bi = np.inf, -1
                 for i in range(nm):
-                    if step[i] >= nl or (allowed is not None and not allowed[i]):
+                    if step[i] >= nl or self.width[i, step[i]] <= 0 or (allowed is not None and not allowed[i]):
                         continue
                     g = self.gain[i, step[i], u]
                     if g <= 1e-6 or (self.cost[i, step[i], u] <= 0 and self.pot[f"{MEASURES[i]}_qty"].values[u] <= 0):
@@ -185,7 +208,7 @@ class Plan:
                     break
                 g = self.gain[bi, step[bi], u]
                 f = min(1.0, (want - got[u]) / g)                  # the last step only as far as needed
-                X[bi, u] += f / nl
+                X[bi, u] += f * self.width[bi, step[bi]]
                 got[u] += f * g
                 step[bi] += 1
         return X, got
@@ -213,9 +236,56 @@ class Plan:
         return X, o
 
 
+# ---------------------------------------------------------------------------------------------- plans
+RATIO, NEED = 0.9, 5.0          # a catchment is back when 90 % of its extra dry days are undone; fewer than 5 extra days: nothing to do
+
+
+def need(p: Plan, ratio=RATIO):
+    d = p.today - p.ref60
+    return np.where(d >= NEED, ratio * d, 0.0)
+
+
+def save_plan(name, p: Plan, X, o, nd):
+    np.savez(OUT / f"plan_{name}.npz", X=X.astype(np.float32), need=nd, cost=p.annual(X), today=p.today, ref60=p.ref60, km=p.km, area=p.area, factor=p.c,
+             **{k: np.asarray(o[k], np.float32) for k in KEEP})
+    real = p.today - o["dry"]
+    hit = (nd > 0) & (real >= 0.98 * nd)
+    w, mm = p.km / p.km.sum(), p.area.sum() / 1000.0
+    wa = p.area / p.area.sum()
+    c = p.annual(X)
+    t = {k: float((wa * (o[k] - p.z[f"today|0.000|{k}"])).sum() * mm) for k in ("gw", "soil", "ret")}
+    s = dict(name=name, dry=float(np.nansum(o["dry"] * w)), spell=float(np.nansum(o["spell"] * w)), back_n=int(hit.sum()), back_km=float(p.km[hit].sum()),
+             need_n=int((nd > 0).sum()), need_km=float(p.km[nd > 0].sum()), cost_bn=float(c.sum() / 1e9), cost_back_bn=float(c[:, hit].sum() / 1e9),
+             gw_mil=t["gw"], soil_mil=t["soil"], ret_mil=t["ret"], **{f"cost_{k}": float(c[i].sum() / 1e6) for i, k in enumerate(MEASURES)})
+    pd.Series(s).to_json(OUT / f"plan_{name}.json")
+    print({k: (round(v, 2) if isinstance(v, float) else v) for k, v in s.items()}, flush=True)
+    return s
+
+
+def plan(which="most"):
+    """The cheapest way back for every catchment, then plans under a ceiling price."""
+    p, m = Plan(which=which), Model(which=which)
+    nd = need(p)
+    X, o = p.solve(m, nd, rounds=6)
+    save_plan(f"{which}_back", p, X, o, nd)
+    for price in (1, 3000, 6000, 12000, 20000, 35000, 60000):         # CZK per km of small stream and dry day won, a year
+        q = Plan(which=which)
+        X, o = q.solve(m, nd, price=price, rounds=3, log=False)
+        save_plan(f"{which}_price{price}", q, X, o, nd)
+    for f in (0.1, 0.25, 0.5, 1.0):                                  # the same share of everything everywhere, to compare
+        q = Plan(which=which)
+        X = np.full((len(MEASURES), q.n), f)
+        X[MEASURES.index("stream")] = 0
+        save_plan(f"{which}_even{int(100 * f)}", q, X, m.run({k: X[i] for i, k in enumerate(MEASURES)}), nd)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "singles":
         singles(sys.argv[2] if len(sys.argv) > 2 else "by2050")
+    elif cmd == "pools":
+        pools_only(sys.argv[2])
+    elif cmd == "plan":
+        plan(sys.argv[2])
     else:
         raise SystemExit(__doc__)

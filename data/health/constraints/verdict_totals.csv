@@ -1,0 +1,9 @@
+group,verdict,catchments,area_km2,small_streams_km,planned_mil_m3,place_low_mil_m3,place_central_mil_m3,place_high_mil_m3,still_back_n,still_core_n,core_revised_n,core_revised_km,flysch_n
+plan 306,drop,35,386.98,421.82,1.16,0.01,0.03,0.06,5,1,0,0.0,29
+plan 306,go,81,538.54,453.12,1.62,1.62,1.62,1.62,81,23,23,81.24,14
+plan 306,go with limits,168,1432.41,1694.29,4.3,3.53,4.22,4.3,164,60,60,572.99,109
+plan 306,not assessed (abroad),22,357.25,374.53,1.07,0.57,0.95,1.07,22,10,0,0.0,13
+core 108,drop,14,185.95,199.44,0.56,0.01,0.02,0.04,3,1,0,0.0,11
+core 108,go,23,115.18,81.24,0.35,0.35,0.35,0.35,23,23,23,81.24,8
+core 108,go with limits,60,439.16,572.99,1.32,0.94,1.28,1.32,60,60,60,572.99,52
+core 108,not assessed (abroad),11,217.57,233.99,0.65,0.3,0.56,0.65,11,10,0,0.0,6

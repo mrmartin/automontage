@@ -105,7 +105,8 @@ def build(which="by2050"):
     o["stream_wet_share"] = (o.stream_qty * STRIP_M / 1000.0 / b.area).clip(0, 0.3)                        # share of the catchment that turns wet
     # --- prices
     p = pd.read_csv(D / "costs/unit_costs.csv").set_index("key")
-    for k, key in PRICE.items():
+    price = PRICE | ({"pump": "replace_groundwater"} if which == "most" else {})     # leaks cover only the first part
+    for k, key in price.items():
         for l_ in ("low", "central", "high"):
             o[f"{k}_annual_{l_}"] = float(p.loc[key, f"annual_{l_}"])
             o[f"{k}_invest_{l_}"] = float(p.loc[key, f"invest_{l_}"])

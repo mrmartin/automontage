@@ -1,0 +1,17 @@
+changed,group,catchments,avoid,dropped,kept,retention_cut,placed_mil_m3
+none (as used),"plan 306, Czech part",284,29,35,249,22,5.83
+none (as used),"core 108, Czech part",97,11,14,83,13,1.62
+usable_share=0.1,"plan 306, Czech part",284,29,67,217,42,4.87
+usable_share=0.1,"core 108, Czech part",97,11,31,66,25,1.17
+usable_share=0.5,"plan 306, Czech part",284,29,32,252,3,5.95
+usable_share=0.5,"core 108, Czech part",97,11,13,84,1,1.68
+avoid_corridor_pct=25.0,"plan 306, Czech part",284,47,53,231,18,5.33
+avoid_corridor_pct=25.0,"core 108, Czech part",97,21,24,73,12,1.39
+avoid_corridor_pct=50.0,"plan 306, Czech part",284,12,23,261,25,6.11
+avoid_corridor_pct=50.0,"core 108, Czech part",97,5,11,86,14,1.68
+foot_m=25,"plan 306, Czech part",284,16,24,260,21,6.12
+foot_m=25,"core 108, Czech part",97,5,10,87,13,1.7
+foot_m=100,"plan 306, Czech part",284,61,67,217,15,5.05
+foot_m=100,"core 108, Czech part",97,30,33,64,8,1.25
+floor=map only,"plan 306, Czech part",284,29,61,223,24,5.1
+floor=map only,"core 108, Czech part",97,11,30,67,15,1.22
