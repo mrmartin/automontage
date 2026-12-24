@@ -138,6 +138,9 @@ class Basin:
         else:
             P, T, PET = P[idx][:, ts], T[idx][:, ts], PET[idx][:, ts]
         month = month[ts]
+        if a.get("mx") is None:             # measures given for the whole basin at once (snow_p[9:12])
+            a["mx"] = np.zeros((self.n, core.N_MX), np.float32)
+            a["mx"][:, :3] = a["snow_p"][9:12]
         nt = P.shape[1]
         n = len(idx)
         want = [core.OUT_NAMES.index(o) for o in outputs]
@@ -146,6 +149,8 @@ class Basin:
         mask[core.O_RUNOFF] = True
         out = np.zeros((len(core.OUT_NAMES), n, nt), np.float32) if len(want) > 1 or True else None
         st = core.initial_state(n, a["smax"][idx]) if state is None else state.copy()
+        if st.shape[1] < 2 * core.K_CLASSES + 5:                  # state saved before the valley-floor store existed
+            st = np.hstack([st, np.zeros((n, 2 * core.K_CLASSES + 5 - st.shape[1]), np.float32)])
         # vegetation season: monthly tables read at a temperature-shifted position (pheno.py)
         Tall = self.T if forcing is None else forcing["T"]
         key = (id(Tall), Tall.shape)
@@ -180,7 +185,8 @@ class Basin:
         args = (np.ascontiguousarray(P), np.ascontiguousarray(T), np.ascontiguousarray(PET), day,
                 frac_a, a["smax"][idx], a["beta"][idx], a["lp"][idx], kc_t, imax_t, a["ddf"][idx],
                 a["imperv"], a["snow_p"], a["k0"][idx], a["uzl"][idx], a["k1"][idx], a["cperc"][idx], a["k2"][idx],
-                a["k3"][idx], a["fslow"][idx], a["kd"][idx], a["fd"][idx], a["loss"][idx], a["rip"][idx], a["rcap"][idx], veg_a, vidx)
+                a["k3"][idx], a["fslow"][idx], a["kd"][idx], a["fd"][idx], a["loss"][idx], a["rip"][idx], a["rcap"][idx],
+                a["mx"][idx], veg_a, vidx)
         cls = None
         if generated is not None:
             out[core.O_RUNOFF] = generated["runoff"]

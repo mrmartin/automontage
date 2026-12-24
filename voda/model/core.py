@@ -31,6 +31,9 @@ CLASS_NAMES = ["forest", "grass", "cropland", "cropland_drained", "builtup", "wa
 SNOW_COVER_MM = 10.0      # snow water at which the ground counts as fully covered
 OUT_NAMES = ["runoff", "quick", "base", "aet", "recharge", "swe", "soil_rel", "drain", "lz", "pet_eff", "soil_mm", "uz", "ret"]
 (O_RUNOFF, O_QUICK, O_BASE, O_AET, O_RECH, O_SWE, O_SOIL, O_DRAIN, O_LZ, O_PET, O_SOILMM, O_UZ, O_RET) = range(13)
+# settings of measures by unit (mx), all 0 = today's system
+N_MX = 9
+(MX_RKINF, MX_RCATCH, MX_SOAK, MX_CARE, MX_VCAP, MX_VIN, MX_VK, MX_VWET, MX_VQ) = range(N_MX)
 RIP_CAP = 0.7      # largest share of base flow that valley-floor vegetation can take
 RET_DEPTH_MM = 500.0   # mean depth of small retention features (ASSUMED): their water surface is capacity / depth
 RET_KC = 1.05          # open-water evaporation of the retention features, as for the water class
@@ -38,12 +41,18 @@ RET_KC = 1.05          # open-water evaporation of the retention features, as fo
 
 @njit(cache=True, fastmath=True)
 def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
-          k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, rcap, veg, vidx, state, out, out_mask, cls_out):
-    """Run one unit through time. state = [swe(K), S(K), UZ, LZ1, LZ2, R] updated in place.
-    R: small retention store (measures; see snow_p[9:12]). With capacity rcap (mm over the unit) it takes the
-    share rcatch of the day's fast runoff while there is room, loses open-water evaporation on its water
-    surface and lets the share rkinf of its content a day soak to groundwater. soak: share of the runoff of
-    sealed surfaces led into the ground instead of the sewer. strict (snow_p[12]): both obey the percolation limit.
+          k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, rcap, mx, veg, vidx, state, out, out_mask, cls_out):
+    """Run one unit through time. state = [swe(K), S(K), UZ, LZ1, LZ2, R, V] updated in place.
+    mx (N_MX,): settings of measures in this unit, all 0 = today (see MX_*).
+    R: small retention store. With capacity rcap (mm over the unit) it takes the share rcatch of the day's fast
+    runoff while there is room, loses open-water evaporation on its water surface and lets the share rkinf of its
+    content a day soak to groundwater. soak: share of the runoff of sealed surfaces led into the ground instead
+    of the sewer. strict (snow_p[12]): both obey the percolation limit.
+    V: valley-floor store of restored streams. The share vin of the water on its way to the stream (base flow, and
+    vq times that share of the fast runoff) passes through it while there is room (vcap, mm over the unit); it
+    feeds the stream with the share vk of its content a day, and the wet strip (vwet, share of the unit)
+    evaporates like open water where the unit as a whole does not. care: share by which the heavy-rain runoff
+    of arable land is reduced.
     veg (K, nv): vegetation-history factor on kc and interception capacity, read at vidx[t]
     (one column of ones when vegetation is held constant). frac (K, nv // 12 or 1): land-cover
     shares by year, read at vidx[t] // 12."""
@@ -53,7 +62,8 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
     sstep = snow_p[5]
     icap = snow_p[6]
     xshare = snow_p[7]
-    rkinf, rcatch, soak = snow_p[9], snow_p[10], snow_p[11]
+    rkinf, rcatch, soak = mx[MX_RKINF], mx[MX_RCATCH], mx[MX_SOAK]
+    care, vcap, vin, vk, vwet, vq = mx[MX_CARE], mx[MX_VCAP], mx[MX_VIN], mx[MX_VK], mx[MX_VWET], mx[MX_VQ]
     strict = snow_p[12]
     swe = state[0:K_CLASSES]
     S = state[K_CLASSES:2 * K_CLASSES]
@@ -61,6 +71,7 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
     LZ1 = state[2 * K_CLASSES + 1]
     LZ2 = state[2 * K_CLASSES + 2]
     R = state[2 * K_CLASSES + 3]
+    V = state[2 * K_CLASSES + 4]
     for t in range(nt):
         p = P[t]
         tt = T[t]
@@ -148,6 +159,8 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
             dx = 0.0
             if xshare > 0.0 and water > icap:
                 dx = xshare * (water - icap)
+                if care > 0.0 and (k == CROP or k == CROP_DRAINED):
+                    dx *= 1.0 - care
                 water -= dx
             # --- soil
             sm = smax[k]
@@ -251,6 +264,25 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
                 e = RIP_CAP * base
             base -= e
             aet_u += e
+        if vcap > 0.0:
+            room = vcap - V
+            gb = vin * base
+            if gb > room:
+                gb = room
+            gq = vin * vq * quick
+            if gq > room - gb:
+                gq = room - gb
+            V += gb + gq
+            ev = (pe * RET_KC - aet_u) * vwet
+            if ev > V:
+                ev = V
+            if ev > 0.0:
+                V -= ev
+                aet_u += ev
+            rel = vk * V
+            V -= rel
+            base += rel - gb
+            quick -= gq
         if out_mask[O_RUNOFF]:
             out[O_RUNOFF, t] = quick + base
         if out_mask[O_QUICK]:
@@ -276,39 +308,40 @@ def _unit(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
         if out_mask[O_UZ]:
             out[O_UZ, t] = UZ
         if out_mask[O_RET]:
-            out[O_RET, t] = R
+            out[O_RET, t] = R + V
     state[2 * K_CLASSES] = UZ
     state[2 * K_CLASSES + 1] = LZ1
     state[2 * K_CLASSES + 2] = LZ2
     state[2 * K_CLASSES + 3] = R
+    state[2 * K_CLASSES + 4] = V
 
 
 @njit(parallel=True, cache=True, fastmath=True)
 def run_units(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
-              k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, rcap, veg, vidx, state, out, out_mask):
+              k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, rcap, mx, veg, vidx, state, out, out_mask):
     """All units. veg (N,K,nv), vidx (nt,): vegetation-history factors (see _unit). Shapes: P,T,PET (N,nt); frac,smax,beta,ddf,imperv,kd,fd (N,K) or (K,);
     kc,imax (K,366->12 months index via doy holding month 0..11); unit params (N,).
-    state (N, 2K+3); out (n_out, N, nt) with out_mask (n_out,) selecting which to fill."""
+    mx (N, N_MX) measures; state (N, 2K+5); out (n_out, N, nt) with out_mask (n_out,) selecting which to fill."""
     n = P.shape[0]
     for u in prange(n):
         _unit(P[u], T[u], PET[u], doy, frac[u], smax[u], beta[u], lp[u], kc, imax, ddf[u], imperv,
-              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u], rip[u], rcap[u],
+              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u], rip[u], rcap[u], mx[u],
               veg[u], vidx, state[u], out[:, u, :], out_mask, None)
 
 
 @njit(parallel=True, cache=True, fastmath=True)
 def run_units_classes(P, T, PET, doy, frac, smax, beta, lp, kc, imax, ddf, imperv, snow_p,
-                      k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, rcap, veg, vidx, state, out, out_mask, cls_out):
+                      k0, uzl, k1, cperc, k2, k3, fslow, kd, fd, loss, rip, rcap, mx, veg, vidx, state, out, out_mask, cls_out):
     """As run_units, additionally storing per-class water yield (N,K,nt) for reach-level downscaling."""
     n = P.shape[0]
     for u in prange(n):
         _unit(P[u], T[u], PET[u], doy, frac[u], smax[u], beta[u], lp[u], kc, imax, ddf[u], imperv,
-              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u], rip[u], rcap[u],
+              snow_p, k0[u], uzl[u], k1[u], cperc[u], k2[u], k3[u], fslow[u], kd[u], fd[u], loss[u], rip[u], rcap[u], mx[u],
               veg[u], vidx, state[u], out[:, u, :], out_mask, cls_out[u])
 
 
 def initial_state(n_units: int, smax: np.ndarray, lz1=20.0, lz2=150.0) -> np.ndarray:
-    st = np.zeros((n_units, 2 * K_CLASSES + 4), dtype=np.float32)
+    st = np.zeros((n_units, 2 * K_CLASSES + 5), dtype=np.float32)
     st[:, K_CLASSES:2 * K_CLASSES] = 0.6 * smax
     st[:, 2 * K_CLASSES + 1] = lz1
     st[:, 2 * K_CLASSES + 2] = lz2
