@@ -514,6 +514,9 @@ pumping was credited with water "today" had never lost. Now the wells of each ti
 * **Tests.** Four parameter sets (`robust.py`); low, central and high effects; six climate-model runs for 2041-2070; the phosphorus relation against the
   fall of 2002-2008 it never saw (`phosphorus_test.py`); dry days against 150 places seen without flow (`drysites.py`: driest quarter of the streams holds 47 % of them; larger streams against others of their size: AUC 0.55); plans under twelve rules of drying (`rules.py check`);
   measured low-flow days at 75 gauges without large dams (`lowdays.py`).
+* **Loggers** (`voda/health/loggers.py`, measured flows only). Each undammed gauge under 100 km² (56) gets the flow it falls below on 90 days a year; the yearly count plays a
+  logger. The change of the difference between two gauges under 30 km apart, two years before against three after, is chance: 46 days (root mean square; 41 to 48 with 60 or 120 days). All
+  gauges at once, half of each neighbourhood drawn by lot, give the same error per pair, so errors shrink with the root of the number of pairs. Verdict = half of the expected gain (15 days).
 * **Known limits.** On streams over 3 km² the model shows far too little drying (6 % of 102 places seen dry). Shares of land treated and effects of mixes in single
   catchments are uncertain; sums are firmer. Benefits other than soil are not valued in money.
 

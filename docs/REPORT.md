@@ -1534,8 +1534,9 @@ showed that the first plan, tuned to one such rule and to the line of 30 dry day
 * **The official draft plan 2027-2033** puts 77 % of its 59 billion CZK (whole Czech Danube basin) into sewage, 20 % into one reservoir and 3 % into rivers and fish passes, sets a lower goal for 231 of the 279 bodies and names measures on farmland without money. It is open for comments until 28 February 2027.
 
 **Where to begin.** Six groups of neighbouring valleys hold 53 % of the focus streams: Olšava-Velička, Vsetínská Bečva-Senice, Rožnovská Bečva-Bystřice, Svratka-Nedvědička, Rožnovská Bečva-Zašovský potok, Březná-Sázavský potok (`start_valleys.csv`).
-Rule for stopping: each group has its own mark, half of the days the model expects there (4-11 a year). Where treated streams have not gained that much on untreated neighbours by 2033, the plan is wrong there and has to change. Effects at the weak end of the studies would bring about 40 % and miss the mark.
-A logger day counts as dry when no water passes and it has not rained for three days. Where the mark is only a few days the loggers must run longer than three years.
+**How the plan can be proved wrong** (`voda/health/loggers.py`, measured flows only). At 56 undammed gauges under 100 km² the difference in dry days between two neighbouring streams changes by 46 days (root mean square, 197 pairs under 30 km apart) from two years to the next three, although nobody did anything there. The model expects a gain of 15 days in the six groups. With ten loggers in one valley a verdict would be wrong in 36 of 100 cases, with 60 loggers judged together in 19, with 240 in 4. So: 240 loggers in pairs, two years before the work and three after, one verdict for all six groups together. In each group a draw decides which side valleys wait until 2033 as the comparison.
+Rule for stopping: where treated streams have not won half of the expected days on their neighbours by 2033, the plan is wrong and has to change. If effects are as weak as the lowest studies (40 % of the gain), this rule stops the plan in 64 of 100 cases. An earlier version of this report set a mark for each valley group with about ten loggers each; that would have been little better than a coin toss.
+A logger day counts as dry when no water passes and it has not rained for three days. The gauges stand on larger streams (4 to 100 km²) than the loggers will; chance may be larger there.
 
 **Weirs.** Eleven weirs, taken from the mouth upwards: the lowest on the Kyjovka (49 km at once), nine on the Morava up to Kroměříž-Strž and one on its relief channel at Vnorovy. The first four open 107 km and so double the joined length; the largest steps (km 98 with 50 km, Kroměříž-Strž with 81) come last, because a weir counts only when all below it are passable. Together 107 to 431 km in the Czech part.
 
@@ -1671,7 +1672,7 @@ model in MODFLOW 6 runs for the whole basin with rock properties from textbook r
    Brno and about 17 % over in the east, which one parameter set for the whole basin cannot
    fix. This is also behind the low flow that is too low below Dalešice.
 4. **Observations of drying streams.** A first test against 150 places seen without flow (EKOSVÝST map) is in section 6: the model ranks catchments
-   better than chance (AUC 0.66) and misses drying on streams over 3 km². Water-level loggers in about 60 small streams, or the original
+   better than chance (AUC 0.66) and misses drying on streams over 3 km². Water-level loggers in small streams (240 in pairs would also judge the plan, see section 6), or the original
    point data instead of a map picture, would allow a fit of the small-stream rule.
 5. **Regional climate projections** (EURO-CORDEX, or the Czech reference scenarios
    PERUN) beside the global models, to see whether they reproduce the recent dry years.
