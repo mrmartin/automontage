@@ -505,12 +505,12 @@ pumping was credited with water "today" had never lost. Now the wells of each ti
   banks 6 m wide across the slope (loss times k^-m for k strips, RUSLE slope-length exponent m, strips at least 50 m long, ASSUMED); if that is not enough, meadow
   (loss times 0.03). The banks are in the costs and the soil balance, not in the water model. `health.py` can turn arable land to meadow (`grass`): it does not wet streams.
 * **What is added** (`whole.py`): soil care on every field losing over 9 t/ha a year (RUSLE on 25 m, field blocks), 30 % of drain outlets held back,
-  2,300 km of straightened streams reshaped, trees on bare banks, 5,000 ha of flood plain, eleven weirs, phosphorus dosing in places under 20,000 people.
+  2,300 km of straightened streams reshaped, trees on bare banks, 5,000 ha of flood plain, eleven weirs and a rock ramp, phosphorus dosing in places under 20,000 people.
 * **Reshaped streams and bank trees drink.** A reshaped stream has a wetter strip (`v_wet`), new trees reach the groundwater (`trees`: 0, 88 or 170 mm a year more
   than grass; German lysimeters: beech about 100, pine about 150; 16 Czech streams showed no more drying with trees). Both are run everywhere, today and in six
   future climates under the six rules of drying (`rules.py climates`), and then placed first where the streams lose least life (`whole.py siting`); banks that cost more than 0.01 km of life per km are left out.
 * **Outside the water model**: phosphorus and nitrate (`nutrients.py`, relation from 253 monitored streams, error factor 2 and 1.6 for one stream; shares are expected values with
-  that error), ponds that release a trickle on dry days (`ponds.py`), winter river water in gravel plains (`winterwater.py`), weirs and network length (`data/health/barriers`).
+  that error), ponds that release a trickle on dry days (`ponds.py`), winter river water in gravel plains (`winterwater.py`), weirs and network length (`data/health/barriers`), checked against the water level in the laser terrain model (`weirsteps.py`: median level 60-260 m above less 40-240 m below, less the usual fall; sharp steps within 30 m searched along the whole route; doubtful places looked at on aerial photos).
 * **Tests.** Four parameter sets (`robust.py`); low, central and high effects; six climate-model runs for 2041-2070; the phosphorus relation against the
   fall of 2002-2008 it never saw (`phosphorus_test.py`); dry days against 150 places seen without flow (`drysites.py`: driest quarter of the streams holds 47 % of the 140 that can be ranked, but only 10 of the 44 on small streams, which is chance; larger streams against others of their size: AUC 0.55); plans under twelve rules of drying (`rules.py check`);
   measured low-flow days at 75 gauges without large dams (`lowdays.py`).

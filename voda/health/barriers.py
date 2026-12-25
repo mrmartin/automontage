@@ -377,7 +377,7 @@ def weirs() -> None:
         while k != -1 and k not in dist:
             path.append(k)
             k = down[k]
-        base = dist.get(k, 0.0)
+        base = dist[k] + length[k] if k in dist else 0.0      # the upper end of the reach already known
         for k in reversed(path):
             dist[k] = base            # at the lower end of the reach
             base += length[k]

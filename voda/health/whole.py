@@ -23,7 +23,7 @@ LOWTECH_KM = 2000.0        # straightened small streams helped with wood, stones
 REBUILT_KM = 300.0         # small streams rebuilt with machines
 FLOOD_HA = 5000.0          # flood plain opened again, of about 29,700 ha behind dikes
 STRIP_HA_PER_KM = 2.0      # 10 m on both banks
-WEIRS, WEIR_M = 11, 2.5    # height ASSUMED, no register of heights could be read
+WEIR_M = 25.5 + 0.9        # m, heads of the eleven weirs and of the rock ramp at km 23, read off the laser terrain model (voda/health/weirsteps.py)
 DOSING_BELOW = 20000       # places with fewer people than this
 # winter river water soaked into gravel plains: 49 mil. m3 a year (data/health/winterwater). Price per m3 with capital in it: mean of 11 schemes
 # abroad 0.24 USD (Ross 2022, search extract), low and high ASSUMED around it; Czech pilots were far dearer (data/health/costs)
@@ -203,7 +203,7 @@ def score():
     add("sewage", "phosphorus dosing at small plants", ppl, "people", a=a + FIXED_DOSING * places / ppl, inv=inv, where=served)
     add("shape", "streams helped with wood and beavers", LOWTECH_KM, "km", "stream_lowtech", where=km.values)
     add("shape", "streams rebuilt", REBUILT_KM + own.sum(), "km", "stream_small", where=km.values * REBUILT_KM / km.sum() + own)
-    add("shape", "weirs passable", WEIRS * WEIR_M, "m of height", "fish_pass")
+    add("shape", "weirs passable", WEIR_M, "m of height", "fish_pass")
     fl = (ch.floor_1m_streams_over_5km2_km2.fillna(0) * (u.area_up_km2.values > 300)).values
     bare = pd.read_csv(OUT / "sited_streams_trees.csv").set_index("uid").tree_km.reindex(pot.index).fillna(0).values         # km planted
     add("shape", "flood plain opened", FLOOD_HA, "ha", "dike_setback", where=fl)

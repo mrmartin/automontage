@@ -74,7 +74,7 @@ zp = np.load(R + "plan_plan.npz")
 FOCP = float((Z["dry"][F] * w_).sum())
 FKM, FN, FA = float(Z["km"][F].sum()), int(F.sum()), float(Z["area"][F].sum())
 NC, NF, NK = len(F), 55611, 23140
-KM_DANUBE, KM_WEIRS = 107, 324
+KM_DANUBE, KM_WEIRS, KM_RANGE = 107, 292, (218, 431)      # data/health/barriers/weir_recount.csv
 
 S1, S2, S3 = t("What healthy means", "Co znamená zdraví"), t("The check-up", "Vyšetření"), t("The search", "Hledání")
 S4, S5, S6 = t("The plan", "Plán"), t("What it brings", "Co přinese"), t("How to begin", "Jak začít")
@@ -376,7 +376,7 @@ def method():
     for i, (h, d) in enumerate(steps):
         s += f'<div class="card rise" style="--i:{i + 1};position:absolute;left:{128 + i * 424}px;top:300px;width:324px;height:330px">\n<p class="num b" style="font-size:64px">{i + 1}</p>\n<h3>{h}</h3>\n<p style="font-size:26px">{d}</p>\n</div>\n'
     s += text(128, 740, 780, t("The small streams of a catchment depend almost only on that catchment, so all of them can be tested in the same run.", "Malé toky povodí závisejí téměř jen na tomto povodí, takže lze v jednom běhu zkoušet všechna."), i=5)
-    s += text(1010, 740, 780, t("The model runs day by day from 1961 on 55,611 stream sections and was checked at 174 gauges.", "Model počítá den po dni od roku 1961 na 55 611 úsecích toků a byl ověřen na 174 stanicích."), i=6)
+    s += text(1010, 740, 780, t("The model runs day by day from 1961 on 55,611 stream sections. It was fitted at 118 gauges and checked at 93 others.", "Model počítá den po dni od roku 1961 na 55 611 úsecích toků. Kalibrován byl na 118 stanicích a ověřen na 93 dalších."), i=6)
     section("method", s, notes=t("Only 403 of 23,140 km of small streams get water from a neighbouring catchment, so catchments can be treated as separate experiments. That replaces the search with a learned stand-in from the first version of this study: every catchment now gets its own mix. An independent check of the code in December 2026 found that wells had not been taken out of the small streams; all numbers here are corrected for that.",
                                  "Jen 403 z 23 140 km malých toků dostává vodu ze sousedního povodí, takže povodí lze brát jako samostatné pokusy. To nahrazuje hledání s naučeným náhradním modelem z první verze studie: každé povodí má teď vlastní směs. Nezávislá kontrola kódu v prosinci 2026 zjistila, že odběry ze studní nebyly odečtené od průtoku malých toků; všechna čísla zde jsou opravená."),
             source=t("Model of 2,918 catchments, one-day step", "Model 2 918 povodí, krok jeden den"))
@@ -624,18 +624,20 @@ def winter():
 
 
 def rivers():
-    s = header(S4, t("Eleven weirs could give fish up to four times the river", "Jedenáct jezů může dát rybám až čtyřikrát víc řek"))
-    s += picture("rivers", t("Map of rivers joined to the Danube today and with eleven weirs passable", "Mapa řek spojených s Dunajem dnes a po zprůchodnění jedenácti jezů"), 128, 262, 930)
-    s += legend(128, 262, [("#1D4F78", t(f"joined to the Danube<br>today, {KM_DANUBE} km", f"dnes spojené<br>s Dunajem, {KM_DANUBE} km")), (ORANGE, t(f"with eleven weirs<br>passable, +{KM_WEIRS} km", f"s jedenácti průchod-<br>nými jezy, +{KM_WEIRS} km"))], True, 340, 14)
+    s = header(S4, t("Beyond twelve barriers lie 290 km of river for fish", "Za dvanácti překážkami čeká na ryby 290 km řek"))
+    s += picture("rivers", t("Map of rivers joined to the Danube today and with twelve barriers passable", "Mapa řek spojených s Dunajem dnes a po zprůchodnění dvanácti překážek"), 128, 262, 930)
+    s += legend(128, 262, [("#1D4F78", t(f"joined to the Danube<br>today, {KM_DANUBE} km", f"dnes spojené<br>s Dunajem, {KM_DANUBE} km")), (ORANGE, t(f"with twelve barriers<br>passable, +{KM_WEIRS} km", f"po zprůchodnění<br>12 překážek, +{KM_WEIRS} km"))], True, 340, 14)
     x = 1130
-    s += text(x, 290, 660, t("The same care for small streams", "Stejná péče o malé toky"), "tag")
-    s += text(x, 335, 660, t(f"{n(2300)} km of straight streams get wood, stones, beavers and, for 330 km, a new bed.", f"{n(2300)} km napřímených toků dostane dřevo, kameny, bobry a na 330 km nové koryto."), i=2)
-    s += text(x, 510, 660, "49 + 6 + 16 + 35" + NB + "km", "num b", "font-size:64px", i=3)
-    s += text(x, 598, 660, t("open at the first four from the mouth: the lowest Kyjovka weir and three on the Morava up to Hodonín. That alone doubles the joined rivers.", "otevřou první čtyři od ústí: nejnižší jez na Kyjovce a tři na Moravě po Hodonín. Už to zdvojnásobí délku spojených řek."), i=3)
-    s += text(x, 796, 660, t("Work goes from the mouth upwards. An old map has 35 more weirs on this stretch; check them first.", "Postupuje se od ústí proti proudu. Stará mapa má na úseku dalších 35 jezů; nejdřív je ověřit."), i=4)
-    section("rivers", s, notes=t("The count holds rivers with more than 50 square kilometres of catchment in the Czech part. Dots are barriers without a known fish pass. The largest step is the weir at Kroměříž-Strž with 81 km, but it is the last of the eleven. The lowest weir on the Kyjovka opens 49 km at once, so it comes first. The lengths are upper values: a weir counts only when all below it are passable, and an older map shows 35 more weirs on these stretches, nine of them on the first 49 km. Some may be gone or passable. The heights of the weirs are assumed, 2.5 metres. Weirs in Slovakia and Austria are not on our maps; the rivers there are drawn as open but not counted.",
-                                 "Počítají se řeky s povodím nad 50 km² v české části. Tečky jsou překážky bez známého rybího přechodu. Největší krok je jez Kroměříž-Strž s 81 km, je ale poslední z jedenácti. Nejnižší jez na Kyjovce otevře hned 49 km, proto je první. Délky jsou horní odhad: jez se počítá, až když jsou průchodné všechny pod ním, a starší mapa má na těchto úsecích dalších 35 jezů, devět z nich na prvních 49 km. Některé už možná neexistují nebo jsou průchodné. Výšky jezů jsou předpoklad, 2,5 metru. Jezy na Slovensku a v Rakousku na našich mapách nejsou; tamní řeky jsou zakreslené jako volné, ale nepočítají se."),
-            source=t("Mapped barriers (ZABAGED, DIBAVOD), own network analysis; model", "Mapované překážky (ZABAGED, DIBAVOD), vlastní analýza sítě; model"))
+    s += text(x, 284, 660, t("The same care for small streams", "Stejná péče o malé toky"), "tag")
+    s += text(x, 326, 660, t(f"{n(2300)} km of straight streams get wood, stones, beavers and, for 330 km, a new bed.", f"{n(2300)} km napřímených toků dostane dřevo, kameny, bobry a na 330 km nové koryto."), i=2)
+    s += text(x, 484, 660, n(25.5, 1) + NB + "m", "num b", "font-size:64px", i=3)
+    s += text(x, 570, 660, t("is what the river falls at the eleven mapped weirs, read off the state laser survey", "měří dohromady spád na jedenácti jezech z mapy, podle státního laserového měření"), i=3)
+    s += text(x, 682, 660, "1", "num b", "font-size:64px", i=4)
+    s += text(x + 60, 690, 600, t("rock ramp south of Mikulčice is on no current map. If fish cannot pass it, only 46 km open.", "kamenný skluz jižně od Mikulčic není na dnešní mapě. Jestli ho ryby nepřekonají, otevře se jen 46 km."), i=4)
+    s += text(x, 842, 660, t("So first look at the ramp, then go from the mouth upwards.", "Proto nejdřív prověřit skluz a pak postupovat od ústí."), "b", i=5)
+    section("rivers", s, notes=t("The count holds rivers with more than 50 square kilometres of catchment in the Czech part. Dots are barriers without a known fish pass, rings the twelve of the plan, the filled ring is the rock ramp. The laser survey shows the water level on the day of the flight, so a weir appears as a step. All but one of the eleven weirs show one, from 1.2 metres at Tvrdonice to 4.9 metres at Kroměříž-Strž. The exception is the lowest weir on the Kyjovka: the water stood equally high on both sides, so fish may already pass there and today's 107 km may be up to 140. An older map has 35 more weirs on these rivers. We could check 31: 23 show no step and are probably gone, eight do. Four of the eight can be seen on aerial photos: the rock ramp and three gated outlets on the Kyjovka, Dlouhá řeka and Syrovinka, which we count as closed. If all eight stop fish, only 218 km are joined in the end; if none does, 431. The last weir, Kroměříž-Strž, opens the most, 81 km, but a weir only counts when all below it are passable. Weirs in Slovakia and Austria are not on our maps; the rivers there are drawn as open but not counted.",
+                                 "Počítají se řeky s povodím nad 50 km² v české části. Tečky jsou překážky bez známého rybího přechodu, kroužky dvanáct překážek z plánu, vyplněný kroužek je kamenný skluz. Laserové měření ukazuje hladinu v den letu, takže jez je vidět jako stupeň. Stupeň má deset z jedenácti jezů, od 1,2 metru v Tvrdonicích po 4,9 metru na jezu Kroměříž-Strž. Výjimkou je nejnižší jez na Kyjovce: voda stála na obou stranách stejně vysoko, ryby tam tedy možná už proplavou a dnešních 107 km může být až 140. Starší mapa má na těchto řekách dalších 35 jezů. Ověřit jsme mohli 31: na 23 místech žádný stupeň není a jez už nejspíš neexistuje, na osmi ano. Čtyři z osmi jsou vidět na leteckých snímcích: kamenný skluz a tři hrazené výpusti na Kyjovce, Dlouhé řece a Syrovince, které počítáme jako uzavřené. Pokud ryby zastaví všech osm, bude nakonec spojeno jen 218 km; pokud žádná, 431 km. Nejvíc, 81 km, otevře poslední jez Kroměříž-Strž, jez se ale počítá, až když jsou průchodné všechny pod ním. Jezy na Slovensku a v Rakousku na našich mapách nejsou; tamní řeky jsou zakreslené jako volné, ale nepočítají se."),
+            source=t("Barriers: ZABAGED, DIBAVOD; steps: ČÚZK terrain model and aerial photos; own network analysis", "Překážky: ZABAGED, DIBAVOD; stupně: model terénu a letecké snímky ČÚZK; vlastní analýza sítě"))
 
 
 def banks():
@@ -732,7 +734,7 @@ def report():
             (t("Purity", "Čistota"), t("area over the phosphorus limit", "plocha nad limitem fosforu"), pct(v("today")), pct(v("plan")), f"{pct(v('plan', 'low'))} – {pct(v('plan', 'high'))}"),
             ("", t("area over the nitrate limit", "plocha nad limitem dusičnanů"), pct(nutr.no3_expected[("today", "central")]), pct(nutr.no3_expected[("plan", "central")]), f"{pct(nutr.no3_expected[('plan', 'low')])} – {pct(nutr.no3_expected[('plan', 'high')])}"),
             (t("Soil", "Půda"), t("loss from arable land, t/ha a year", "ztráta z orné půdy, t/ha za rok"), n(soil, 1), n(soil * signs["soil_left_central"], 1), f"{n(soil * signs['soil_left_low'], 1)} – {n(soil * signs['soil_left_high'], 1)}"),
-            (t("Room", "Prostor"), t("river joined to the Danube, km", "řeky spojené s Dunajem, km"), n(KM_DANUBE), n(KM_DANUBE + KM_WEIRS), t("counted on the map", "počítáno na mapě")),
+            (t("Room", "Prostor"), t("river joined to the Danube, km", "řeky spojené s Dunajem, km"), n(KM_DANUBE), n(KM_DANUBE + KM_WEIRS), f"{n(KM_RANGE[0])}{NB}–{NB}{n(KM_RANGE[1])}"),
             (t("Floods", "Povodně"), t("usual yearly peak at the mouth, m³/s", "obvyklé roční maximum u ústí, m³/s"), n(js("full_today")["peak"]), n(js("full_health")["peak"]), t("no change", "beze změny")),
             (t("Life", "Život"), t("water bodies in good state", "vodní útvary v dobrém stavu"), pct(12), t("not predicted", "nepředpovídáme"), t("follows with years of delay", "projeví se až po letech"))]
     s = header(S5, t("Four of the five signs improve, floods stay the same", "Čtyři z pěti znaků se zlepší, povodně zůstanou"))
@@ -984,9 +986,9 @@ def proof():
 def decade():
     s = header(S6, t("Ten years, with a check before each larger step", "Deset let a kontrola před každým větším krokem"))
     st = [("2027–2028", t("Measure", "Měřit"), [t("water level loggers in 240 small streams, in pairs", "čidla hladiny ve 240 malých tocích, po dvojicích"), t("phosphorus at the outflow of 180 villages", "fosfor na odtoku z ČOV 180 obcí"), t("ten test ponds", "deset zkušebních rybníků")]),
-          ("2029–2030", t("Start in six valleys", "Začít v šesti údolích"), [t("thinning, roads, pools, hedges", "probírky, cesty, tůně, větrolamy"), t("dosing where samples say so", "srážení tam, kde to ukážou vzorky"), t("Kyjovka weir, then the Morava from the mouth", "jez na Kyjovce, pak Morava od ústí")]),
+          ("2029–2030", t("Start in six valleys", "Začít v šesti údolích"), [t("thinning, roads, pools, hedges", "probírky, cesty, tůně, větrolamy"), t("dosing where samples say so", "srážení tam, kde to ukážou vzorky"), t("rock ramp, then the weirs from the mouth", "kamenný skluz, pak jezy od ústí")]),
           ("2031–2033", t("Compare and correct", "Porovnat a opravit"), [t("treated streams against untreated ones", "toky s opatřeními proti tokům bez nich"), t("drop what does not work", "zrušit, co nefunguje"), t("one winter-water site", "jedno místo pro vsak zimní vody")]),
-          ("2034–2036", t("Spread", "Rozšířit"), [t("the cheapest water in other catchments", "nejlevnější voda v dalších povodích"), t("soil care on every field over 9 t/ha", "péče na každém poli nad 9 t/ha"), t("all eleven weirs", "všech jedenáct jezů")])]
+          ("2034–2036", t("Spread", "Rozšířit"), [t("the cheapest water in other catchments", "nejlevnější voda v dalších povodích"), t("soil care on every field over 9 t/ha", "péče na každém poli nad 9 t/ha"), t("all twelve barriers", "všech dvanáct překážek")])]
     s += box(128, 330, 1664, 6, BLUE)
     for i, (y, h, l_) in enumerate(st):
         x = 128 + i * 424

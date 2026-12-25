@@ -39,7 +39,7 @@ Everything covers the Czech part only (21,161 of 25,379 km²; 2,708 of 2,918 cat
 * Mean free length: Morava 5.6 km, Dyje 8.4, Bečva 5.1, Svratka 4.3, Jihlava 3.1, Svitava 2.9, Oslava 2.9, Haná 3.5, Kyjovka 11.0,
   Velička 1.4. Rivers over 50 km²: 3.8 km. These are upper values, as low steps are missing.
 * **About 107 km of river over 50 km² is joined to the Danube today.** Opening eleven weirs (`rank_from_sea` 1-11: the
-  lowest on the Kyjovka, nine on the Morava from km 10 to 114, one on its relief channel at Vnorovy) adds 324 km. Assumes no barrier on the Slovak-Austrian stretch, and that a pass works fully.
+  lowest on the Kyjovka, nine on the Morava from km 10 to 114, one on its relief channel at Vnorovy; see the check below, which gives 399 km with a twelfth barrier) adds 324 km. Assumes no barrier on the Slovak-Austrian stretch, and that a pass works fully.
 * Lost ponds: 535 of 1,492 (36 %), 418 of them now field or grass; at least 1,125 ha from the size classes. Ponds given up before 1836 are missing.
   Read off the map by colour; position good to about 100 m.
 * Possible sites: cropland or grass, at most 2 m above and 125 m from a stream of order 1-3, slope to 3 %, and drained, piped or ditched:
@@ -64,3 +64,15 @@ see; no method was found, and another page gives 1.5 % of the country (about 118
   extract. Others may exist, so check the priority list against AOPK before use.
 * AMBER figures for Czechia: no country value found. ZABAGED layer 95 "steps" are terrain edges (38 of 1,714 in a test square touch a stream): not used.
 * ZABAGED catalogue (geoportal.cuzk.gov.cz) not allowed: the exact rule for "intermittent" and the smallest weir mapped are unknown to us.
+
+## Check of weirs against the laser terrain model (`voda/health/weirsteps.py`, 25 December 2026)
+
+| file | content |
+|---|---|
+| `weir_steps.csv` | water level step (`step_m`) at every barrier record on rivers over 50 km² that has 5 m laser ground |
+| `weir_heads.csv` | the eleven weirs of the plan with their measured head |
+| `weir_old_route.csv` | the weirs only the 1:50,000 map shows on the joined rivers; `holds` = step over 0.5 m |
+| `weir_hidden.csv` | sharp steps along the route; many of those without a record are errors of the river line (seen on aerial photos), some may be sills |
+| `weir_recount.csv` | river length joined with the Danube under different assumptions |
+
+Source: ČÚZK DMR5G and Ortofoto through ags.cuzk.gov.cz. `to_outlet_km` in all tables was one reach too short at every confluence before this date.
