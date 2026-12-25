@@ -1,6 +1,6 @@
 """How fast must small pools soak? The plan with pools that lose 50 (assumed so far), 10, 5, 2.5 and 1 mm a day into the ground when full.
 
-    python -m voda.health.soaking     # data/results/health/soaking.csv
+    python -m voda.health.soaking     # data/results/health/soaking.csv, plan_slow_pools.csv
 
 Measured small ponds: 1 to 10 mm a day (California, clay loam), 5.1 on average for 55 ponds in Alabama, 1.0 in North Dakota and Minnesota.
 `fixed`: the plan as it is. `chosen anew`: the 197 catchments that can return get the cheapest mix for 90 % of the lost days again,
@@ -52,6 +52,14 @@ def main():
             f = np.clip((q.today - o["dry"])[ok] / got[ok], 0.2, 1.5)
             q.c[ok] = 0.5 * q.c[ok] + 0.5 * f if r else f
         score("chosen anew", mm, X, o)
+        if mm == 5:                                                               # the fallback plan by catchment, and what it does if pools soak fast after all
+            c = p.annual(X)
+            t = pd.DataFrame({"uid": np.arange(p.n), "can_return": F, "km_small": p.km, "dry_today": p.today, "dry_1960s": p.ref60, "dry_slow_pools": o["dry"]})
+            for j, k in enumerate(H.MEASURES):
+                t[f"{k}_qty"], t[f"{k}_mil"] = X[j] * p.pot[f"{k}_qty"].values, c[j] / 1e6
+            t[F].drop(columns="can_return").round(3).to_csv(R / "plan_slow_pools.csv", index=False)
+            levers.RET_KINF = keep
+            score("chosen for 5 mm", 50, X, m.run(X_(X)))
     levers.RET_KINF = keep
     pd.DataFrame(rows).round(3).to_csv(R / "soaking.csv", index=False)
 
