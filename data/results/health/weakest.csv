@@ -1,0 +1,21 @@
+measure,case,days_won,share_won,km30
+all,usual,14.978,0.9,532.588
+pools,weak,11.781,0.708,517.939
+pools,strong,16.46,0.989,542.852
+thin,weak,13.348,0.802,525.43
+thin,strong,16.606,0.998,544.994
+roads,weak,13.792,0.829,530.154
+roads,strong,16.579,0.996,539.148
+hedge,weak,14.634,0.879,529.854
+hedge,strong,15.572,0.936,534.377
+conv,weak,14.769,0.887,530.695
+conv,strong,15.075,0.906,532.588
+care,weak,14.701,0.883,531.363
+care,strong,15.23,0.915,532.588
+stream,weak,14.841,0.892,532.588
+stream,strong,14.983,0.9,532.588
+drains,weak,14.964,0.899,532.588
+drains,strong,14.989,0.901,532.588
+pools silted,0.2,11.963,0.719,529.266
+pools silted,0.05,9.283,0.558,508.809
+pools,none,7.43,0.446,497.815

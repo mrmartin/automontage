@@ -38,6 +38,7 @@ def main():
     pipe = c.loc["piped streams opened"]
     rows = [("measure", "240 loggers, four years of visits", 240 * 15e3 / 1e6 + 240 * 4 * 1500 * 4 / 1e6), ("measure", "phosphorus samples at 180 outflows, two years", 180 * 12 * 2 * 1000 / 1e6),
             ("measure", "ten test ponds", 10 * (pond.invest_mil_central + 4 * pond.mil_a_central) / pond.amount),
+            ("measure", "thirty existing pools, level loggers for two years", 30 * (15e3 + 2 * 4 * 1500) / 1e6),
             ("start", "six groups of valleys, small pools", pools), ("start", "six groups of valleys, all else to build", build - pools), ("start", "six groups of valleys, two years of yearly payments", 2 * run),
             ("start", "dosing at the first 180 places, two years", 2 * d.people.sum() * per), ("start", "six lowest weirs and two ramps", w.invest_mil_central * (low + 2.9) / w.amount), ("start", "first 5 km of pipes", 5 * pipe.invest_mil_central / pipe.amount)]
     t = pd.DataFrame(rows, columns=["step", "what", "mil_czk"])
