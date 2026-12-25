@@ -1,17 +1,15 @@
 case,joined_km
-"today, as mapped",107.3
-"today, Kyjovka weir holds nothing",156.6
-"today, Kyjovka open, four seen structures closed",140.3
-"today, Kyjovka open, every old weir with a step closed",115.1
-eleven weirs,430.7
-"eleven weirs, rock ramp closed",169.9
-"eleven weirs and ramp, three seen outlets closed",398.8
-"eleven weirs and ramp, every old weir with a step closed",218.5
-eleven weirs and all of these,430.7
-step Kyjovka,140.3
-step Morava nan,146.2
-step Morava Tvrdonice,153.7
-step rock ramp,162.7
+"today, as mapped",101.9
+"today, Lanžhot ramp stops fish",101.9
+"today, Kyjovka weir holds nothing",134.9
+"eleven weirs, three seen outlets closed",398.8
+"eleven weirs, every old weir with a step closed",218.5
+"eleven weirs, no old weir closed",430.7
+"eleven weirs, Lanžhot ramp stops fish",140.3
+"eleven weirs, Kopčany ramp stops fish",153.7
+step Kyjovka nan,134.9
+step Morava Lanžhot,146.2
+step Morava Tvrdonice,162.7
 step Morava Hodonín,190.8
 step odlehčovací rameno Vnorovy II,198.5
 step Morava Vnorovy,212.7

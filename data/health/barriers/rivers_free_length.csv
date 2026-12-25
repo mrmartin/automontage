@@ -1,5 +1,5 @@
 river,tok_id,up_area_km2,length_km,n_sites,per_10km,mean_free_km,longest_free_km,lenweighted_free_km,n_sites_with_old_map,per_10km_with_old_map,mean_free_km_with_old_map,longest_free_km_with_old_map,lenweighted_free_km_with_old_map
-Morava,401110000100,23828.56,269.41,47,1.74,5.61,25.33,12.14,65,2.41,4.08,25.33,9.45
+Morava,401110000100,23828.56,269.41,47,1.74,5.61,25.33,12.19,64,2.38,4.14,25.33,9.56
 Dyje,411200000100,13381.69,192.51,22,1.14,8.37,51.26,28.78,29,1.51,6.42,40.5,18.97
 Svratka,412790000100,7099.91,168.49,38,2.26,4.32,19.46,7.99,49,2.91,3.37,19.46,7.57
 Jihlava,416520000100,2991.17,180.8,58,3.21,3.06,17.64,6.4,60,3.32,2.96,17.64,5.95

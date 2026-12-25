@@ -87,14 +87,16 @@ if "landscape" in WHICH:
     fill(ax, k, ["#7FB6DB", "#EBC27F", "#B65A2A", "#C9CFB4", "#5F7F5A"])
     rivers(ax)
     save(f, "landscape")
-if "rivers" in WHICH:                               # rivers over 50 km2 joined to the Danube: today, and with eleven weirs and a rock ramp passable
+if "rivers" in WHICH:                               # rivers over 50 km2 joined to the Danube: today, and with eleven weirs passable; two boulder ramps count as passable
     b = pd.read_csv(H + "barriers/barriers.csv")
     p = pd.read_csv(H + "barriers/priority_barriers.csv")
     p = p[p.rank_from_sea <= 11]
     o = pd.read_csv(H + "barriers/weir_old_route.csv")                       # old weirs that hold water and are seen on aerial photos
     o = o[o.holds & ((o.river == "Morava") & (o.to_outlet_km < 30) | o.river.isin(["Dlouhá řeka", "Syrovinka"]) | (o.river == "Kyjovka") & (o.to_outlet_km > 30))]
     assert len(o) == 4
-    ramp, shut = o[o.river == "Morava"], o[o.river != "Morava"]
+    shut = o[o.river != "Morava"]
+    ramp = pd.concat([o[o.river == "Morava"], b[b.name.eq("Lanžhot, boulder ramp")]])
+    assert len(ramp) == 2
     r = re[re.up_area_km2 >= 50].set_index("rid")
     q = b[b.rid.isin(r.index) & ~b.fish_pass_known.astype(bool) & (b["type"] != "weir (old map)")]
     x = gpd.GeoSeries(gpd.points_from_xy(q.lon, q.lat), index=q.index, crs=4326).to_crs(re.crs)
@@ -125,7 +127,7 @@ if "rivers" in WHICH:                               # rivers over 50 km2 joined 
     old.plot(ax=ax, color="#1D4F78", lw=3.2)
     ax.scatter([g.x for g in x], [g.y for g in x], s=5, color="#0E2433", lw=0, zorder=5)
     ax.scatter([g.x for g in y], [g.y for g in y], s=80, color="#F4F2EC", edgecolor="#C8641E", lw=2.4, zorder=6)
-    ax.scatter(ramp.x, ramp.y, s=80, color="#C8641E", edgecolor="#F4F2EC", lw=1.2, zorder=7)
+    ax.scatter(ramp.x, ramp.y, s=62, color="#1D4F78", edgecolor="#F4F2EC", lw=1.6, zorder=7)
     print("km now", round(old.geometry.length.sum() / 1e3), "new", round(new.geometry.length.sum() / 1e3), "rest", round(rest.geometry.length.sum() / 1e3), "barriers", len(q))
     save(f, "rivers")
 if "cover" in WHICH:                                # every stream; bright where the plan brings small streams back

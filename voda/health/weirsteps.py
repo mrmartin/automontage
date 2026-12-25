@@ -244,6 +244,7 @@ def hidden():
     old.round(3).to_csv(OUT / "weir_old_route.csv", index=False)
 
 
+# Morava 23: sill of the inflatable weir at Kopčany, taken down; river km 92.78, in a talk of the nature agency (2021, search extract) already passable
 SEEN = {"Morava 23": (17.082, 48.782), "Kyjovka 36": (17.091, 48.840), "Syrovinka 53": (17.302, 48.935), "Dlouhá řeka 63": (17.380, 48.992)}
 
 
@@ -271,33 +272,34 @@ def recount():
         r = b[b.bid.eq(z.bid)].iloc[0]
         k = np.hypot(top.x - r.x, top.y - r.y)
         m.append(top.step_m[k.idxmin()] if k.min() < 150 else 0.0)
-    p["head_m"] = m
+    p["head_m"] = m      # Lanžhot stood almost drowned on the day of the flight: 0, about half a metre by eye in the laser ground
     print(p[["river", "name", "lat", "lon", "head_m"]].round(2).to_string(), "\nsum of the heads, m:", round(sum(m), 1))
     km = lambda j: sum((net.length_m[k] - v) for k, v in j.items() if net.source[k] != "dem") / 1000
-    kyj = ids[:1]
+    kyj = p[p.river.eq("Kyjovka")].bid.tolist()
     out = []
 
-    def case(name, opened, extra):
+    lan = b[b.river.eq("Morava") & b.to_outlet_km.between(9.9, 10.2) & b.type.eq("weir")].bid.tolist()      # boulder ramp at Lanžhot
+
+    def case(name, opened, extra, shut=()):
         c = b.copy()
         c.loc[c.bid.isin(extra), "type"] = "weir"
+        c.loc[c.bid.isin(shut), "fish_pass_known"] = False
         out.append((name, round(km(joined(net, c, opened)), 1)))
     ramp, s4, s8 = seen[seen.river.eq("Morava")].bid.tolist(), seen.bid.tolist(), old[old.holds].bid.tolist()
-    case("today, as mapped", [], [])
-    case("today, Kyjovka weir holds nothing", kyj, [])
-    case("today, Kyjovka open, four seen structures closed", kyj, s4)
-    case("today, Kyjovka open, every old weir with a step closed", kyj, s8)
-    case("eleven weirs", ids, [])
-    case("eleven weirs, rock ramp closed", ids, ramp)
-    case("eleven weirs and ramp, three seen outlets closed", ids + ramp, s4)
-    case("eleven weirs and ramp, every old weir with a step closed", ids + ramp, s8)
-    case("eleven weirs and all of these", ids + s8, s8)
-    # one after the other from the mouth, with the ramp in its place and the seen outlets closed
-    order = [("Kyjovka", kyj)] + [(f"{z.river} {z.name}", sites_of(b, z)) for z in p.iloc[1:].itertuples(index=False)]
-    order.insert(3, ("rock ramp", ramp))
+    s3, s7 = [i for i in s4 if i not in ramp], [i for i in s8 if i not in ramp]
+    case("today, as mapped", [], s3)
+    case("today, Lanžhot ramp stops fish", [], s3, lan)
+    case("today, Kyjovka weir holds nothing", kyj, s3)
+    case("eleven weirs, three seen outlets closed", ids, s3)
+    case("eleven weirs, every old weir with a step closed", ids, s7)
+    case("eleven weirs, no old weir closed", ids, [])
+    case("eleven weirs, Lanžhot ramp stops fish", ids, s3, lan)
+    case("eleven weirs, Kopčany ramp stops fish", ids, s4)
+    # one after the other from the mouth, with the seen outlets closed
     now = []
-    for n, i in order:
-        now = now + i
-        case("step " + n, now, s4)
+    for z in p.itertuples(index=False):
+        now = now + sites_of(b, z)
+        case(f"step {z.river} {z.name}", now, s3)
     t = pd.DataFrame(out, columns=["case", "joined_km"])
     print(t.to_string())
     t.to_csv(OUT / "weir_recount.csv", index=False)

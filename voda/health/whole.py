@@ -23,7 +23,7 @@ LOWTECH_KM = 2000.0        # straightened small streams helped with wood, stones
 REBUILT_KM = 300.0         # small streams rebuilt with machines
 FLOOD_HA = 5000.0          # flood plain opened again, of about 29,700 ha behind dikes
 STRIP_HA_PER_KM = 2.0      # 10 m on both banks
-WEIR_M = 25.5 + 0.9        # m, heads of the eleven weirs and of the rock ramp at km 23, read off the laser terrain model (voda/health/weirsteps.py)
+WEIR_M = 23.5 + 2.9        # m, heads of nine weirs read off the laser terrain model (voda/health/weirsteps.py), and of the two boulder ramps in case fish fail there; the weir at Lanžhot stood drowned
 DOSING_BELOW = 20000       # places with fewer people than this
 # winter river water soaked into gravel plains: 49 mil. m3 a year (data/health/winterwater). Price per m3 with capital in it: mean of 11 schemes
 # abroad 0.24 USD (Ross 2022, search extract), low and high ASSUMED around it; Czech pilots were far dearer (data/health/costs)

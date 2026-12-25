@@ -278,9 +278,12 @@ SAME = 150.0         # m, two records closer than this are one barrier
 MIN_POND = 1000.0    # m2, smallest pond counted as a barrier when a stream runs through it
 MAIN_KM2 = 50.0
 # weirs with a pass or passable step according to documents we read (README): river, lon, lat, name
-PASSABLE = [("Morava", 17.378, 48.955, "Veselí nad Moravou"), ("Morava", 17.390, 49.018, "Nedakonice"),
+# Lanžhot (river km 79.5) is a boulder ramp over the full width, repaired in 2022 so that fish can pass (press notes of the river authority, search extract; aerial photo)
+PASSABLE = [("Morava", 16.994, 48.689, "Lanžhot, boulder ramp"), ("Morava", 17.378, 48.955, "Veselí nad Moravou"), ("Morava", 17.390, 49.018, "Nedakonice"),
             ("Dyje", 16.886, 48.766, "Břeclav"), ("Dyje", 16.820, 48.817, "Jamborův práh (Lednice)"),
             ("Dyje", 16.770, 48.827, "Bulhary"), ("Dyje", 16.168, 48.814, "Krhovice")]
+# weirs only the 1:50 000 map shows, but standing: seen on the aerial photo, and a priority barrier (river km 74.11) in a talk of the nature agency, 2021 (search extract)
+STANDING = [("Morava", 16.970, 48.648, "Lanžhot")]
 MAIN_RIVERS = ["Morava", "Dyje", "Moravská Dyje", "Bečva", "Vsetínská Bečva", "Rožnovská Bečva", "Svratka", "Svitava", "Jihlava",
                "Oslava", "Rokytná", "Haná", "Kyjovka", "Velička", "Olšava", "Dřevnice", "Moravská Sázava", "Třebůvka",
                "Desná", "Oskava", "Jevišovka", "Litava", "Bobrava", "Loučka", "Želetavka", "Trkmanka", "Romže", "Bystřice"]
@@ -391,6 +394,10 @@ def weirs() -> None:
         assert abs(ll.x[k] - lon) < 0.003 and abs(ll.y[k] - lat) < 0.003, nm
         b.loc[k, "fish_pass_known"] = True
         b.loc[k, "name"] = nm
+    for rv, lon, lat, nm in STANDING:
+        k = ((ll.x - lon) ** 2 + (1.5 * (ll.y - lat)) ** 2)[b.river == rv].idxmin()
+        assert abs(ll.x[k] - lon) < 0.003 and abs(ll.y[k] - lat) < 0.003, nm
+        b.loc[k, ["type", "name"]] = "weir", nm
     t = pd.DataFrame(b.drop(columns="geometry")).assign(x=b.geometry.x.round(0), y=b.geometry.y.round(0), lon=ll.x.round(5), lat=ll.y.round(5))
     t.round(3).to_csv(OUT / "barriers.csv", index=False)
     print(b.groupby(["type", "source"]).agg(n=("bid", "size")).to_string())

@@ -27,7 +27,7 @@ Everything covers the Czech part only (21,161 of 25,379 km²; 2,708 of 2,918 cat
   forest 357, fields 248. Includes natural cave streams of the Moravian Karst (Punkva, 12 km).
 * Drainage canals 3,859 km (1986-1999); 1,044 km of them lie within 30 m of a water line on today's map.
 * Drawn as intermittent: 2,788 km (9.8 %); 17 % of first-order length.
-* Weirs 1,334, large dams 59. A further 1,169 weirs are only on the old map: gone, small, or on side channels.
+* Weirs 1,334 (and one more seen on the aerial photo, Lanžhot, river km 74.1), large dams 59. A further 1,169 weirs are only on the old map: gone, small, or on side channels.
 * Marsh 2,178 ha (0.10 % of the area, median patch 0.5 ha, 28 % in Natura or small reserves), peat 7 ha. Ponds 9,287 ha (6,738),
   reservoirs 5,600 ha, flooded pits 1,733 ha, natural lakes and oxbows 272 ha. Springs 3,562.
 
@@ -38,8 +38,8 @@ Everything covers the Czech part only (21,161 of 25,379 km²; 2,708 of 2,918 cat
   number, not one by one); on the Moravská Dyje it has 18 against 25.
 * Mean free length: Morava 5.6 km, Dyje 8.4, Bečva 5.1, Svratka 4.3, Jihlava 3.1, Svitava 2.9, Oslava 2.9, Haná 3.5, Kyjovka 11.0,
   Velička 1.4. Rivers over 50 km²: 3.8 km. These are upper values, as low steps are missing.
-* **About 107 km of river over 50 km² is joined to the Danube today.** Opening eleven weirs (`rank_from_sea` 1-11: the
-  lowest on the Kyjovka, nine on the Morava from km 10 to 114, one on its relief channel at Vnorovy; see the check below, which gives 399 km with a twelfth barrier) adds 324 km. Assumes no barrier on the Slovak-Austrian stretch, and that a pass works fully.
+* **About 102 km of river over 50 km² is joined to the Danube today.** Opening eleven weirs (`rank_from_sea` 1-11: the
+  lowest on the Kyjovka, nine on the Morava from km 5 to 114, one on its relief channel at Vnorovy) joins 399 km (218 to 431, see the check below). Assumes no barrier on the Slovak-Austrian stretch, and that a pass works fully.
 * Lost ponds: 535 of 1,492 (36 %), 418 of them now field or grass; at least 1,125 ha from the size classes. Ponds given up before 1836 are missing.
   Read off the map by colour; position good to about 100 m.
 * Possible sites: cropland or grass, at most 2 m above and 125 m from a stream of order 1-3, slope to 3 %, and drained, piped or ditched:
@@ -60,8 +60,8 @@ see; no method was found, and another page gives 1.5 % of the country (about 118
 * **Weir heights**: neither map gives them. ČÚZK's elevation service refused point sampling (403, "administrative rules"); not pursued.
 * AOPK barrier database, survey of 25,000 km and priority list (vodnitoky.ochranaprirody.cz, gis.nature.cz): hosts not allowed here. The 2020
   annex on mzp.gov.cz answers 403, the 2026 annexes were not found. The migration studies for Morava and Dyje (zakazky.eagri.cz): not allowed.
-* **Fish passes**: only six known ones are marked (Břeclav, Lednice, Bulhary, Krhovice, Nedakonice, Veselí). Lednice rests on a search
-  extract. Others may exist, so check the priority list against AOPK before use.
+* **Fish passes**: only seven known ones are marked (Lanžhot boulder ramp, Břeclav, Lednice, Bulhary, Krhovice, Nedakonice, Veselí). Lednice and
+  Lanžhot rest on search extracts. Others may exist, so check the priority list against AOPK before use.
 * AMBER figures for Czechia: no country value found. ZABAGED layer 95 "steps" are terrain edges (38 of 1,714 in a test square touch a stream): not used.
 * ZABAGED catalogue (geoportal.cuzk.gov.cz) not allowed: the exact rule for "intermittent" and the smallest weir mapped are unknown to us.
 
