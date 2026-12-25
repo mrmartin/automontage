@@ -118,7 +118,7 @@ def healthy():
 
 def answer():
     tp, soil = nutr.tp_expected, 8.858
-    s = header(S1, t("The plan mends four signs and slows the drying", "Plán zlepší čtyři znaky a zpomalí vysychání"))
+    s = header(S1, t("Four signs improve, but the drying is only slowed", "Čtyři znaky se zlepší, vysychání se jen zpomalí"))
     rows = [(t("Water", "Voda"), t("Let rain soak in on fields and in woods; let ponds and winter water feed streams in summer.", "Nechat déšť vsáknout na polích a v lesích; v létě dotovat toky z rybníků a ze zimní vody."),
              f"{n(ALIVE)} → {n(ALIVEP + ponds.alive_km['central'])}{NB}km", t("small streams that stay alive", "malých toků zůstává živých")),
             (t("Purity", "Čistota"), t("Take phosphorus out of the sewage of places under 20,000 people and keep soil out of the water.", "Srážet fosfor ve splaškách obcí do 20 000 obyvatel a nepouštět půdu do vody."),
