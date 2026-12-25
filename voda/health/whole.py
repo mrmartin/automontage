@@ -203,6 +203,8 @@ def score():
     add("sewage", "phosphorus dosing at small plants", ppl, "people", a=a + FIXED_DOSING * places / ppl, inv=inv, where=served)
     add("shape", "streams helped with wood and beavers", LOWTECH_KM, "km", "stream_lowtech", where=km.values)
     add("shape", "streams rebuilt", REBUILT_KM + own.sum(), "km", "stream_small", where=km.values * REBUILT_KM / km.sum() + own)
+    pipes = pd.read_csv(OUT / "pipes_units.csv").set_index("uid").pipe_km.reindex(pot.index).fillna(0).values              # voda/health/pipes.py
+    add("shape", "piped streams opened", pipes.sum(), "km", "stream_open", where=pipes)
     add("shape", "weirs passable", WEIR_M, "m of height", "fish_pass")
     fl = (ch.floor_1m_streams_over_5km2_km2.fillna(0) * (u.area_up_km2.values > 300)).values
     bare = pd.read_csv(OUT / "sited_streams_trees.csv").set_index("uid").tree_km.reindex(pot.index).fillna(0).values         # km planted

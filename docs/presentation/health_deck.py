@@ -74,6 +74,7 @@ zp = np.load(R + "plan_plan.npz")
 FOCP = float((Z["dry"][F] * w_).sum())
 FKM, FN, FA = float(Z["km"][F].sum()), int(F.sum()), float(Z["area"][F].sum())
 NC, NF, NK = len(F), 55611, 23140
+PIPES = js("pipes")
 KM_DANUBE, KM_WEIRS, KM_RANGE = 102, 297, (218, 431)      # data/health/barriers/weir_recount.csv
 
 S1, S2, S3 = t("What healthy means", "Co znamená zdraví"), t("The check-up", "Vyšetření"), t("The search", "Hledání")
@@ -528,7 +529,7 @@ def moves():
          (t("4. Water shared in summer", "4. Voda na léto"), t("water from ponds, winter water in gravel, fewer wells", "voda z rybníků, zimní voda do štěrků, méně čerpání"), n(1.2, 1) + NB + "m³/s", m("winter river water into gravel plains", "water let out of ponds", "pump")),
          (t("5. Phosphorus out of sewage", "5. Splašky bez fosforu"), t("dosing salts at places under 20,000 people", "srážení fosforu v obcích do 20 000 obyvatel"), n(q["phosphorus dosing at small plants"] / 1e6, 2) + NB + t("mil. people", "mil. lidí"), m("phosphorus dosing at small plants")),
          (t("6. Soil kept on the field", "6. Půda, která zůstane na poli"), t("care over 9 t/ha, grassed banks, drains held back", "péče nad 9 t/ha, travnaté meze, regulované drenáže"), ha("care"), m("care", "grassed banks across the slope", "steepest fields to meadow", "drains")),
-         (t("7. Rivers with room", "7. Řeky s prostorem"), t("wood, beavers, 330 km rebuilt, weirs, flood plain", "dřevo, bobři, 330 km revitalizací, jezy, niva"), n(2300) + NB + "km", m("streams helped with wood and beavers", "streams rebuilt", "weirs passable", "flood plain opened")),
+         (t("7. Rivers with room", "7. Řeky s prostorem"), t("wood, new beds, opened pipes, weirs, flood plain", "dřevo, bobři, nová koryta, otevřená potrubí, jezy, niva"), n(2300) + NB + "km", m("streams helped with wood and beavers", "streams rebuilt", "piped streams opened", "weirs passable", "flood plain opened")),
          (t("8. Trees along bare banks", "8. Stromy na holých březích"), t("ten metres on both sides", "deset metrů po obou stranách"), n(cost.amount["trees along bare banks"] / 2, -1) + NB + "km", m("trees along bare banks"))]
     s = header(S4, t("The plan has eight moves", "Plán má osm kroků"))
     s += table(r, [465, 725, 220, 254], 128, 270, 1664, 26, align="llrr")
@@ -601,6 +602,25 @@ def pondslide():
     section("ponds", s, notes=t(f"New idea of this study. For every pond dam we followed the stream down to the next dam and asked the model how many days it stays dry after the other measures. The trickle has to fill the bed, feed the bank trees and last until 30 dry days remain. Losses are assumed, 0.5 to 4 litres a second per km. In a creek in California a trickle of 14 litres a second for a month from a pond raised the survival of young salmon by a fifth. The numbers hold for a mean year; in years half as dry again {n(a.still_dams_drier)} of these ponds still have enough, for {n(a.still_km_drier)} km. It does not bring groundwater back, and today's permits ask only that a pond passes on what flows in. Test on ten ponds first.",
                                 f"Nový nápad této studie. Od každé hráze jsme sledovali tok k další hrázi a ptali se modelu, kolik dní zůstane suchý po ostatních opatřeních. Pramínek musí naplnit koryto, napojit stromy na břehu a vydržet, dokud nezbude jen 30 suchých dní. Ztráty jsou předpoklad, 0,5 až 4 litry za sekundu na km. V jednom kalifornském potoce se přežití mladých lososů zvýšilo o pětinu, když do něj z nádrže měsíc přitékalo 14 litrů za sekundu. Čísla platí pro průměrný rok; v letech o polovinu sušších má dost vody {n(a.still_dams_drier)} z nich, pro {n(a.still_km_drier)} km. Podzemní vodu to nevrátí a dnešní povolení chtějí jen, aby rybník pustil dál, co přitéká. Nejdřív vyzkoušet na deseti rybnících."),
             source=t("Mapped ponds, model, own estimate of losses. California: Rossi et al. 2023", "Mapované rybníky, model, vlastní odhad ztrát. Kalifornie: Rossi a kol. 2023"))
+
+
+def pipeslide():
+    q, k = PIPES, PIPES["alive_km"]
+    every = q["alive_used"] + q["alive_between"]
+    per, water = q["mil_a"][1] / k, CL / LKM
+    s = header(S4, t(f"{n(k)} km of streams need daylight, not more water", f"{n(k)} km toků potřebuje světlo, ne víc vody"))
+    s += img(MAP["pipes"], t("Aerial photo: a brook leaves a wood, runs 1.1 km in a pipe between fields and comes out again", "Letecký snímek: potok vytéká z lesa, 1,1 km teče potrubím mezi poli a zase se objeví"), 128, 262, 930, 565)
+    s += legend(128, 842, [("#6FC3F7", t("Našiměřický potok, open", "Našiměřický potok, otevřený")), ("#FF8A1F", t("the same brook in a pipe, 1.1 km", "týž potok v potrubí, 1,1 km"))], False, 930, 40)
+    x = 1130
+    for i, (big, d) in enumerate([(n(q["small_km"], -1) + NB + "km", t("of small streams run in pipes, many since the drainage of the last century", "malých toků teče v potrubí, mnohé od meliorací minulého století")),
+                                  (n(k) + NB + "km", t(f"lie outside villages and carry water long enough to live; {n(min(every))} to {n(max(every))} by the rule of drying", f"z nich leží mimo obce a má vodu dost dlouho na to, aby žily; {n(min(every))} až {n(max(every))} podle pravidla vysychání")),
+                                  (f"{n(per, 1)} " + t("against", "proti") + f" {n(water, 1)}", t("mil. CZK a year for a km of living stream: opened pipe against the water steps", "mil. Kč ročně za km živého toku: otevřené potrubí proti krokům pro vodu"))]):
+        y = 262 + i * 186
+        s += text(x, y, 662, big, "num b", "font-size:64px", i=i + 1) + text(x, y + 76, 662, d, "", "font-size:27px", i=i + 1)
+    s += text(x, 822, 662, t(f"A correction: {n(q['small_alive_today_km'], -1)} of the {n(ALIVE)} km we count as living today run in pipes.", f"Oprava: {n(q['small_alive_today_km'], -1)} z {n(ALIVE)} km, které dnes počítáme jako živé, teče v potrubí."), "b", i=5)
+    section("pipes", s, notes=t(f"The model sees the water, not the pipe, so these streams were counted as living although a pipe holds little life: a study of two streams in long culverts found 92 per cent fewer animals and half the kinds. We took every underground stretch over 50 metres on the state map, left out all with a house within about 110 metres, and kept those that stay under 30 dry days with the plan under at least four of six drying rules: {q['chosen_runs']} pipes, {n(q['chosen_km'])} km. Then we looked at the ground. The state laser survey shows a channel along most of the course on 74 per cent of open brooks, but on 9 per cent of the pipes; those were dropped. In the six future climates {n(min(q['alive_futures']))} to {n(max(q['alive_futures']))} km of them still live. Opening costs {n(q['mil_a'][1])} million crowns a year, {n(q['invest_mil'][1], -1)} million to build, at 8 million a km. Older Czech and Danish rural figures are lower, 1.5 to 3 million. Life came back only partly in the two streams in Auckland that were followed, and best where living water lay upstream. The pipe is often a main drain: the field drains must be led into the new bed, their nitrate still arrives, and the water is warmer until trees shade it. Povodí Moravy began to open two such brooks near Řečice in 2025. The list of all {q['chosen_runs']} places is in the repository, pipes_runs.csv.",
+                                f"Model vidí vodu, ne potrubí, proto se tyto toky počítaly jako živé, i když v potrubí skoro nic nežije: studie dvou toků v dlouhých propustcích našla o 92 procent méně živočichů a polovinu druhů. Vzali jsme každý podzemní úsek státní mapy delší než 50 metrů, vyřadili všechny, které mají do 110 metrů zástavbu, a nechali ty, které jsou s plánem aspoň při čtyřech ze šesti pravidel suché méně než 30 dní: {q['chosen_runs']} úseků, {n(q['chosen_km'])} km. Pak jsme se podívali na terén. Státní laserové měření ukazuje koryto na většině délky u 74 procent otevřených potoků, ale jen u 9 procent zatrubněných; ty jsme vyřadili. V šesti klimatických scénářích z nich zůstane živých {n(min(q['alive_futures']))} až {n(max(q['alive_futures']))} km. Otevření stojí {n(q['mil_a'][1])} milionů korun ročně, {n(q['invest_mil'][1], -1)} milionů na stavbu, při 8 milionech za km. Starší české a dánské údaje z volné krajiny jsou nižší, 1,5 až 3 miliony. Ve dvou sledovaných tocích v Aucklandu se život vrátil jen zčásti, nejlépe tam, kde byla živá voda výš po toku. Potrubí bývá hlavním odvodňovacím zařízením: drenáže se musí zaústit do nového koryta, jejich dusičnany přitékají dál a voda je teplejší, než ji zastíní stromy. Povodí Moravy začalo v roce 2025 otevírat dva takové potoky u Řečice. Seznam všech {q['chosen_runs']} míst je v repozitáři, pipes_runs.csv."),
+            source=t("Photo, stream map and laser terrain: ČÚZK, CC BY 4.0. Model; prices 2024", "Snímek, mapa toků a výškopis: ČÚZK, CC BY 4.0. Model; ceny 2024"))
 
 
 def winter():
@@ -990,7 +1010,7 @@ def proof():
 def decade():
     s = header(S6, t("Ten years, with a check before each larger step", "Deset let a kontrola před každým větším krokem"))
     st = [("2027–2028", t("Measure", "Měřit"), [t("water level loggers in 240 small streams, in pairs", "čidla hladiny ve 240 malých tocích, po dvojicích"), t("phosphorus at the outflow of 180 villages", "fosfor na odtoku z ČOV 180 obcí"), t("ten test ponds", "deset zkušebních rybníků")]),
-          ("2029–2030", t("Start in six valleys", "Začít v šesti údolích"), [t("thinning, roads, pools, hedges", "probírky, cesty, tůně, větrolamy"), t("dosing where samples say so", "srážení tam, kde to ukážou vzorky"), t("the weirs, from the mouth upwards", "jezy, od ústí proti proudu")]),
+          ("2029–2030", t("Start in six valleys", "Začít v šesti údolích"), [t("thinning, roads, pools, hedges", "probírky, cesty, tůně, větrolamy"), t("dosing where samples say so", "srážení tam, kde to ukážou vzorky"), t("weirs from the mouth upwards, first pipes opened", "jezy od ústí proti proudu, první otevřená potrubí")]),
           ("2031–2033", t("Compare and correct", "Porovnat a opravit"), [t("treated streams against untreated ones", "toky s opatřeními proti tokům bez nich"), t("drop what does not work", "zrušit, co nefunguje"), t("one winter-water site", "jedno místo pro vsak zimní vody")]),
           ("2034–2036", t("Spread", "Rozšířit"), [t("the cheapest water in other catchments", "nejlevnější voda v dalších povodích"), t("soil care on every field over 9 t/ha", "péče na každém poli nad 9 t/ha"), t("all eleven weirs", "všech jedenáct jezů")])]
     s += box(128, 330, 1664, 6, BLUE)
@@ -1051,7 +1071,7 @@ EFFL, EFFH = effects("low"), effects("high")
 SECTIONS = [(S1, "", [cover, healthy, status, repairs]),
             (S2, "", [measured, lost, checked, alive, cause, purity, poisons, shape, soilheat]),
             (S3, "", [method, price_slide, myths, frontier, aim]),
-            (S4, "", [focusmap, moves, landscapes, recipes, pondslide, winter, rivers, banks, fields, villages]),
+            (S4, "", [focusmap, moves, landscapes, recipes, pondslide, pipeslide, winter, rivers, banks, fields, villages]),
             (S5, "", [report, versions, future, money, payback, draftplan]),
             (S6, "", [start, examples, failures, obstacles, proof, decade, limits, decision])]
 DESC = [t("Five signs of a healthy basin and the official state", "Pět znaků zdravého povodí a úřední stav"), t("What is wrong and why: water, purity, shape, soil", "Co je špatně a proč: voda, čistota, tvar, půda"),

@@ -53,6 +53,7 @@ def main():
     t["grassed_banks_m2"], t["field_to_meadow_ha"] = bank.banks_m2, bank.meadow_ha
     s = pd.read_csv(OUT / "sited_streams_trees.csv").set_index("uid").reindex(t.index)
     t["streams_reshaped_km"], t["bank_trees_km"] = s.stream_km, s.tree_km
+    t["pipes_opened_km"] = pd.read_csv(OUT / "pipes_units.csv").set_index("uid").pipe_km.reindex(t.index)
     from voda.health import nutrients
     t["people_for_phosphorus_dosing"] = np.asarray(nutrients.Quality().dosed()[1], float)
     p = pd.read_csv(OUT / "ponds_below.csv")

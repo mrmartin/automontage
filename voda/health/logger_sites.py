@@ -2,8 +2,8 @@
 
     python -m voda.health.logger_sites   # data/results/health/logger_sites.csv
 
-A place is the mouth of a first-order brook (over 0.3 km²), so no place lies above another. Pairs are alike in catchment area,
-height, forest, slope and model dry days and lie near each other. The draw (fixed seed) says which stream gets the measures first; the other waits
+A place is 50 m above the mouth of a first-order brook (over 0.3 km²), so no place lies above another. Pairs are alike in catchment area,
+height, forest, slope and model dry days and lie near each other; no brook that the state map shows in a pipe. The draw (fixed seed) says which stream gets the measures first; the other waits
 until 2033. A desk proposal: every place has to be walked, and the owners asked, before anything is bought.
 """
 from __future__ import annotations
@@ -18,6 +18,7 @@ from voda.model import project
 ROOT, OUT = project.ROOT, project.RES / "health"
 PAIRS, SEED = 120, 2027                                                          # pairs in all groups together
 LIKE = dict(log_area=0.5, elev=60.0, dry=25.0, slope=0.03, forest=0.25)           # differences that count as one unit of unlikeness
+ABOVE = 50.0                                                                     # m above the mouth, out of the backwater of the larger stream
 FAR = 5.0                                                                        # km that count as one unit
 
 
@@ -51,9 +52,11 @@ def main():
     down = p.strahler.reindex(p.next_rid.values).values
     # first-order brooks at their mouth: no place lies above another
     ok = (p.strahler == 1) & (down >= 2) & p.up_area_km2.between(0.3, 8) & ~p.in_pond.astype(bool) & d["today"].between(20, 250)
-    end = r.geometry.apply(lambda g: (g.geoms[-1] if g.geom_type.startswith("Multi") else g).coords[-1])
+    piped = pd.read_parquet(ROOT / "data/health/barriers/reach_map_flags.parquet").set_index("rid").map_piped.reindex(r.index).fillna(0)
+    ok &= piped < 0.01                                                            # no brook that the state map shows running in a pipe
+    end = r.geometry[ok.values].apply(lambda g: (g.geoms[-1] if g.geom_type.startswith("Multi") else g).interpolate(-ABOVE)).reindex(r.index)
     t = pd.DataFrame(dict(uid=p.uid, stream=p["name"], area_km2=p.up_area_km2, elev=p.elev_down_m, slope=p.slope, dry=d["today"], plan=d["health"],
-                          x=[e[0] for e in end], y=[e[1] for e in end]))[ok.values]
+                          x=[e.x if e else np.nan for e in end], y=[e.y if e else np.nan for e in end]))[ok.values]
     t["log_area"], t["group"] = np.log(t.area_km2), t.uid.map(u.group)
     t["forest"] = t.uid.map(ua.f_forest)
     t["into"] = p["name"].reindex(p.next_rid.reindex(t.index).values).values
