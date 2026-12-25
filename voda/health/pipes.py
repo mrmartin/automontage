@@ -5,8 +5,8 @@
     python -m voda.health.pipes choose     # pipes worth opening -> data/results/health/pipes.json, pipes_runs.csv
 
 A run is a continuous underground stretch on the state map (ZABAGED, Czech part). Runs up to 50 m are taken for road culverts and stay.
-Open land: no built cell within about 110 m (set on 48 random places by aerial photo; on 32 others no village slipped through).
-Dry days are those of the model reach the stretch belongs to; opening the pipe is taken to leave them unchanged.
+Open land: no built cell within about 110 m of any piece of the run (set on 48 random places by aerial photo, tried on 32 others).
+Dry days are those of the nearest model reach with the same stream number; opening the pipe is taken to leave them unchanged.
 """
 from __future__ import annotations
 
@@ -26,7 +26,8 @@ from voda.model import project
 
 OUT = project.RES / "health"
 GROUND = project.ROOT / "data/health/barriers/pipes_ground.csv"
-SHORT, ALIVE, NEAR = 50.0, 30.0, 9                 # m, dry days a year, cells of 25 m looked at for houses
+SHORT, WORTH, FAR = 50.0, 150.0, 100.0              # m: longest road culvert; shortest pipe worth opening; furthest from its model reach
+ALIVE, NEAR = 30.0, 9                              # dry days a year, cells of 25 m looked at for houses
 CUT = 0.3                                            # m: a channel seen by the laser
 LEAST = 4                                           # of the six rules in use
 COVER = {10: "forest", 20: "forest", 30: "grass", 40: "field", 50: "built"}
@@ -43,15 +44,32 @@ def runs() -> pd.DataFrame:
     d["run"] = shapely.STRtree(line).nearest(shapely.points(d.x, d.y))
     d["run_m"] = shapely.length(line)[d.run]
     d["cover"] = pd.Series(B.sample_raster(B.GRIDS / "landcover_25m.tif", d.x, d.y)).map(COVER).fillna("other").values
-    p = B.reaches(geom=False)
-    q = p[p.utokj_id > 0].drop_duplicates(["utokj_id", "uid"])[["utokj_id", "uid", "rid", "strahler", "up_area_km2"]]
-    d = d.drop(columns="rid").merge(q, left_on=["utokj", "uid"], right_on=["utokj_id", "uid"], how="left")           # not in the model network: rid empty
+    d["rid"] = own_reach(d)                                                               # not in the model network: empty
+    p = B.reaches(geom=False).set_index("rid")
+    d["strahler"], d["up_area_km2"] = p.strahler.reindex(d.rid).values, p.up_area_km2.reindex(d.rid).values
     for k in ("today", "ref60", "health", "health_low", "health_high"):
         f = OUT / f"full_{k}_reaches.parquet"
         if f.exists():
             d[k] = pd.read_parquet(f).dry_base.reindex(d.rid).values
     d["km"] = d.m / 1000
     return d
+
+
+def own_reach(d):
+    """The nearest model reach that carries the same stream number, within 100 m; without one, the nearest reach within 15 m."""
+    r = B.reaches().set_index("rid")
+    pt, out = shapely.points(d.x, d.y), np.full(len(d), np.nan)
+    of = {k: g for k, g in r[r.utokj_id > 0].groupby("utokj_id")}
+    for k, i in d.groupby("utokj").indices.items():
+        if k in of:
+            g = of[k]
+            m = shapely.distance(pt[i][:, None], np.asarray(g.geometry.values, dtype=object)[None])
+            j = m.argmin(1)
+            out[i] = np.where(m[np.arange(len(i)), j] <= FAR, g.index.values[j], np.nan)
+    left = np.flatnonzero(np.isnan(out))
+    a, b = shapely.STRtree(r.geometry.values).query_nearest(pt[left], max_distance=15, all_matches=False)
+    out[left[a]] = r.index.values[b]
+    return out
 
 
 def houses(x, y):
@@ -84,13 +102,15 @@ def dry():
 
 
 def choose(every=False):
-    """Pipes to open: over 50 m, open land, the stream alive with the plan under at least four of the six rules in use."""
+    """Pipes to open: the whole run on open land, at least 150 m on a small stream that lives with the plan under four of the six rules in use."""
     d = pd.read_parquet(project.ROOT / "data/interim/pipes.parquet")
     s = d[d.strahler <= 2]
     long = s[s.run_m > SHORT]
-    o = long[(long.built_near == 0) & (long.cover != "built")]
+    built = d.assign(b=(d.built_near > 0) | (d.cover == "built")).groupby("run").b.any()        # one house near any piece keeps the whole run closed
+    o = long[~long.run.map(built)]
     alive = lambda t, c: float(t.km[t[c] < ALIVE].sum())                                  # noqa: E731
     c = o[sum((o[f"r{k}"] < ALIVE).astype(int) for k in range(6)) >= LEAST]
+    c = c[c.groupby("run").km.transform("sum") >= WORTH / 1000]                          # shorter ones are mostly outlets of dams and field crossings
     seen, all_km = pd.Series(dtype=float), c.km.sum()
     if GROUND.exists() and not every:                                                    # out: runs where the laser sees a channel at more than half of the places
         q = pd.read_csv(GROUND)

@@ -11,8 +11,10 @@ from __future__ import annotations
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+import shapely
 from scipy.optimize import linear_sum_assignment
 
+from voda.health import barriers
 from voda.model import project
 
 ROOT, OUT = project.ROOT, project.RES / "health"
@@ -52,8 +54,15 @@ def main():
     down = p.strahler.reindex(p.next_rid.values).values
     # first-order brooks at their mouth: no place lies above another
     ok = (p.strahler == 1) & (down >= 2) & p.up_area_km2.between(0.3, 8) & ~p.in_pond.astype(bool) & d["today"].between(20, 250)
-    piped = pd.read_parquet(ROOT / "data/health/barriers/reach_map_flags.parquet").set_index("rid").map_piped.reindex(r.index).fillna(0)
-    ok &= piped < 0.01                                                            # no brook that the state map shows running in a pipe
+    w = barriers.zabaged("watercourses")                                          # the state map, read by place: names and numbers do not always match
+    pipe = w[w.typtoku_p.fillna("").str.startswith("podzemní")].geometry.values
+    near = shapely.STRtree(pipe).query(r.geometry.values, predicate="dwithin", distance=15)
+    under = pd.Series(shapely.length(shapely.intersection(shapely.buffer(r.geometry.values[near[0]], 15), pipe[near[1]]))).groupby(near[0]).sum()
+    ok &= pd.Series(under.reindex(range(len(r))).fillna(0).values, r.index) < 20   # no brook with a pipe of 20 m or more
+    flag = pd.read_parquet(ROOT / "data/health/barriers/reach_map_flags.parquet").set_index("rid").map_piped.reindex(r.index).fillna(0)
+    ok &= flag < 0.01                                                             # nor by the stream number, where the two maps draw the line apart
+    _, off = shapely.STRtree(w.geometry.values).query_nearest(shapely.line_interpolate_point(shapely.get_geometry(r.geometry.values, -1), -ABOVE), return_distance=True, all_matches=False)
+    ok &= off < 50                                                                # on the state map at all: abroad nobody told us about pipes
     end = r.geometry[ok.values].apply(lambda g: (g.geoms[-1] if g.geom_type.startswith("Multi") else g).interpolate(-ABOVE)).reindex(r.index)
     t = pd.DataFrame(dict(uid=p.uid, stream=p["name"], area_km2=p.up_area_km2, elev=p.elev_down_m, slope=p.slope, dry=d["today"], plan=d["health"],
                           x=[e.x if e else np.nan for e in end], y=[e.y if e else np.nan for e in end]))[ok.values]

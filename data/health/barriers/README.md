@@ -12,7 +12,7 @@ Everything covers the Czech part only (21,161 of 25,379 km²; 2,708 of 2,918 cat
 | `rivers_free_length.csv` | rivers over 50 km²: barrier sites, mean and longest free length on the main stem, without and with old-map weirs |
 | `priority_barriers.csv` | 41 weirs by gain: `rank_any` (connectivity of the whole network), `rank_from_sea` (joining on from the Danube side) |
 | `reach_map_flags.parquet`, `check_dry_streams.csv` | per rid: share drawn as intermittent or piped, with modelled dry days; summary by stream order |
-| `pipes_ground.csv` | laser test of 264 piped runs and 133 open brooks (`voda/health/pipes.py ground`): length, median depth of the channel, share of places with a channel over 0.3 m |
+| `pipes_ground.csv` | laser test of 96 piped runs and 133 open brooks (`voda/health/pipes.py ground`): length, median depth of the channel, share of places with a channel over 0.3 m |
 | `lost_ponds_points.csv` | 1,492 ponds over 0.5 ha of 1836-1852, with today's land use (957 still ponds, 535 gone) |
 | `wetland_sites_25m.tif` | central case: 1 flat valley floor, 2 of it drained, piped or ditched, 3 of it only beside a straight stream |
 | `literature.csv` | published numbers with link and what was read |
