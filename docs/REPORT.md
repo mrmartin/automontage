@@ -1455,10 +1455,17 @@ was undercut on 37 days a year in 2011-2025 (middle half 27-50); it at least dou
 
 **The model points at the right catchments and misses larger streams.** 150 places in the basin where a stream was seen to stop flowing in 2000-2023 were read off a published map
 (EKOSVÝST 2026): 47 % lie in the driest quarter of small-stream length in the model, 13 % in the wettest (AUC 0.66). On streams with 3-300 km² of catchment, however, the model lets only
-6 % of the places seen dry fall dry. The real loss there is larger than stated here. (`voda/health/drysites.py`, `data/health/drying`)
+6 % of the places seen dry fall dry, and among streams of the same size it does hardly better than chance (AUC 0.55, 0.42-0.68). The real loss there is larger than stated here. We looked for what those
+102 larger dry places share with each other and not with other streams of their size: not ponds above them (10 against 12 % have one within 1 km), not gravel beds, wells only weakly. They lie lower (383 against 449 m), among more fields
+(46 against 38 % arable) and have fewer trees on the banks (31 against 39 %). With height, soil and fields held equal, 24 points more trees go with odds of being seen dry of 0.74 (0.59-0.92). A link, not a proof, but the second sign
+that bank trees do not dry streams out. (`voda/health/drysites.py`, `data/health/drying`)
+
+**The level of drying is uncertain, the change is firmer.** Two outside marks point in opposite directions. The state map 1:10,000 draws 13 % of the small streams as intermittent, while in the model 69 % are without groundwater flow for over 30 days a year
+(39-82 % under twelve rules of drying). But the European project DRYvER, whose model of the Velička was trained on field observations, has about two thirds of that river network dry in the worst event (Mimeau et al. 2025, read as a search extract); ours has 54 % on its worst day
+(31-61 %). So the map probably undercounts and our level is of the right order. (`rules_map.csv`, `data/health/drying/velicka.csv`)
 
 **Why the streams dry.** Today's land and wells under the weather of the 1960s give 73.3 dry days, the 1960s themselves 71.9: 47 of the 48 extra days are weather, the evaporative demand more than
-the rain (today with the rain of the 1960s 102, with their evaporation 88). Pumping costs 5.6 days a year, about as much as in the 1960s. The model does not hold soil compaction or straightened headwater channels as causes.
+the rain (today with the rain of the 1960s 102, with their evaporation 88). Pumping costs 5.6 days a year, about as much as in the 1960s. The share of the land looks smaller than it is: the model does not hold soil compaction or headwater channels straightened since, and the run of the 1960s already has the 161,000 ha of drains laid later.
 
 **What one more day of flow costs** (first third of each measure, usual price, CZK a year per km of small stream and dry day won): spring barley 0, water let out of ponds 1,600, repeated thinning 12,000,
 small pools in valley floors 15,000, hedges 16,000, forest roads 21,000, then soil care, sealed ground, drains and saved groundwater at 30,000-40,000 and mixed forest at 56,000. Reshaping
@@ -1468,42 +1475,57 @@ streams costs dry days, because the wet strip drinks. (`prices.csv`)
 
 | step | amount | mil. CZK a year |
 |---|---|---|
-| repeated thinning, forest roads and ditches that no longer drain, conifers to mixed | 98,500 ha thinned, 104,300 ha of forest with roads treated, 3,020 ha converted | 204 |
-| hedges; spring barley for winter wheat | 29,000 ha sheltered; 66,000 ha | 44 |
-| small pools in valley floors; rain from sealed ground into the soil | 3.79 mil. m³; 0.8 km² | 247 |
-| winter river water into gravel plains; trickle from 244 ponds; less pumping | 48.8 mil. m³ a year; 0.7 l/s each; 1.5 mil. m³ a year | 310 |
+| repeated thinning, forest roads and ditches that no longer drain, conifers to mixed | 102,400 ha thinned, 107,200 ha of forest with roads treated, 2,840 ha converted | 210 |
+| hedges; spring barley for winter wheat | 24,000 ha sheltered; 66,000 ha | 37 |
+| small pools in valley floors; rain from sealed ground into the soil | 3.85 mil. m³; 0.5 km² | 242 |
+| winter river water into gravel plains; trickle from 263 ponds; less pumping | 48.8 mil. m³ a year; 0.7 l/s each; 1.9 mil. m³ a year | 320 |
 | phosphorus dosing at works in places under 20,000 people | 1.51 mil. people | 315 |
-| soil care on every field over 9 t/ha a year; grassed banks across the slope; 30 % of drains held back | 345,200 ha; 620 km; 34,300 ha | 919 |
-| streams reshaped, ten weirs passable, flood plain opened | 2,300 km; +274 km joined to the Danube; 5,000 ha | 517 |
-| trees on bare banks | 3,720 km, both sides | 131 |
-| **sum of usual prices** | | **2,690** |
+| soil care on every field over 9 t/ha a year; grassed banks across the slope; 30 % of drains held back | 343,900 ha; 620 km; 34,300 ha | 916 |
+| streams reshaped, ten weirs passable, flood plain opened | 2,300 km; +274 km joined to the Danube; 5,000 ha | 518 |
+| trees on bare banks | 2,610 km, both sides | 92 |
+| **sum of usual prices** | | **2,650** |
 
-The simple sums of low and high prices are 700 and 6,790; with independent errors the sum lies between 2,430 and 4,480 (5-95 %), so the sum of usual prices is near the lower end.
-Investment 23.4 billion (23-35); the yearly cost already contains it. Quantities cover the whole basin, abroad too.
+The simple sums of low and high prices are 700 and 6,700; with independent errors the sum lies between 2,400 and 4,440 (5-95 %), so the sum of usual prices is near the lower end.
+Investment 22.7 billion (22-35); the yearly cost already contains it. Quantities cover the whole basin, abroad too.
 
-Where: 197 catchments (*focus*, 2,173 km of small streams, 336 mil. a year) get what brings them back to 1961-1970; 472 others (*living*, 245 mil.) get what keeps most streams alive for the money. Soil care goes to the worst fields wherever they are.
+Where: 197 catchments (*focus*, 2,173 km of small streams, 336 mil. a year) get what brings them back to 1961-1970; 1,539 others (236 mil.) get what keeps most life in their streams for the money. Soil care goes to the worst fields wherever they are.
+The focus catchments are those that lost least (16 days on average, the basin 48) and hold 9 % of the small streams.
+
+**The choice of the 1,539 catchments was tested on rules it had not seen.** How fast a small stream shortens as groundwater falls has not been measured here; the model takes a rule from studies elsewhere. An independent check in this work
+showed that the first plan, tuned to one such rule and to the line of 30 dry days, lost most of its lead under other rules. The choice now counts the share of kinds of animals a stream keeps (no sharp line) on the mean of six rules. On six further rules, for the same 236 mil. a year:
+
+| choice | living km won, mean (range) | catchments |
+|---|---|---|
+| six rules, share of kinds kept (**used**) | 181 (152-222) | 1,539 |
+| cheapest dry days | 171 (138-196) | 1,974 |
+| one rule, share of kinds kept | 149 (117-203) | 984 |
+| one rule, 30-day line (first plan) | 109 (85-172) | 467 |
+
+564 mil. a year would win 297 km, 3.1 billion 667 km. (`voda/health/rules.py`, `living_choice.csv`, `living_curve.csv`)
 
 **What it brings** (climate of 2011-2025; range: all effects weak to all strong).
 
 | | 1960s | today | with the plan | weak to strong |
 |---|---|---|---|---|
-| dry days a year, all small streams | 71.9 | 120.3 | 116.7 | 120.6 - 112.8 |
+| dry days a year, all small streams | 71.9 | 120.3 | 115.7 | 119.7 - 112.1 |
 | dry days, focus catchments | 66.3 | 82.4 | 67.4 | 76.0 - 60.4 |
-| living small streams (dry 30 days or less), km; with pond releases | 10,989 | 7,398 | 8,017 | 7,501 - 8,309 |
-| area over the phosphorus limit (expected share) | | 50.9 % | 41.0 % | 46.8 - 35.9 % |
-| area over the nitrate limit | | 27.0 % | 21.7 % | 23.8 - 20.2 % |
+| living small streams (dry 30 days or less), km; with pond releases | 10,989 | 7,398 | 7,838 | 7,508 - 8,219 |
+| area over the phosphorus limit (expected share) | | 50.9 % | 41.0 % | 46.8 - 36.0 % |
+| area over the nitrate limit | | 27.0 % | 21.7 % | 23.9 - 20.2 % |
 | soil lost from arable land | | 100 % | 49 % | 70 - 36 % |
 | usual yearly flood peak at the mouth, m³/s | | 412 | 409 | no change |
 
 * **The basin as a whole does not return to the 1960s.** All measures at their technical end would leave about 94 dry days. The plan brings part of the streams back and keeps
-  619 km more alive.
+  440 km more alive.
+* **Living kilometres depend on the rule of drying.** The table uses the main rule. Under twelve rules the whole plan wins 248-418 km of living streams (ponds not counted), and at least 90 % of the loss is undone on 1,300-2,170 km of the focus streams.
+  That living streams were lost since the 1960s holds under every rule: 3,000-5,100 km. So the kilometres are good for comparing plans and too soft for a legal target. (`rules_check.csv`, `rules_check_held.csv`)
 * **Four versions of the model agree on the gain, not on the full return.** The focus catchments win 13-15 days in all four. At least 90 % of the loss is undone on 2,173 km in the main version,
-  1,754, 594 and 743 km in the others.
-* **Future climates.** In six climate-model runs for 2041-2070 dry days are 66-185 without the plan; it wins 2.2-3.7 days and 111-263 km of living streams.
-  Where the climate takes much, the plan slows the loss and does not stop it.
-* **Reshaped streams and trees must be placed with care.** Both drink. Spread evenly, reshaping 2,300 km would cost 227 km of living streams; placed where streams still flow well, 18 km. Trees on every bare bank would cost 211 km; on
-  3,720 of 5,860 km they cost 1 km (up to 3 in the future climates). Whether trees really drink more than reeds and grass is open: in 16 Czech streams shaded ones dried 40 days a year, bare ones 82 (not significant), and had 18 % more kinds of animals.
-* **Soil care pays for itself, but not to the one who pays.** It keeps 4.3 mil. t of soil a year on the fields. With the ministry's value of topsoil (201 CZK/t) that is 876 mil. CZK a year against a cost of 885; with the repairs down the slope (655 CZK/t) 3,720.
+  1,754, 594 and 749 km in the others.
+* **Future climates.** In six climate-model runs for 2041-2070 dry days are 66-185 without the plan; it wins 3.2-4.7 days and 62-342 km of living streams.
+  Where the climate takes much, the plan slows the loss and does not stop it. The full return holds only in a climate like today's: in five of the six runs 0-548 km of the focus streams are back at the mark of the 1960s, in the sixth 2,172.
+* **Reshaped streams and trees must be placed with care.** Both drink. Mean over today's climate, six futures and six rules of drying: spread evenly, reshaping 2,300 km would cost 241 km of living streams, placed where streams still flow well 95 km (at worst 170); the first 1,000 km cost only 13 km, so the work should begin there. Trees on every bare bank would cost 107 km; on
+  2,610 of 5,860 km they cost 6 km (at worst 22). Whether trees really drink more than reeds and grass is open: in 16 Czech streams shaded ones dried 40 days a year, bare ones 82 (not significant), and had 18 % more kinds of animals.
+* **Soil care may pay for itself, but not to the one who pays.** It keeps 4.3 mil. t of soil a year on the fields. With the ministry's value of topsoil (201 CZK/t) that is 875 mil. CZK a year (510-1,102) against a cost of 882 (25-2,760); with the repairs down the slope (655 CZK/t) 3,720.
 * **On long steep fields soil care alone breaks the erosion limit.** With care that stops 70 % of the loss, 29,400 ha of Czech fields (4 % of the arable land, 16 % of the loss) still lose more than 9 t/ha. 620 km of grassed banks across the slope bring
   all but 200 ha under it for 36 mil. CZK a year. If care stops only 38 %, that takes 3,700 km of banks and 28,000 ha of meadow. Meadow helps the soil, not the streams: 10 % of all arable land turned to grass adds half a dry day in the model. Banks were tested on soil loss only, not in the water model.
 * **Phosphorus is the fix with the best evidence.** Between 2002-2004 and 2007-2008 sewage works cut their phosphorus from 400 to 226 t a year and the concentration fell at 54 of 58 river sites, by a median 32 %; the model, never fitted to this, gives 18 %. Even with every works at 0.3 mg/l and every home connected,
@@ -1512,9 +1534,12 @@ Where: 197 catchments (*focus*, 2,173 km of small streams, 336 mil. a year) get 
 * **The official draft plan 2027-2033** puts 77 % of its 59 billion CZK (whole Czech Danube basin) into sewage, 20 % into one reservoir and 3 % into rivers and fish passes, sets a lower goal for 231 of the 279 bodies and names measures on farmland without money. It is open for comments until 28 February 2027.
 
 **Where to begin.** Six groups of neighbouring valleys hold 53 % of the focus streams: Olšava-Velička, Vsetínská Bečva-Senice, Rožnovská Bečva-Bystřice, Svratka-Nedvědička, Rožnovská Bečva-Zašovský potok, Březná-Sázavský potok (`start_valleys.csv`).
-Rule for stopping: if the treated streams do not flow at least ten days a year longer than untreated ones by 2033, the plan is wrong and has to change.
+Rule for stopping: each group has its own mark, half of the days the model expects there (4-11 a year). Where treated streams have not gained that much on untreated neighbours by 2033, the plan is wrong there and has to change. Effects at the weak end of the studies would bring about 40 % and miss the mark.
+A logger day counts as dry when no water passes and it has not rained for three days. Where the mark is only a few days the loggers must run longer than three years.
 
-**Read with care.** Effects were mostly measured in other countries. "Dry" is a day without water from the ground, not a dry bed. If all effects are weak, the focus catchments win 6 days instead of 15 and the basin average stays where it is. Single catchments are indicative. Sources are in `data/health/*/README.md`; 48 of 68 rows of the example list and
+**Weirs.** The ten weirs follow the Morava from the mouth up to Kroměříž-Strž. The first three open 57 km; the largest steps (km 98 with 50 km, Kroměříž-Strž with 81) come last, because they count only when all below are passable. The lowest weir on the Kyjovka would open 49 km at once; it is not in the plan's ten and could be the first.
+
+**Read with care.** Effects were mostly measured in other countries. "Dry" is a day without water from the ground, not a dry bed. If all effects are weak, the focus catchments win 6 days instead of 15 and the basin average hardly moves (120.3 to 119.7). Single catchments are indicative. Sources are in `data/health/*/README.md`; 48 of 68 rows of the example list and
 27 rows of the evidence list were read as search extracts, not in full.
 
 ### Flow in the large rivers

@@ -494,9 +494,13 @@ pumping was credited with water "today" had never lost. Now the wells of each ti
   (`potential.py`): landslides, protected land, slopes, forest age, drained land, valley floors.
 * **Prices**: Czech programmes, tenders and studies, in 2024 crowns, investment turned into yearly cost at 3 % over the life of the work (`data/health/costs`).
 * **Choice.** (1) *Focus*: cheapest steps until 90 % of the days lost since 1961-1970 are won back; a catchment is taken if that costs at most 320,700 CZK
-  a year per km of small stream, the yearly price of rebuilding one km of stream. (2) *Living streams*: elsewhere, of ten settings per catchment the one that gives most
-  km dry on at most 30 days a year (mean of the 30- and 50-day limits), at a value of 1.5 million CZK a year per living km. (3) Spring barley for winter wheat
-  wherever it helps. After each pick the mix is run and the catchment's factor (mix over sum of single effects) corrected, six rounds.
+  a year per km of small stream, the yearly price of rebuilding one km of stream. (2) *Living streams*: elsewhere, of ten settings per catchment the one that adds most life for
+  the money, on the mean of six rules of drying (next point), as long as one more km of fully living stream costs at most 3.4 million CZK a year. That price is ours; it keeps the sum at that of the
+  first plan. (3) Spring barley for winter wheat wherever it helps. After each pick the mix is run and the catchment's factor (mix over sum of single effects) corrected, six rounds.
+* **Rules of drying** (`voda/health/rules.py`). The flowing length of a catchment's small streams is (base flow / reference flow)^beta (Godsey and Kirchner 2014). Main rule: beta 0.35, reference = base flow
+  exceeded on 25 % of the days of 1961-1990. Neither was fitted here, because no one has measured it. Six rules (beta 0.2, 0.35, 0.5; reference 25 or 50 % of days) are used to choose, six others in between
+  (`HELD`) only to test. *Life* of a stream = km x share of the kinds of animals kept at its dry days: 100, 99, 97, 66, 50, 40 and 30 % at 0, 10, 20, 60, 120, 200 and 365 days (studies in
+  `data/health/evidence`; above 150 days ASSUMED). It has no cliff, so streams near one limit do not decide. The first plan used the main rule and the 30-day line only; under the six test rules it won 109 km of living streams, the present one 181 for the same money.
 * **Fields** (`targets.py soil`, `field_ladder.json`): a Czech field block over 9 t/ha gets soil care (loss times 0.30); if it stays over, one to three grassed
   banks 6 m wide across the slope (loss times k^-m for k strips, RUSLE slope-length exponent m, strips at least 50 m long, ASSUMED); if that is not enough, meadow
   (loss times 0.03). The banks are in the costs and the soil balance, not in the water model. `health.py` can turn arable land to meadow (`grass`): it does not wet streams.
@@ -504,11 +508,11 @@ pumping was credited with water "today" had never lost. Now the wells of each ti
   2,300 km of straightened streams reshaped, trees on bare banks, 5,000 ha of flood plain, ten weirs, phosphorus dosing in places under 20,000 people.
 * **Reshaped streams and bank trees drink.** A reshaped stream has a wetter strip (`v_wet`), new trees reach the groundwater (`trees`: 0, 88 or 170 mm a year more
   than grass; German lysimeters: beech about 100, pine about 150; 16 Czech streams showed no more drying with trees). Both are run everywhere, today and in six
-  future climates, and then placed first where no living stream is lost (`whole.py siting`); banks that cost more than 0.01 km of living stream per km are left out.
+  future climates under the six rules of drying (`rules.py climates`), and then placed first where the streams lose least life (`whole.py siting`); banks that cost more than 0.01 km of life per km are left out.
 * **Outside the water model**: phosphorus and nitrate (`nutrients.py`, relation from 253 monitored streams, error factor 2 and 1.6 for one stream; shares are expected values with
   that error), ponds that release a trickle on dry days (`ponds.py`), winter river water in gravel plains (`winterwater.py`), weirs and network length (`data/health/barriers`).
 * **Tests.** Four parameter sets (`robust.py`); low, central and high effects; six climate-model runs for 2041-2070; the phosphorus relation against the
-  fall of 2002-2008 it never saw (`phosphorus_test.py`); dry days against 150 places seen without flow (`drysites.py`: driest quarter of the streams holds 47 % of them);
+  fall of 2002-2008 it never saw (`phosphorus_test.py`); dry days against 150 places seen without flow (`drysites.py`: driest quarter of the streams holds 47 % of them; larger streams against others of their size: AUC 0.55); plans under twelve rules of drying (`rules.py check`);
   measured low-flow days at 75 gauges without large dams (`lowdays.py`).
 * **Known limits.** On streams over 3 km² the model shows far too little drying (6 % of 102 places seen dry). Shares of land treated and effects of mixes in single
   catchments are uncertain; sums are firmer. Benefits other than soil are not valued in money.

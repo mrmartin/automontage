@@ -110,6 +110,16 @@ def main():
                         alive_days=float(np.average(days[good], weights=length[good])), alive_all_km=length[ok].sum(), alive_below_km=length.sum())
         t[f"alive_{c}"] = good.reindex(t.index).fillna(False)
     q = pd.DataFrame(rows).set_index("case")
+    # the same if every stream dried half as long again (dry years, or a drier model): how many ponds and km are left
+    days = (f.after * 1.5 - ALIVE).clip(lower=0)
+    x = f.assign(days=days)[days > 0].groupby("dam")
+    length, days = x.km.sum(), x.days.max()
+    loss, draw = CASES["central"]
+    ha = t.pond_ha.reindex(length.index)
+    good = ((START + loss * length) * days * 86.4 <= ha * 1e4 * draw) & ((OUTLET / YEARS * 1.3 + FISH * ha) / length <= PAY)
+    q["alive_dams_drier"], q["alive_km_drier"] = int(good.sum()), float(length[good].sum())
+    still = good & t.alive_central.reindex(good.index)                          # of the ponds chosen for a mean year, those that still have enough water
+    q["still_dams_drier"], q["still_km_drier"] = int(still.sum()), float(length[still].sum())
     q["small_km"], q["lost_km"] = small_km, lost_km
     q.round(3).to_csv(OUT / "ponds_cases.csv")
     t.rename_axis("bid").reset_index().round(4).to_csv(OUT / "ponds_below.csv", index=False)

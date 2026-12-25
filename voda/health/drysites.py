@@ -2,6 +2,7 @@
 
 python -m voda.health.drysites read      # map image -> data/health/drying/sites.csv (S-JTSK, about 0.4 km a pixel)
 python -m voda.health.drysites test      # do the model's dry days tell these places from other streams?
+python -m voda.health.drysites larger    # what do the places on streams of 3-300 km2 share, which the model does not let fall dry?
 
 Source: VÚV TGM and Masaryk University, project SS06010258, final report 2026, figure 2 (546 places in Czechia) and tables 8 and 9
 (water bodies that dry repeatedly). The points are read from the picture: the position error is about one pixel plus the drawing.
@@ -174,6 +175,89 @@ def test():
     out.to_csv(OUT / "test.csv", index=False)
     d.round(2).to_csv(OUT / "sites_model.csv", index=False)
     pd.Series(dict(quarter1=int(n.get("1", 0)), quarter2=int(n.get("2", 0)), quarter3=int(n.get("3", 0)), quarter4=int(n.get("4", 0)), limit1=lim[0], limit2=lim[1], limit3=lim[2], n=len(d))).to_json(OUT / "test.json")
+
+
+BINS = [3, 6, 12, 25, 60, 300]           # km2 of catchment: places are compared with streams of the same size
+CAUSES = {"elev": "mean height of the catchment, m", "crop": "arable land, %", "forest": "forest, %", "built": "built-up, %", "sand": "sand in the soil, %", "pond_pct": "ponds, % of the catchment",
+          "pond_1km": "pond of 1 ha or more within 1 km upstream, % of places", "wells": "drilled wells per km2", "quat": "gravel aquifer, % of the catchment", "straight": "straightened, % of places",
+          "tree": "bank with trees within 20 m, %", "model_dry": "dry days a year in the model"}
+
+
+def larger(draws=300):
+    """Places seen dry on streams of 3-300 km2 against all Czech streams of the same size (by length): one property at a time (AUC), then
+    several together (conditional logistic in five size classes; odds for one standard deviation more, 90 % range from resampled places)."""
+    from scipy.optimize import minimize
+    re = pd.read_parquet(ROOT / "data/model/reaches.parquet").set_index("rid")
+    un = pd.read_parquet(ROOT / "data/model/units.parquet").set_index("uid")
+    ua = pd.read_parquet(ROOT / "data/model/unit_attrs.parquet").set_index("uid")
+    ra = pd.read_parquet(ROOT / "data/model/reach_attrs.parquet").set_index("rid").reindex(re.index)
+    ch = pd.read_parquet(ROOT / "data/health/channels/reach_channels.parquet").set_index("rid").reindex(re.index)
+    b = pd.read_csv(ROOT / "data/health/barriers/uid_table.csv").set_index("uid")
+    w = pd.read_parquet(ROOT / "data/human/wells/wells_units.parquet")
+    w = w[w.cls == "water_well"].groupby("uid")["count"].sum()
+    a = re.local_area_km2.fillna(0)
+    part = (a / a.groupby(re.uid).transform("sum").replace(0, np.nan)).fillna(0)
+    of = lambda q: q.reindex(re.uid).fillna(0).values  # noqa: E731
+    v = pd.DataFrame(dict(A=a, forest=100 * ra.f_forest.fillna(0) * a, crop=100 * (ra.f_crop + ra.f_crop_drained).fillna(0) * a, built=100 * ra.f_builtup.fillna(0) * a, elev=ra.elev.fillna(0) * a, wells=of(w) * part,
+                          pond_pct=of(b.pond_ha) * part, quat=100 * of(un.quat_km2) * part, sand=of(ua.sand) * a))
+    ids = pd.Series(np.arange(len(re)), index=re.index)
+    nx = ids.reindex(re.next_rid).fillna(-1).values.astype(int)
+    left = np.bincount(nx[nx >= 0], minlength=len(re))
+    m, km = v.values.copy(), re.length_m.values / 1000
+    pond, far = re.in_pond.values & (re.pond_area_ha.fillna(0).values >= 1), np.full(len(re), 99.0)
+    todo = list(np.flatnonzero(left == 0))
+    while todo:                                                                            # sums over the whole catchment, from the springs down
+        i = todo.pop()
+        far[i] = 0 if pond[i] else far[i]
+        j = nx[i]
+        if j >= 0:
+            m[j] += m[i]
+            far[j] = min(far[j], far[i] + km[j])
+            left[j] -= 1
+            if left[j] == 0:
+                todo.append(j)
+    x = pd.DataFrame(m, index=re.index, columns=v.columns)
+    x = x.div(x.A, axis=0)
+    x["pond_1km"], x["straight"], x["tree"] = 100.0 * (far <= 1), 100 * ch.straightened.astype(float), 100 * ch.tree_share_20m_cal
+    x["model_dry"] = pd.read_parquet(project.RES / "health/full_today_reaches.parquet").dry_base.reindex(re.index)
+    size = pd.Series(pd.cut(re.up_area_km2, BINS).cat.codes, index=re.index)
+    d = pd.read_csv(OUT / "sites_model.csv")
+    d = d[d.up_km2.between(BINS[0], BINS[-1]) & (d.rid >= 0)]
+    c, gc = x.loc[d.rid].reset_index(drop=True), size.loc[d.rid].values
+    keep = (un.foreign_frac.reindex(re.uid).values < 0.5) & (size >= 0).values & (re.source == "dibavod").values & x[["tree", "straight"]].notna().all(axis=1).values
+    r, gr, kr = x[keep], size[keep].values, km[keep]
+    share = np.bincount(gc[gc >= 0], minlength=5) / (gc >= 0).sum()
+    wr = kr * share[gr] / np.bincount(gr, weights=kr, minlength=5)[gr]
+    rng = np.random.default_rng(1)
+    pick = rng.choice(len(r), 20000, p=wr / wr.sum())
+    rows = []
+    for k in CAUSES:
+        y, z = c[k].dropna().values, r[k].values[pick]
+        bs = [auc(rng.choice(y, len(y)), z[:4000]) for _ in range(draws)]
+        rows.append((k, CAUSES[k], np.mean(y), np.mean(z), auc(y, z), *np.quantile(bs, [.05, .95])))
+    o = pd.DataFrame(rows, columns=["key", "what", "seen_dry_mean", "others_mean", "auc", "auc_05", "auc_95"]).set_index("key")
+
+    def odds(cols, cc, g):
+        mu, sd = r[cols].mean(), r[cols].std()
+        zc, zr = ((cc[cols] - mu) / sd).values, ((r[cols] - mu) / sd).values
+
+        def loss(q):
+            e, out = zr @ q, 0.05 * q @ q
+            for k in np.unique(g):
+                h = gr == k
+                out -= (zc[g == k] @ q).sum() - (g == k).sum() * np.log(np.average(np.exp(e[h]), weights=kr[h]))
+            return out
+        return np.exp(minimize(loss, np.zeros(len(cols)), method="BFGS").x)
+
+    good = c[["tree", "straight"]].notna().all(axis=1).values & (gc >= 0)
+    c, gc = c[good].reset_index(drop=True), gc[good]
+    cols = ["elev", "crop", "sand", "tree", "straight", "pond_pct", "wells", "quat"]
+    q = odds(cols, c, gc)
+    bs = np.array([odds(cols, c.iloc[i], gc[i]) for i in (rng.choice(len(c), len(c)) for _ in range(draws))])
+    o["odds_together"], o["odds_05"], o["odds_95"], o["one_sd"] = (pd.Series(u, index=cols) for u in (q, *np.quantile(bs, [.05, .95], axis=0), r[cols].std().values))
+    print("places", len(c))
+    print(o.round(2).to_string())
+    o.round(3).to_csv(OUT / "larger_streams.csv")
 
 
 if __name__ == "__main__":

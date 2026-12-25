@@ -29,7 +29,7 @@ BETA = 0.35
 
 
 @njit(parallel=True, cache=True, fastmath=True)
-def _dry(base, base_ref, r0, wa, nxt, rank, order, i0, i_reach, i_unit, qb, year, out, spell):
+def _dry(base, base_ref, r0, wa, nxt, rank, order, i0, i_reach, i_unit, qb, year, out, spell, beta=BETA):
     """Days with less than THR in each reach (out) and the longest run of them in each year, summed over the years
     (spell; year: number of the year of each day). Reaches of unit u are r0[u]:r0[u+1]; wa = base weight x area."""
     n = base.shape[0]
@@ -53,7 +53,7 @@ def _dry(base, base_ref, r0, wa, nxt, rank, order, i0, i_reach, i_unit, qb, year
                     run[r - a] = 0
             act = 1.0
             if base_ref[u] > 0.0:
-                act = (base[u, t] / base_ref[u]) ** BETA
+                act = (base[u, t] / base_ref[u]) ** beta
                 if act > 1.0:
                     act = 1.0
             sw = 0.0
@@ -185,12 +185,13 @@ class Fast:
         self.pump = pump_mm(self.b, self.e.h0["gw_abs"])
         self.base_ref = np.load(BASE_REF).astype(float)
 
-    def reaches(self, base):
+    def reaches(self, base, ref=None, beta=BETA):
+        """Dry days a year and longest dry spell of every reach. ref, beta: another drying rule (voda/health/rules.py)."""
         n = self.net
         out, spell = np.zeros(len(n["rid"])), np.zeros(len(n["rid"]))
         yr = self.time.year.values[self.m].astype(np.int64)
-        _dry(np.ascontiguousarray(base[:, self.m]), self.base_ref, n["r0"], n["wa"], n["nxt"], n["rank"], n["order"],
-             n["i0"], n["ir"], n["iu"], self.qb, yr, out, spell)
+        _dry(np.ascontiguousarray(base[:, self.m]), self.base_ref if ref is None else ref, n["r0"], n["wa"], n["nxt"], n["rank"], n["order"],
+             n["i0"], n["ir"], n["iu"], self.qb, yr, out, spell, beta)
         return out / self.years, spell / len(np.unique(yr))
 
     def by_unit(self, dry):

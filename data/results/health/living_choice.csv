@@ -1,0 +1,49 @@
+choice,rules,reference,beta,catchments,cost_mil,km30,life_km,km_days
+"six rules, share of kinds kept",used,0.75,0.2,1539,235.98,180.9,106.67,40193.09
+"six rules, share of kinds kept",used,0.75,0.35,1539,235.98,211.29,138.88,56686.16
+"six rules, share of kinds kept",used,0.75,0.5,1539,235.98,186.88,139.9,64816.07
+"six rules, share of kinds kept",used,0.5,0.2,1539,235.98,188.03,111.76,35534.74
+"six rules, share of kinds kept",used,0.5,0.35,1539,235.98,244.41,161.39,52531.36
+"six rules, share of kinds kept",used,0.5,0.5,1539,235.98,254.29,191.65,65010.41
+"six rules, share of kinds kept",held,0.75,0.28,1539,235.98,157.34,113.52,49367.13
+"six rules, share of kinds kept",held,0.75,0.42,1539,235.98,152.08,122.08,61751.82
+"six rules, share of kinds kept",held,0.5,0.28,1539,235.98,178.9,129.67,44611.54
+"six rules, share of kinds kept",held,0.5,0.42,1539,235.98,221.58,159.8,59334.72
+"six rules, share of kinds kept",held,0.62,0.25,1539,235.98,192.7,115.66,45016.52
+"six rules, share of kinds kept",held,0.62,0.45,1539,235.98,182.12,151.19,63854.81
+"one rule, 30-day line",used,0.75,0.2,467,236.0,104.36,58.07,23203.31
+"one rule, 30-day line",used,0.75,0.35,467,236.0,369.9,118.05,35101.16
+"one rule, 30-day line",used,0.75,0.5,467,236.0,100.72,74.44,39601.06
+"one rule, 30-day line",used,0.5,0.2,467,236.0,105.57,64.55,20806.67
+"one rule, 30-day line",used,0.5,0.35,467,236.0,116.54,86.71,30559.03
+"one rule, 30-day line",used,0.5,0.5,467,236.0,158.84,113.96,39301.82
+"one rule, 30-day line",held,0.75,0.28,467,236.0,91.72,63.52,28649.7
+"one rule, 30-day line",held,0.75,0.42,467,236.0,85.22,79.8,37928.86
+"one rule, 30-day line",held,0.5,0.28,467,236.0,99.58,75.39,25928.34
+"one rule, 30-day line",held,0.5,0.42,467,236.0,172.43,97.83,35402.39
+"one rule, 30-day line",held,0.62,0.25,467,236.0,107.41,68.83,25918.06
+"one rule, 30-day line",held,0.62,0.45,467,236.0,94.65,99.79,39297.29
+"one rule, share of kinds kept",used,0.75,0.2,984,236.07,131.78,78.24,32306.97
+"one rule, share of kinds kept",used,0.75,0.35,984,236.07,258.69,164.02,47991.57
+"one rule, share of kinds kept",used,0.75,0.5,984,236.07,122.07,101.96,54001.8
+"one rule, share of kinds kept",used,0.5,0.2,984,236.07,132.82,85.73,28536.32
+"one rule, share of kinds kept",used,0.5,0.35,984,236.07,174.2,122.38,42590.67
+"one rule, share of kinds kept",used,0.5,0.5,984,236.07,193.88,149.35,53985.58
+"one rule, share of kinds kept",held,0.75,0.28,984,236.07,133.74,92.69,40531.07
+"one rule, share of kinds kept",held,0.75,0.42,984,236.07,117.48,102.96,51684.57
+"one rule, share of kinds kept",held,0.5,0.28,984,236.07,141.07,104.26,35935.01
+"one rule, share of kinds kept",held,0.5,0.42,984,236.07,203.4,137.24,49107.23
+"one rule, share of kinds kept",held,0.62,0.25,984,236.07,147.16,95.86,36312.25
+"one rule, share of kinds kept",held,0.62,0.45,984,236.07,152.01,130.67,53490.61
+cheapest dry days,used,0.75,0.2,1974,236.08,163.11,102.33,43533.95
+cheapest dry days,used,0.75,0.35,1974,236.08,164.38,126.66,60269.87
+cheapest dry days,used,0.75,0.5,1974,236.08,152.26,123.85,68280.08
+cheapest dry days,used,0.5,0.2,1974,236.08,178.57,109.88,38737.99
+cheapest dry days,used,0.5,0.35,1974,236.08,222.15,152.56,56592.81
+cheapest dry days,used,0.5,0.5,1974,236.08,213.81,174.29,69123.16
+cheapest dry days,held,0.75,0.28,1974,236.08,164.63,116.47,53184.25
+cheapest dry days,held,0.75,0.42,1974,236.08,138.26,120.88,65284.73
+cheapest dry days,held,0.5,0.28,1974,236.08,178.34,133.56,48326.55
+cheapest dry days,held,0.5,0.42,1974,236.08,196.41,161.99,63600.2
+cheapest dry days,held,0.62,0.25,1974,236.08,184.98,117.23,48644.17
+cheapest dry days,held,0.62,0.45,1974,236.08,164.83,148.66,67686.87

@@ -114,6 +114,7 @@ def bind(html):
         x = re.sub(r'(?<=\d) (?=\d{3}(?!\d))', NB, x) if LANG == 'cs' else x
         x = re.sub(r'(?<=\d) (?=' + UNIT + ')', NB, x)
         x = re.sub(r'(?<=mil\.|mld\.) (?=Kč|m³|CZK|lidí|people)', NB, x)
+        x = re.sub(r'(?<=\d)–(?=\d)', '\u2060–\u2060', x)                                     # ranges stay in one piece
         return re.sub(r'(?<![\w])([ksvzouaiKSVZOUAI]) (?=\w)', lambda m: m.group(1) + NB, x) if LANG == 'cs' else x
     return ''.join(q if q.startswith('<') else fix(q) for q in re.split(r'(<[^>]*>)', html))
 

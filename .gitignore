@@ -21,3 +21,5 @@ data/results/health/*_units.parquet
 data/results/health/singles_*.npz
 data/results/health/options.npz
 data/results/health/before_pump/
+data/results/health/options_rules*.npz
+data/results/health/rules_climate_*.npz

@@ -72,9 +72,13 @@ if "lost" in WHICH:                                 # more days a year without g
 if "plan" in WHICH:                                 # back to the 1960s, streams kept alive, soil care first
     F, A = np.load(R + "plan_focus.npy"), np.load(R + "plan_living.npy")
     w = pd.read_csv(H + "soils/worst_fields_units.csv").set_index("uid").reindex(un.index)
-    k = np.select([F, A & ~F, w.share_ha.fillna(0).values >= 0.5], [0, 1, 2], 3)     # half of the arable land over 9 t/ha a year
+    soil = w.share_ha.fillna(0).values >= 0.5                                         # half of the arable land over 9 t/ha a year
+    k = np.select([F, A & ~F, soil], [0, 1, 2], 3)
     f, ax = frame()
     fill(ax, k, ["#1D4F78", "#6FAEDC", "#D9A066", "#DDE3E0"])
+    plt.rcParams["hatch.linewidth"] = 1.6
+    un[(k == 1) & soil].dissolve().plot(ax=ax, facecolor="none", edgecolor="#D08A45", hatch="////", linewidth=0)
+    print("   light blue with soil care:", int(((k == 1) & soil).sum()))
     rivers(ax)
     save(f, "plan")
 if "landscape" in WHICH:

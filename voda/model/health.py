@@ -395,7 +395,6 @@ def focus(ceiling=CEILING, elsewhere=ELSEWHERE, name="plan", cost="central", j=1
 ALIVE = 30                # a stream is called living when it is without groundwater-fed flow on at most this many days a year:
                           # with 30-90 dry days about a third of the insect kinds is missing (data/health/evidence)
 PRICES = (3000, 6000, 9000, 12000, 16000, 22000, 30000, 45000, 80000)
-VALUE = 1.5e6             # CZK a year paid at most for one more km of living stream
 
 
 def options():
@@ -423,44 +422,6 @@ def options():
     np.savez(OUT / "options.npz", X=np.array(XX, np.float32), price=np.array((1,) + PRICES), **{k: np.array(v, np.float32) for k, v in d.items()})
 
 
-def living(value=VALUE, name="plan"):
-    """The proposed plan: the focus catchments get what brings them back to 1961-1970; every other catchment gets the setting that keeps
-    most km of its streams alive for the money (length under 30 and under 50 dry days, mean of the two, so that single
-    reaches at the edge weigh less)."""
-    p, m = Plan(which="most"), Model(which="most")
-    F, z, o = np.load(OUT / "plan_focus.npy"), np.load(OUT / "plan_focusonly.npz"), np.load(OUT / "options.npz")
-    base = {k: p.z[f"today|0.000|{k}"] for k in ("km30", "km50")}
-    gain = 0.5 * sum(o[k] - base[k] for k in base)
-    cost = np.array([p.annual(x).sum(0) for x in o["X"]])
-    v = gain - cost / value
-    best, i = v.argmax(0), np.arange(p.n)
-    use = ~F & (v[best, i] > 0)
-    X = z["X"].astype(float) * F
-    X[:, use] = o["X"][best, :, i].T[:, use]
-    b = MEASURES.index("barley")                                            # costs nothing: everywhere it helps, as far as the market allows by 2050
-    rest = ~F & ~use
-    X[b, rest] = o["X"][0][b, rest]
-    r = m.run({k: X[n] for n, k in enumerate(MEASURES)})
-    s = save_plan(name, p, X, r, need(p))
-    c = p.annual(X).sum(0) / 1e6
-    print("catchments: focus", int(F.sum()), "living", int(use.sum()), "| km alive today", round(base["km30"].sum()), "plan", round(r["km30"].sum()), "| cost focus", round(c[F].sum()), "living", round(c[use].sum()),
-          "| km alive won: focus", round((r["km30"] - base["km30"])[F].sum()), "living", round((r["km30"] - base["km30"])[use].sum()), flush=True)
-    np.save(OUT / "plan_living.npy", use)
-    rows = []                                                              # the curve: what other prices for a living km would give
-    for val in (0.2e6, 0.4e6, 0.7e6, 1e6, 1.5e6, 2e6, 3e6, 5e6, 1e7, 3e7):
-        v = gain - cost / val
-        k = v.argmax(0)
-        u = ~F & (v[k, i] > 0)
-        rows.append(dict(value=val, catchments=int(u.sum()), cost_mil=cost[k, i][u].sum() / 1e6, km_alive=(o["km30"][k, i] - base["km30"])[u].sum(), km50=(o["km50"][k, i] - base["km50"])[u].sum(),
-                         km_days=np.nansum(((p.today - o["dry"][k, i]) * p.km)[u])))
-    t = pd.DataFrame(rows)
-    f = dict(value=0, catchments=int(F.sum()), cost_mil=c[F].sum(), km_alive=(z["km30"] - base["km30"])[F].sum(), km50=(z["km50"] - base["km50"])[F].sum(), km_days=np.nansum(((p.today - z["dry"]) * p.km)[F]))
-    t = pd.concat([pd.DataFrame([f]), t])
-    t.round(2).to_csv(OUT / "living_curve.csv", index=False)
-    print(t.round(1).to_string())
-    return s
-
-
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "singles":
@@ -479,8 +440,6 @@ if __name__ == "__main__":
         np.save(OUT / "plan_focus.npy", np.load(OUT / "focusonly_focus.npy"))
     elif cmd == "options":
         options()
-    elif cmd == "living":
-        living()
     elif cmd == "plan":
         plan(sys.argv[2])
     else:
