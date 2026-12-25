@@ -16,5 +16,16 @@
  "intermittent_share_quarter1": 0.0887,
  "intermittent_share_quarter2": 0.1024,
  "intermittent_share_quarter3": 0.1377,
- "intermittent_share_quarter4": 0.2139
+ "intermittent_share_quarter4": 0.2139,
+ "intermittent_share_0_30_days": 0.0528,
+ "km_0_30_days": 5510.0852,
+ "intermittent_share_30_60_days": 0.0592,
+ "km_30_60_days": 1492.0907,
+ "intermittent_share_60_120_days": 0.0862,
+ "km_60_120_days": 2460.4885,
+ "intermittent_share_120_200_days": 0.1454,
+ "km_120_200_days": 3015.1643,
+ "intermittent_share_200_366_days": 0.2458,
+ "km_200_366_days": 4551.1472,
+ "intermittent_share": 0.1262
 }

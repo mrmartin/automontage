@@ -297,6 +297,10 @@ def statemap(draws=300):
     g = g[g.km > 2]
     for k, v in g.groupby(pd.qcut(g.dry, 4, labels=False)).share.mean().items():
         o[f"intermittent_share_quarter{k + 1}"] = v
+    for lo, hi in ((0, 30), (30, 60), (60, 120), (120, 200), (200, 366)):
+        q = s[(s.dry >= lo) & (s.dry < hi)]
+        o[f"intermittent_share_{lo}_{hi}_days"], o[f"km_{lo}_{hi}_days"] = (q.km * q.i).sum() / q.km.sum(), q.km.sum()
+    o["intermittent_share"] = (s.km * s.i).sum() / s.km.sum()
     o = {k: round(float(v), 4) for k, v in o.items()}
     json.dump(o, open(OUT / "statemap_test.json", "w"), indent=1)
     print(json.dumps(o, indent=1))
