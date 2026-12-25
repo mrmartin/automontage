@@ -303,7 +303,7 @@ def shape():
         y = 320 + i * 92
         s += lab(128, y + 18, k, w=560, color=INK) + box(700, y, 1000 * v / 100, 38, c, i, "0 4px 4px 0") + lab(700 + 10 * v + 14, y + 19, pct(v, 1 if v < 1 else 0), color=INK, style="font-weight:600;")
     for i, (big, d) in enumerate([(n(5164), t(f"barriers on the map, {n(3771)} of them pond dams; under half of all there are", f"překážek na mapě, z toho {n(3771)} hrází rybníků; méně než polovina skutečného počtu")),
-                                  (n(107) + NB + "km", t("of river are still joined to the Danube for fish", "řek má ještě pro ryby volné spojení s Dunajem"))]):
+                                  (n(KM_DANUBE) + NB + "km", t("of river are still joined to the Danube for fish", "řek má ještě pro ryby volné spojení s Dunajem"))]):
         x = 128 + i * 850
         s += text(x, 800, 330, big, "num", "font-size:80px", i=i + 4) + text(x + 330, 806, 460, d, "", "font-size:28px", i=i + 4)
     section("shape", s, notes=t("All from maps: 10,265 km of streams are straightened, 297 of 976 square kilometres of flood plain lie behind dikes, and 5,839 km of stream have no tree on either bank. The last number is an undercount. 535 of 1,492 ponds of the 1840s are gone. Rivers over 50 square kilometres of catchment meet a barrier every 3.8 km on average.",
