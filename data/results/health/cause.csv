@@ -1,0 +1,10 @@
+case,dry,recharge_mm,pumped_mil_m3
+today,120.33,84.4,55.52
+"today, wells of the 1960s",120.29,,54.5
+"today, no wells",114.76,,0.0
+rain of the 1960s,101.98,97.99,63.44
+evaporation of the 1960s,88.38,104.8,65.83
+rain and evaporation of the 1960s,73.28,120.61,73.55
+"rain and evaporation of the 1960s, wells of the 1960s",73.23,,71.82
+"rain and evaporation of the 1960s, no wells",69.39,,0.0
+1961-1970 as it was,71.88,,

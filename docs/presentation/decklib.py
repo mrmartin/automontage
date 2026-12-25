@@ -84,7 +84,7 @@ def table(rows, widths, x=None, y=None, w=1664, size=26, hl=(), i=1, align=None)
     for k, r in enumerate(rows):
         s += f'<tr{" style=%sbackground:#E3EEF6%s" % (chr(34), chr(34)) if k in hl else ""}>'
         for j, c in enumerate(r):
-            st = (f'width:{widths[j]}px;' if k == 0 and widths[j] else '') + ('text-align:right;' if al[j] == 'r' else '') + ('font-weight:600;' if j == 0 and k else '')
+            st = (f'width:{widths[j]}px;' if k == 0 and widths[j] else '') + ('text-align:right;' if al[j] == 'r' else 'text-align:left;padding-left:36px;' if j and al[j - 1] == 'r' else 'text-align:left;') + ('font-weight:600;' if j == 0 and k else '')
             tag = 'th' if k == 0 else 'td'
             s += f'<{tag}{f" style={chr(34)}{st}{chr(34)}" if st else ""}>{c}</{tag}>'
         s += '</tr>\n'
@@ -94,7 +94,7 @@ def table(rows, widths, x=None, y=None, w=1664, size=26, hl=(), i=1, align=None)
 def legend(x, y, items, vertical=True, w=600, gap=10):
     s = f'<div style="position:absolute;left:{x}px;top:{y}px;width:{w}px;display:flex;flex-direction:{"column" if vertical else "row"};gap:{gap}px">\n'
     for c, tx in items:
-        s += (f'<div style="display:flex;flex-direction:row;align-items:center;gap:12px"><div style="width:26px;height:26px;border-radius:6px;background:{c}"></div>'
+        s += (f'<div style="display:flex;flex-direction:row;align-items:center;gap:12px"><div style="width:26px;height:26px;flex:none;border-radius:6px;background:{c}"></div>'
               f'<p class="lab" style="color:{INK}">{tx}</p></div>\n')
     return s + '</div>\n'
 

@@ -57,7 +57,8 @@ def soil():
     print("whole basin:", round((o.share_ha * u.arable_ha).sum()), "ha of", round(u.arable_ha.sum()), ", loss", round((o.share_loss * u.loss_arable_t.fillna(0)).sum() / u.loss_arable_t.sum(), 3))
 
 
-def people(rounds=200):
+def muni_weights(rounds=200):
+    """W[i, j] = people of municipality j who live in catchment i (Czech part, both totals kept)."""
     p = pd.read_parquet(ROOT / "data/human/population/population_units.parquet")
     p = p[p.year == 2025].set_index("uid")
     m = pd.read_csv(ROOT / "data/human/population/municipality_population.csv")
@@ -73,6 +74,15 @@ def people(rounds=200):
     for _ in range(rounds):
         W *= (row / np.maximum(W.sum(1), 1e-300))[:, None]
         W *= (col / np.maximum(W.sum(0), 1e-300))[None]
+    return m, W, p.index
+
+
+def people():
+    p = pd.read_parquet(ROOT / "data/human/population/population_units.parquet")
+    p = p[p.year == 2025].set_index("uid")
+    m, W, _ = muni_weights()
+    un = gpd.read_file(ROOT / "data/model/units.gpkg")[["uid", "geometry"]].set_index("uid").reindex(p.index)
+    row = p.pop_cz.values
     k = pd.cut(m.j2025, SIZES, labels=False).values.astype(int)
     o = pd.DataFrame({f"s{i}": W[:, k == i].sum(1) for i in range(4)}, index=p.index)
     o["cz_share"] = (p.pop_cz / p["pop"].where(p["pop"] > 0)).fillna((un.area * 0 + 1))

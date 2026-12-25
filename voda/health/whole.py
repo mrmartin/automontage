@@ -59,6 +59,19 @@ def shares():
     return pot, soil, ch, F, first, km
 
 
+def streamtest():
+    """The water plan with two thirds of the room for stream restoration used everywhere else: run it in the six future climates
+    (python -m voda.model.health future plan,streamtest i) to see where restored streams stay alive."""
+    pot = pd.read_parquet(D / "potential_most.parquet").set_index("uid")
+    z = dict(np.load(OUT / "plan_plan.npz"))
+    X = z["X"].astype(np.float32).copy()
+    n = H.MEASURES.index("stream")
+    ok = ~np.load(OUT / "plan_focus.npy") & ~np.load(OUT / "plan_living.npy") & (pot.stream_qty.values > 0)
+    X[n] = np.where(ok, np.maximum(X[n], 2 / 3), X[n])
+    np.savez(OUT / "plan_streamtest.npz", **(z | dict(X=X)))
+    print("catchments", int(ok.sum()), "km restored", round(float((X[n] * pot.stream_qty.values).sum())))
+
+
 def build():
     pot, soil, ch, F, first, km = shares()
     z = np.load(OUT / "plan_plan.npz")
@@ -162,4 +175,4 @@ def score():
 
 
 if __name__ == "__main__":
-    {"build": build, "score": score}[sys.argv[1]]()
+    {"build": build, "score": score, "streamtest": streamtest}[sys.argv[1]]()
