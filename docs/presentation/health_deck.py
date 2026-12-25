@@ -116,6 +116,30 @@ def healthy():
                      "Voda: model. Čistota: měření Povodí Moravy 2024–25. Prostor: mapované překážky. Půda: výpočet. Život: úřední hodnocení 2024."))
 
 
+def answer():
+    tp, soil = nutr.tp_expected, 8.858
+    s = header(S1, t("The plan mends four signs and slows the drying", "Plán zlepší čtyři znaky a zpomalí vysychání"))
+    rows = [(t("Water", "Voda"), t("Let rain soak in on fields and in woods; let ponds and winter water feed streams in summer.", "Nechat déšť vsáknout na polích a v lesích; v létě dotovat toky z rybníků a ze zimní vody."),
+             f"{n(ALIVE)} → {n(ALIVEP + ponds.alive_km['central'])}{NB}km", t("small streams that stay alive", "malých toků zůstává živých")),
+            (t("Purity", "Čistota"), t("Take phosphorus out of the sewage of places under 20,000 people and keep soil out of the water.", "Srážet fosfor ve splaškách obcí do 20 000 obyvatel a nepouštět půdu do vody."),
+             f"{n(tp[('today', 'central')])} → {pct(tp[('plan', 'central')])}", t("of the area is over the phosphorus limit", "plochy je nad limitem fosforu")),
+            (t("Room", "Prostor"), t(f"Make eleven weirs passable, reshape {n(2300)} km of streams, open {n(PIPES['chosen_km'])} km of pipes.", f"Zprůchodnit jedenáct jezů, přírodě přiblížit {n(2300)} km toků, otevřít {n(PIPES['chosen_km'])} km potrubí."),
+             f"{KM_DANUBE} → {KM_DANUBE + KM_WEIRS}{NB}km", t("of river joined to the Danube", "řek spojených s Dunajem")),
+            (t("Soil", "Půda"), t("Soil care on every field that loses more than 9 tonnes a hectare, grassed banks on the steepest.", "Péče na každém poli, které ztrácí přes 9 tun z hektaru, na nejprudších travnaté meze."),
+             f"{n(soil, 1)} → {n(soil * signs['soil_left_central'], 1)}{NB}t", t("lost from a hectare a year", "ročně ubude z hektaru")),
+            (t("Life", "Život"), t("Plant trees on bare banks. The rest follows from the four signs above, years later.", "Osázet holé břehy stromy. Zbytek přijde s prvními čtyřmi znaky, o roky později."),
+             pct(12), t("of water bodies in good state today; no forecast", "útvarů je dnes v dobrém stavu; bez předpovědi"))]
+    for i, (name, do, big, unit) in enumerate(rows):
+        y = 276 + i * 108
+        s += box(128, y - 8, 1664, 2, RULE, 0, "0") if i else ""
+        s += text(128, y + 14, 200, name, "", f"font-size:34px;font-weight:600;color:{INK}", i=i + 1) + text(330, y + 8, 800, do, "", "font-size:28px", i=i + 1)
+        s += text(1190, y, 604, big, "num b", f"font-size:46px;color:{BLUE if i < 4 else MUTED}", i=i + 1) + text(1190, y + 54, 604, unit, "", "font-size:26px", i=i + 1)
+    s += text(128, 838, 1664, t(f"Cost: {n(YLO / 1000, 1)} to {n(YHI / 1000, 1)} billion crowns a year. The drying is not undone: {n(NOW)} dry days become {n(P['health']['dry'])}, against 72 in the 1960s.", f"Cena: {n(YLO / 1000, 1)} až {n(YHI / 1000, 1)} miliardy korun ročně. Vysychání plán nezvrátí: ze {n(NOW)} suchých dní zbude {n(P['health']['dry'])}, v 60. letech bylo 72."), "", f"font-size:28px;font-weight:600;color:{INK}", i=6)
+    section("answer", s, notes=t(f"This is the whole talk on one slide; the rest gives the reasons, the doubts and the places. The numbers are for the climate of 2011 to 2025 and for the usual effect of each measure. With weak effects {n(EFFL['alive'] + ponds.alive_km['low'])} km of streams stay alive, with strong ones {n(EFFH['alive'] + ponds.alive_km['high'])}. On {n(FKM)} km, mostly in the hills of the east, at least nine tenths of the loss since the 1960s can be undone. The yearly cost lies between {n(YLO / 1000, 1)} and {n(YHI / 1000, 1)} billion crowns; the sum of usual prices is near the lower end. Living streams, phosphorus and soil come from models, the joined rivers from maps, laser survey and photos, the state of water bodies from the official assessment.",
+                                 f"Tohle je celý výklad na jednom snímku; zbytek ukazuje důvody, pochybnosti a místa. Čísla platí pro klima let 2011 až 2025 a pro obvyklý účinek každého opatření. Při slabých účincích zůstane živých {n(EFFL['alive'] + ponds.alive_km['low'])} km toků, při silných {n(EFFH['alive'] + ponds.alive_km['high'])}. Na {n(FKM)} km, hlavně v kopcích na východě, lze napravit aspoň devět desetin ztráty od 60. let. Roční náklady leží mezi {n(YLO / 1000, 1)} a {n(YHI / 1000, 1)} miliardy korun; součet obvyklých cen je blízko dolního okraje. Živé toky, fosfor a půda jsou z modelů, spojené řeky z map, laserového měření a snímků, stav vodních útvarů z úředního hodnocení."),
+            source=t("Model, climate of 2011–2025; official assessment 2024; prices 2024", "Model, klima let 2011–2025; úřední hodnocení 2024; ceny 2024"))
+
+
 def status():
     s = header(S1, t("One water body in eight is in good ecological state", "Dobrý ekologický stav má jeden vodní útvar z osmi"))
     s += picture("status", t("Map of the official ecological state 2024", "Mapa úředního ekologického stavu 2024"), 128, 262, 930)
@@ -1068,7 +1092,7 @@ def effects(j):
 
 
 EFFL, EFFH = effects("low"), effects("high")
-SECTIONS = [(S1, "", [cover, healthy, status, repairs]),
+SECTIONS = [(S1, "", [cover, healthy, answer, status, repairs]),
             (S2, "", [measured, lost, checked, alive, cause, purity, poisons, shape, soilheat]),
             (S3, "", [method, price_slide, myths, frontier, aim]),
             (S4, "", [focusmap, moves, landscapes, recipes, pondslide, pipeslide, winter, rivers, banks, fields, villages]),
