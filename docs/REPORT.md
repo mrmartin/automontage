@@ -77,8 +77,8 @@ floods"), except where a section says otherwise.
   precipitation stays where it is now, runoff in 2041-2070 is 23-27 % below 1981-2010, not
   6-15 %. The ensemble median should be read as the optimistic half.
 * **A healthy basin (section 6, "A healthy basin", 25 December 2026).** The ten lowest days of a year have become 37 at gauges without large dams (measured). Of 48 dry days a year that small
-  streams gained since 1961-1970, 47 come from the weather. The basin as a whole cannot return to the 1960s, but 2,173 km of its small streams can, about 600 km more can be kept alive, half of the lost soil can stay on the
-  fields and the area over the phosphorus limit can fall from 51 to 41 %, for 2.4-4.5 billion CZK a year. This replaces the earlier claim of 306 catchments. The
+  streams gained since 1961-1970, 47 come from the weather. The basin as a whole cannot return to the 1960s, but 2,173 km of its small streams can, about 440 km more can be kept alive, half of the lost soil can stay on the
+  fields and the area over the phosphorus limit can fall from 51 to 41 %, for 2.4-4.4 billion CZK a year. This replaces the earlier claim of 306 catchments. The
   numbers of dry days in the next point count streams without pumping (corrected: 120 today, 72 in 1961-1970, 89 in 1961-1990).
 * **Measures, scored on two goals: more water held in the basin, and small streams no
   drier than in 1961-1990.** The basin holds 627 mil. m³ less than in 1961-1990 (9 %) and
@@ -1453,8 +1453,8 @@ bodies in good ecological state. 218 of the 279 need at least three different re
 was undercut on 37 days a year in 2011-2025 (middle half 27-50); it at least doubled at 69 of them. 12 gauges ran dry at least once in the old
 30 years, 16 in the new 15. (`voda/health/lowdays.py`)
 
-**The model points at the right catchments and misses larger streams.** 150 places in the basin where a stream was seen to stop flowing in 2000-2023 were read off a published map
-(EKOSVÝST 2026): 47 % lie in the driest quarter of small-stream length in the model, 13 % in the wettest (AUC 0.66). On streams with 3-300 km² of catchment, however, the model lets only
+**The model finds dry regions, not single dry streams.** 150 places in the basin where a stream was seen to stop flowing in 2000-2023 were read off a published map
+(EKOSVÝST 2026): of the 140 in catchments that can be ranked 47 % lie in the driest quarter of small-stream length in the model, 13 % in the wettest (AUC 0.66). That score comes from places on larger streams in dry regions: of the 44 places on small streams (order 1-2) only 10 lie in the driest quarter, no better than chance (AUC 0.48, 0.40-0.54; the sample is small and the points are off by about half a kilometre). Nobody has mapped where small streams dry here, so the loggers below come first. On streams with 3-300 km² of catchment, however, the model lets only
 6 % of the places seen dry fall dry, and among streams of the same size it does hardly better than chance (AUC 0.55, 0.42-0.68). The real loss there is larger than stated here. We looked for what those
 102 larger dry places share with each other and not with other streams of their size: not ponds above them (10 against 12 % have one within 1 km), not gravel beds, wells only weakly. They lie lower (383 against 449 m), among more fields
 (46 against 38 % arable) and have fewer trees on the banks (31 against 39 %). With height, soil and fields held equal, 24 points more trees go with odds of being seen dry of 0.74 (0.59-0.92). A link, not a proof, but the second sign
@@ -1465,7 +1465,7 @@ that bank trees do not dry streams out. (`voda/health/drysites.py`, `data/health
 (31-61 %). So the map probably undercounts and our level is of the right order. (`rules_map.csv`, `data/health/drying/velicka.csv`)
 
 **Why the streams dry.** Today's land and wells under the weather of the 1960s give 73.3 dry days, the 1960s themselves 71.9: 47 of the 48 extra days are weather, the evaporative demand more than
-the rain (today with the rain of the 1960s 102, with their evaporation 88). Pumping costs 5.6 days a year, about as much as in the 1960s. The share of the land looks smaller than it is: the model does not hold soil compaction or headwater channels straightened since, and the run of the 1960s already has the 161,000 ha of drains laid later.
+the rain (today with the rain of the 1960s 102, with their evaporation 88). Pumping costs 5.6 days a year, 3.8 in the 1960s, though the pumped volume is alike (use before 1980 is assumed). The share of the land looks smaller than it is: the model does not hold soil compaction or headwater channels straightened since, and the run of the 1960s already has the 161,000 ha of drains laid later.
 
 **What one more day of flow costs** (first third of each measure, usual price, CZK a year per km of small stream and dry day won): spring barley 0, water let out of ponds 1,600, repeated thinning 12,000,
 small pools in valley floors 15,000, hedges 16,000, forest roads 21,000, then soil care, sealed ground, drains and saved groundwater at 30,000-40,000 and mixed forest at 56,000. Reshaping
@@ -1522,7 +1522,7 @@ showed that the first plan, tuned to one such rule and to the line of 30 dry day
 * **Four versions of the model agree on the gain, not on the full return.** The focus catchments win 13-15 days in all four. At least 90 % of the loss is undone on 2,173 km in the main version,
   1,754, 594 and 749 km in the others.
 * **Future climates.** In six climate-model runs for 2041-2070 dry days are 66-185 without the plan; it wins 3.2-4.7 days and 62-342 km of living streams.
-  Where the climate takes much, the plan slows the loss and does not stop it. The full return holds only in a climate like today's: in five of the six runs 0-548 km of the focus streams are back at the mark of the 1960s, in the sixth 2,172.
+  Where the climate takes much, the plan slows the loss and does not stop it. The full return holds only in a climate like today's: in five of the six runs 0-548 km of the focus streams are back at the mark of the 1960s, in the sixth 2,172, but there most of it (1,558 km) comes back without the plan, as does up to 300 km in the others.
 * **Reshaped streams and trees must be placed with care.** Both drink. Mean over today's climate, six futures and six rules of drying: spread evenly, reshaping 2,300 km would cost 241 km of living streams, placed where streams still flow well 95 km (at worst 170); the first 1,000 km cost only 13 km, so the work should begin there. Trees on every bare bank would cost 107 km; on
   2,610 of 5,860 km they cost 6 km (at worst 22). Whether trees really drink more than reeds and grass is open: in 16 Czech streams shaded ones dried 40 days a year, bare ones 82 (not significant), and had 18 % more kinds of animals.
 * **Soil care may pay for itself, but not to the one who pays.** It keeps 4.3 mil. t of soil a year on the fields. With the ministry's value of topsoil (201 CZK/t) that is 875 mil. CZK a year (510-1,102) against a cost of 882 (25-2,760); with the repairs down the slope (655 CZK/t) 3,720.
@@ -1534,9 +1534,11 @@ showed that the first plan, tuned to one such rule and to the line of 30 dry day
 * **The official draft plan 2027-2033** puts 77 % of its 59 billion CZK (whole Czech Danube basin) into sewage, 20 % into one reservoir and 3 % into rivers and fish passes, sets a lower goal for 231 of the 279 bodies and names measures on farmland without money. It is open for comments until 28 February 2027.
 
 **Where to begin.** Six groups of neighbouring valleys hold 53 % of the focus streams: Olšava-Velička, Vsetínská Bečva-Senice, Rožnovská Bečva-Bystřice, Svratka-Nedvědička, Rožnovská Bečva-Zašovský potok, Březná-Sázavský potok (`start_valleys.csv`).
-**How the plan can be proved wrong** (`voda/health/loggers.py`, measured flows only). At 56 undammed gauges under 100 km² the difference in dry days between two neighbouring streams changes by 46 days (root mean square, 197 pairs under 30 km apart) from two years to the next three, although nobody did anything there. The model expects a gain of 15 days in the six groups. With ten loggers in one valley a verdict would be wrong in 36 of 100 cases, with 60 loggers judged together in 19, with 240 in 4. So: 240 loggers in pairs, two years before the work and three after, one verdict for all six groups together. `logger_sites.csv` proposes the 240 brooks with coordinates: 120 like pairs, usually 2.3 km apart, with a draw for which brook of a pair waits until 2033. The groups hold few suitable brooks (one of them only five), and every place has to be walked first.
-Rule for stopping: where treated streams have not won half of the expected days on their neighbours by 2033, the plan is wrong and has to change. If effects are as weak as the lowest studies (40 % of the gain), this rule stops the plan in 64 of 100 cases. An earlier version of this report set a mark for each valley group with about ten loggers each; that would have been little better than a coin toss.
+**How the plan can be proved wrong** (`voda/health/loggers.py`, measured flows only). At 56 undammed gauges under 100 km² the difference in dry days between two neighbouring streams changes by 46 days (root mean square, 197 pairs under 30 km apart) from two years to the next three, although nobody did anything there. The plan wins 15 days in the six groups, 85 % of that in the first three years: 13 days. With ten loggers in one valley a verdict would be wrong in 38 of 100 cases, with 60 loggers judged together in 22, with 240 in 7. So: 240 loggers in pairs, two years before the work and three after, one verdict for all six groups together. `logger_sites.csv` proposes the 240 brooks with coordinates: 120 like pairs, usually 2.3 km apart, with a draw for which brook of a pair waits until 2033. The groups hold few suitable brooks (one of them only five), and every place has to be walked first.
+Rule for stopping: where treated streams have not won half of the expected days on their neighbours by 2033, the plan is wrong and has to change. If effects are as weak as the lowest studies (40 % of the gain), this rule stops the plan in 62 of 100 cases. An earlier version of this report set a mark for each valley group with about ten loggers each; that would have been little better than a coin toss.
 A logger day counts as dry when no water passes and it has not rained for three days. The gauges stand on larger streams (4 to 100 km²) than the loggers will; chance may be larger there.
+
+**The streams answer fast** (`voda/health/speed.py`). The plan was switched on in nine different years (2011-2019), from the soil and groundwater of that year. In the six groups the first year brings 75 % of the full gain, the third 92 %, with hedges that take ten years to grow and mixed stands counted as not yet working (both ASSUMED). In the whole basin it is 55 % in the first year and 89 % in the third. The boreholes agree: the typical record follows the rain that reached the ground in the last four months (section 5).
 
 **Work list.** `data/results/health/plan_by_catchment.csv` gives for each of the 2,918 catchments the measures and amounts, the cost, the dry days and living streams today and with the plan, and what to watch for (landslides, protected land, drinking water). Single catchments are indicative. Weirs, winter water and pond outlets are single works and not in its costs.
 
@@ -1673,8 +1675,8 @@ model in MODFLOW 6 runs for the whole basin with rock properties from textbook r
 3. **A second calibration round with regions**: the model is 5-7 % short of water west of
    Brno and about 17 % over in the east, which one parameter set for the whole basin cannot
    fix. This is also behind the low flow that is too low below Dalešice.
-4. **Observations of drying streams.** A first test against 150 places seen without flow (EKOSVÝST map) is in section 6: the model ranks catchments
-   better than chance (AUC 0.66) and misses drying on streams over 3 km². Water-level loggers in small streams (240 in pairs would also judge the plan, see section 6), or the original
+4. **Observations of drying streams.** A first test against 150 places seen without flow (EKOSVÝST map) is in section 6: the model finds dry regions
+   (AUC 0.66), not single dry small streams, and misses drying on streams over 3 km². Water-level loggers in small streams (240 in pairs would also judge the plan, see section 6), or the original
    point data instead of a map picture, would allow a fit of the small-stream rule.
 5. **Regional climate projections** (EURO-CORDEX, or the Czech reference scenarios
    PERUN) beside the global models, to see whether they reproduce the recent dry years.

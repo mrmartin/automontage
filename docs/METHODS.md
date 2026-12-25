@@ -512,11 +512,13 @@ pumping was credited with water "today" had never lost. Now the wells of each ti
 * **Outside the water model**: phosphorus and nitrate (`nutrients.py`, relation from 253 monitored streams, error factor 2 and 1.6 for one stream; shares are expected values with
   that error), ponds that release a trickle on dry days (`ponds.py`), winter river water in gravel plains (`winterwater.py`), weirs and network length (`data/health/barriers`).
 * **Tests.** Four parameter sets (`robust.py`); low, central and high effects; six climate-model runs for 2041-2070; the phosphorus relation against the
-  fall of 2002-2008 it never saw (`phosphorus_test.py`); dry days against 150 places seen without flow (`drysites.py`: driest quarter of the streams holds 47 % of them; larger streams against others of their size: AUC 0.55); plans under twelve rules of drying (`rules.py check`);
+  fall of 2002-2008 it never saw (`phosphorus_test.py`); dry days against 150 places seen without flow (`drysites.py`: driest quarter of the streams holds 47 % of the 140 that can be ranked, but only 10 of the 44 on small streams, which is chance; larger streams against others of their size: AUC 0.55); plans under twelve rules of drying (`rules.py check`);
   measured low-flow days at 75 gauges without large dams (`lowdays.py`).
 * **Loggers** (`voda/health/loggers.py`, measured flows only; places and draw: `logger_sites.py`; work list by catchment: `catchments.py`). Each undammed gauge under 100 km² (56) gets the flow it falls below on 90 days a year; the yearly count plays a
   logger. The change of the difference between two gauges under 30 km apart, two years before against three after, is chance: 46 days (root mean square; 41 to 48 with 60 or 120 days). All
-  gauges at once, half of each neighbourhood drawn by lot, give the same error per pair, so errors shrink with the root of the number of pairs. Verdict = half of the expected gain (15 days).
+  gauges at once, half of each neighbourhood drawn by lot, give the same error per pair, so errors shrink with the root of the number of pairs. Verdict = half of the gain expected in the first three years (13 of 15 days).
+* **Speed** (`voda/health/speed.py`): today's run keeps its state at the start of 2011 to 2019; from each state the plan runs on to 2025 and its yearly gain is divided by the gain of a plan in place since 1996. Hedges reach full
+  effect in ten years, mixed stands not at all (ASSUMED); thinning works at its mean over the cycle from the start.
 * **Known limits.** On streams over 3 km² the model shows far too little drying (6 % of 102 places seen dry). Shares of land treated and effects of mixes in single
   catchments are uncertain; sums are firmer. Benefits other than soil are not valued in money.
 

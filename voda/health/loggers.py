@@ -1,6 +1,6 @@
 """How many streams must be measured before the plan can be called right or wrong? Measured flows only, no model.
 
-    python -m voda.health.loggers        # data/results/health/loggers.csv and .json
+    python -m voda.health.loggers        # after speed.py; data/results/health/loggers.csv and .json
 
 The plan is judged by dry days: streams with measures against untreated neighbours, before and after. Nothing was done at the ČHMÚ gauges, so
 every "gain" found there is chance. Each undammed gauge under 100 km² gets the flow limit it falls below on 90 days a year (as dry as the core
@@ -87,9 +87,11 @@ def main():
     v = pd.read_csv(OUT / "start_valleys.csv")                                      # the six groups shown in the deck
     v = v[(v.abroad < 0.3) & (v.catchments >= 3)].sort_values("km", ascending=False).head(6)
     gain = float(((v.today - v.plan) * v.km).sum() / v.km.sum())
-    print(v[["streams", "km", "today", "plan"]].round(1).to_string(), "\nexpected gain in the six groups", round(gain, 1))
+    whole, early = gain, json.load(open(OUT / "speed.json"))["first three years"]["six groups|growing"]
+    gain *= early                                                                   # what the first three years after the work bring (speed.py)
+    print(v[["streams", "km", "today", "plan"]].round(1).to_string(), "\nexpected gain in the six groups", round(whole, 1), "of it in the first three years", round(gain, 1))
     n, xy = counts()
-    out = dict(gauges=n.shape[1], gain=gain, mark=gain / 2, dry=DRY)
+    out = dict(gauges=n.shape[1], gain_full=whole, early=early, gain=gain, mark=gain / 2, dry=DRY)
     rows = []
     for b, a in SPANS:
         e, k = one_pair(n, xy, b, a)

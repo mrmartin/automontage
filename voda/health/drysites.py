@@ -170,11 +170,19 @@ def test():
     print(x.round().sort_values().to_dict())
     bs = [auc(rng.choice(x, len(x)), rng.choice(y, len(y))) for _ in range(1000)]
     out.append(("water bodies named as drying repeatedly against the others", len(x), auc(x, y), *np.quantile(bs, [.05, .95])))
+    # only the places that lie on small streams themselves: does the model know which of them dry?
+    e = d[re.strahler.reindex(d.rid).values <= 2]
+    m = e.uid.map(quart).value_counts()
+    own = {f"small{k}": int(m.get(str(k), 0)) for k in (1, 2, 3, 4)}
+    x = e.model_unit.dropna().values
+    bs = [auc(rng.choice(x, len(x)), rng.choice(rand, 5000)) for _ in range(1000)]
+    out.append(("places on small streams against all small streams", len(x), auc(x, rand), *np.quantile(bs, [.05, .95])))
+    print("on small streams", own)
     out = pd.DataFrame(out, columns=["comparison", "n", "auc", "auc_05", "auc_95"]).round(3)
     print(out.to_string())
     out.to_csv(OUT / "test.csv", index=False)
     d.round(2).to_csv(OUT / "sites_model.csv", index=False)
-    pd.Series(dict(quarter1=int(n.get("1", 0)), quarter2=int(n.get("2", 0)), quarter3=int(n.get("3", 0)), quarter4=int(n.get("4", 0)), limit1=lim[0], limit2=lim[1], limit3=lim[2], n=len(d))).to_json(OUT / "test.json")
+    pd.Series(dict(quarter1=int(n.get("1", 0)), quarter2=int(n.get("2", 0)), quarter3=int(n.get("3", 0)), quarter4=int(n.get("4", 0)), limit1=lim[0], limit2=lim[1], limit3=lim[2], n=len(d), **own)).to_json(OUT / "test.json")
 
 
 BINS = [3, 6, 12, 25, 60, 300]           # km2 of catchment: places are compared with streams of the same size
