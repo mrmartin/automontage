@@ -1539,6 +1539,19 @@ showed that the first plan, tuned to one such rule and to the line of 30 dry day
 **Where to begin.** Six groups of neighbouring valleys hold 53 % of the focus streams: Olšava-Velička, Vsetínská Bečva-Senice, Rožnovská Bečva-Bystřice, Svratka-Nedvědička, Rožnovská Bečva-Zašovský potok, Březná-Sázavský potok (`start_valleys.csv`).
 **The first four years** (`voda/health/firstyears.py`, `first_years.csv`). Measuring in 2027-2028 and first works in 2029-2030 need about 2.2 billion CZK, mostly to build once: 1,983 mil. for the six groups of valleys (1,325 of it small pools), 57 for the six lowest weirs and the two ramps (102 to about 213 km joined to the Danube), 65 for dosing at the first 180 places, 40 for the first 5 km of opened pipes and 15 for measuring. The prices of measuring are our own guesses (a level logger 15,000 CZK by retail lists, a visit 1,500, a phosphorus sample 1,000). For comparison, the European programme for climate and nature (OPŽP 1.3) holds 5.4 billion for the whole country and its period, and the national one (NPŽP) opened a call of 3 billion in October 2025.
 
+**A smaller first step** (`voda/health/cheaper.py`, `cheaper.csv`; six groups, each target solved and run in the model).
+
+| share of the lost days won back | days a year won | living streams gained, km | mil. CZK a year | to build, mil. CZK | without pools: share reached, mil. CZK a year |
+|---|---|---|---|---|---|
+| 90 % | 15.0 | 67 | 171 | 1,940 | 76 %, 290 |
+| 80 % | 13.3 | 62 | 136 | 1,560 | 71 %, 256 |
+| 70 % | 11.6 | 54 | 110 | 1,300 | 66 %, 211 |
+| 60 % | 10.0 | 46 | 88 | 1,050 | 59 %, 161 |
+| 50 % | 8.3 | 35 | 68 | 810 | 50 %, 112 |
+| 35 % | 5.8 | 19 | 42 | 480 | 35 %, 56 |
+
+The last fifth is the dear part. A start aimed at 70 % saves a third of the money to build and keeps about four fifths of the gain; the rest can follow once the loggers confirm the effect. The test gets weaker with it: 240 loggers would give a wrong verdict in about 12 cases of 100 instead of 7. Pools cannot be left out.
+
 **How the plan can be proved wrong** (`voda/health/loggers.py`, measured flows only). At 56 undammed gauges under 100 km² the difference in dry days between two neighbouring streams changes by 46 days (root mean square, 197 pairs under 30 km apart) from two years to the next three, although nobody did anything there. The plan wins 15 days in the six groups, 85 % of that in the first three years: 13 days. With ten loggers in one valley a verdict would be wrong in 38 of 100 cases, with 60 loggers judged together in 22, with 240 in 7. So: 240 loggers in pairs, two years before the work and three after, one verdict for all six groups together. `logger_sites.csv` proposes the 240 brooks with coordinates: 120 like pairs, usually 3.0 km apart, with a draw for which brook of a pair waits until 2033. The groups hold few suitable brooks (one of them only four, another gives 98 of the places), and every place has to be walked first. No place lies on a brook that the state map shows in a pipe (tested by position and by stream number), none lies off that map, and each is 50 m above the mouth.
 Rule for stopping: where treated streams have not won half of the expected days on their neighbours by 2033, the plan is wrong and has to change. If effects are as weak as the lowest studies (40 % of the gain), this rule stops the plan in 62 of 100 cases. An earlier version of this report set a mark for each valley group with about ten loggers each; that would have been little better than a coin toss.
 A logger day counts as dry when no water passes and it has not rained for three days. The gauges stand on larger streams (4 to 100 km²) than the loggers will; chance may be larger there.
