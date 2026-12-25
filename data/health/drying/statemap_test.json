@@ -1,0 +1,20 @@
+{
+ "streams": 22961.0,
+ "km": 17028.9759,
+ "auc": 0.6961,
+ "auc_05": 0.6787,
+ "auc_95": 0.7131,
+ "auc_size_only": 0.56,
+ "auc_0_0.25_km2": 0.6595,
+ "auc_0.25_0.5_km2": 0.7164,
+ "auc_0.5_1_km2": 0.7355,
+ "auc_1_2_km2": 0.7861,
+ "auc_2_5_km2": 0.7554,
+ "auc_inside_one_catchment": 0.724,
+ "auc_inside_size_only": 0.7258,
+ "catchments_inside": 554.0,
+ "intermittent_share_quarter1": 0.0887,
+ "intermittent_share_quarter2": 0.1024,
+ "intermittent_share_quarter3": 0.1377,
+ "intermittent_share_quarter4": 0.2139
+}

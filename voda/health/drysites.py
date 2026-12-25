@@ -2,6 +2,7 @@
 
 python -m voda.health.drysites read      # map image -> data/health/drying/sites.csv (S-JTSK, about 0.4 km a pixel)
 python -m voda.health.drysites test      # do the model's dry days tell these places from other streams?
+python -m voda.health.drysites statemap  # the same question for all small streams, against the streams the state map draws as intermittent
 python -m voda.health.drysites larger    # what do the places on streams of 3-300 km2 share, which the model does not let fall dry?
 
 Source: VÚV TGM and Masaryk University, project SS06010258, final report 2026, figure 2 (546 places in Czechia) and tables 8 and 9
@@ -266,6 +267,39 @@ def larger(draws=300):
     print("places", len(c))
     print(o.round(2).to_string())
     o.round(3).to_csv(OUT / "larger_streams.csv")
+
+
+def statemap(draws=300):
+    """Small streams (order 1-2) drawn as intermittent on the state map (ZABAGED) against the model's dry days -> statemap_test.json.
+
+    The map is a field judgement of the map makers, not a measurement, and the model never saw it. AUC: how often the model
+    has more dry days on the intermittent one of two streams, weighted by length; range from drawing whole catchments again."""
+    import json
+
+    from sklearn.metrics import roc_auc_score as auc
+    f = pd.read_parquet(ROOT / "data/health/barriers/reach_map_flags.parquet").set_index("rid")
+    f["dry"] = pd.read_parquet(ROOT / "data/results/health/full_today_reaches.parquet").dry_base.reindex(f.index)
+    s = f[(f.strahler <= 2) & (f.length_m > 200)].dropna(subset=["dry"]).copy()
+    s["i"], s["km"] = s.map_intermittent > 0.5, s.length_m / 1000
+    rng = np.random.default_rng(0)
+    by = {k: v for k, v in s.groupby("uid")}
+    ids = np.array(list(by))
+    bs = [auc(q.i, q.dry, sample_weight=q.km) for q in (pd.concat([by[k] for k in rng.choice(ids, len(ids))]) for _ in range(draws))]
+    o = dict(streams=len(s), km=s.km.sum(), auc=auc(s.i, s.dry, sample_weight=s.km), auc_05=np.quantile(bs, .05), auc_95=np.quantile(bs, .95),
+             auc_size_only=auc(s.i, -s.up_area_km2, sample_weight=s.km))
+    for lo, hi in ((0, .25), (.25, .5), (.5, 1), (1, 2), (2, 5)):
+        q = s[s.up_area_km2.between(lo, hi)]
+        o[f"auc_{lo}_{hi}_km2"] = auc(q.i, q.dry)
+    w = [(auc(q.i, q.dry), auc(q.i, -q.up_area_km2), len(q)) for q in by.values() if q.i.sum() >= 2 and (~q.i).sum() >= 2]
+    w = np.array(w)
+    o["auc_inside_one_catchment"], o["auc_inside_size_only"], o["catchments_inside"] = np.average(w[:, 0], weights=w[:, 2]), np.average(w[:, 1], weights=w[:, 2]), len(w)
+    g = pd.DataFrame({k: (q.km.sum(), (q.km * q.i).sum() / q.km.sum(), np.average(q.dry, weights=q.km)) for k, q in by.items()}, index=["km", "share", "dry"]).T
+    g = g[g.km > 2]
+    for k, v in g.groupby(pd.qcut(g.dry, 4, labels=False)).share.mean().items():
+        o[f"intermittent_share_quarter{k + 1}"] = v
+    o = {k: round(float(v), 4) for k, v in o.items()}
+    json.dump(o, open(OUT / "statemap_test.json", "w"), indent=1)
+    print(json.dumps(o, indent=1))
 
 
 if __name__ == "__main__":

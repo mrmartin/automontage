@@ -6,6 +6,7 @@
   on the ground by fitting our rivers to its blue lines (0.42 km a pixel). `main_stem` = 1: on the main river of a water body.
 * `sites_model.csv`: the same with the nearest reach and the model's dry days (2011-2025) of the reach and of the catchment's small streams.
 * `test.csv`, `test.json`: the check (`python -m voda.health.drysites test`).
+* `statemap_test.json`: all 17,000 km of small streams against the state map's mark "intermittent" (`... drysites statemap`): AUC 0.70 (0.68-0.71), 0.56 by size alone.
 
 Result: 47 % of the places lie in the quarter of small-stream length that is driest in the model, 13 % in the wettest quarter (25 % by chance; AUC 0.66,
 0.62-0.70). The 20 water bodies the report names as drying repeatedly have 143 model dry days against 124 (AUC 0.70, 0.59-0.78).
