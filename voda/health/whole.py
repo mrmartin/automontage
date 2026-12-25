@@ -22,7 +22,6 @@ DRAIN_SHARE = 0.30         # of the drained land on gentle slopes: outflow held 
 LOWTECH_KM = 2000.0        # straightened small streams helped with wood, stones and beavers
 REBUILT_KM = 300.0         # small streams rebuilt with machines
 FLOOD_HA = 5000.0          # flood plain opened again, of about 29,700 ha behind dikes
-SHADE_KM = 5839.0          # streams without a tree on either bank (satellite map, an undercount)
 STRIP_HA_PER_KM = 2.0      # 10 m on both banks
 WEIRS, WEIR_M = 10, 2.5    # height ASSUMED, no register of heights could be read
 DOSING_BELOW = 20000       # places with fewer people than this
@@ -46,16 +45,9 @@ def shares():
     F = pd.Series(np.load(OUT / "plan_focus.npy"), pot.index)
     worst = pd.read_csv(D / "soils/worst_fields_units.csv").set_index("uid").reindex(pot.index)
     first = worst.share_ha.fillna(0).values
-    # streams get their shape back where that costs no living stream: the wet strip beside a restored stream drinks in summer, so not in the
-    # catchments the water plan works in, nor where the single-measure run lost streams with under 30 dry days; wettest streams first
-    one, lv, top = np.load(OUT / "singles_most.npz"), "0.667", 2 / 3
-    lost = one["today|0.000|km30"] - one[f"stream|{lv}|km30"]
-    ok = ~F.values & ~np.load(OUT / "plan_living.npy") & (pot.stream_qty.values > 0) & (lost <= 0.02 * pot.stream_qty.values * top)
-    room = pd.Series(np.where(ok, pot.stream_qty.values * top, 0.0), pot.index)
-    order = np.argsort(np.where(ok, np.nan_to_num(one["today|0.000|dry"], nan=1e3), 1e9), kind="stable")
-    before = np.cumsum(room.values[order]) - room.values[order]
-    km = pd.Series(0.0, pot.index)
-    km.iloc[order] = np.clip(LOWTECH_KM + REBUILT_KM - before, 0, room.values[order])
+    # streams get their shape back where that costs no living stream, today and in the future climates (see siting)
+    f = OUT / "sited_streams_trees.csv"
+    km = pd.read_csv(f).set_index("uid").stream_km.reindex(pot.index).fillna(0) if f.exists() else pd.Series(0.0, pot.index)
     return pot, soil, ch, F, first, km
 
 
@@ -72,6 +64,55 @@ def streamtest():
     print("catchments", int(ok.sum()), "km restored", round(float((X[n] * pot.stream_qty.values).sum())))
 
 
+TREE_LOSS = 0.01      # bank trees are left out where 1 km of them costs more than this many km of living stream (mean of today and six futures)
+
+
+def siting():
+    """Where restored streams and bank trees go: both drink in summer, so first where no living stream is lost by it, today or in the
+    six future climates. Needs the full runs of the water plan, `streamtest` and `treetest` in every climate."""
+    pot = pd.read_parquet(D / "potential_most.parquet").set_index("uid")
+    ch = pd.read_csv(D / "channels/unit_channels.csv").set_index("uid").reindex(pot.index)
+    re = pd.read_parquet(project.ROOT / "data/model/reaches.parquet", columns=["rid", "uid", "length_m", "strahler"]).set_index("rid")
+    small = re.strahler <= 2
+    re = re[small]
+
+    def alive(f):
+        d = pd.read_parquet(OUT / f"full_{f}_reaches.parquet").dry_base.reindex(re.index)
+        return (re.length_m / 1000 * (d <= H.ALIVE)).groupby(re.uid).sum().reindex(pot.index).fillna(0).values
+
+    n = H.MEASURES.index("stream")
+    test = np.load(OUT / "plan_streamtest.npz")["X"][n] * pot.stream_qty.values
+    own = np.load(OUT / "plan_plan.npz")["X"][n] * pot.stream_qty.values
+    free = ~np.load(OUT / "plan_focus.npy") & ~np.load(OUT / "plan_living.npy")
+    room = np.where(free, test - own, 0.0)                              # km that can be restored besides the water plan
+    bare, strip = strips(pot, ch)
+    tags = [""] + [f"fut{i}_" for i in range(6)]
+    base = np.array([alive(t + "plan") for t in tags])
+    ls, lt = (np.array([alive(t + k) for t in tags]) for k in ("streamtest", "treetest"))
+    ls, lt = base - ls, base - lt                                       # km of living stream lost: climate x catchment
+    print("everywhere, km lost by climate: streams", ls.sum(1).round(), "of", room.sum().round(), "| trees", lt.sum(1).round(), "of", bare.sum().round())
+    rs, rt = ls.clip(0).mean(0) / np.maximum(room, 1e-9), lt.clip(0).mean(0) / np.maximum(bare, 1e-9)
+    today = pd.read_parquet(OUT / "full_plan_reaches.parquet").dry_base.reindex(re.index)
+    dry = ((re.length_m * today).groupby(re.uid).sum() / re.length_m.groupby(re.uid).sum()).reindex(pot.index).fillna(1e3).values
+    # streams: least loss first (steps of 1 %), within a step the wettest streams first
+    order = np.lexsort((dry, np.floor(rs * 100), room <= 0))
+    before = np.cumsum(room[order]) - room[order]
+    km = np.zeros(len(pot))
+    km[order] = np.clip(LOWTECH_KM + REBUILT_KM - before, 0, room[order])
+    tree = np.where((bare > 0) & (rt <= TREE_LOSS), bare, 0.0)
+    for name, x, full, lost in (("streams", km, room, ls), ("trees", tree, bare, lt)):
+        l_ = (lost * np.where(full > 0, x / np.maximum(full, 1e-9), 0)).sum(1)
+        print(name, "km", x.sum().round(), "in", int((x > 0).sum()), "catchments; living km lost by climate", l_.round(1))
+    for t in (0, 0.003, 0.01, 0.03, 0.1, 1):
+        k = rt <= t
+        print("   trees with loss rate up to", t, "km", bare[k].sum().round(), "lost", lt[:, k].sum(1).round())
+    part = lambda x, full, lost: [round(float(v), 1) for v in (lost * np.where(full > 0, x / np.maximum(full, 1e-9), 0)).sum(1)]  # noqa: E731
+    pd.Series(dict(climates=["today"] + [f"future {i + 1}" for i in range(6)], streams_room_km=float(room.sum()), streams_km=float(km.sum()), trees_room_km=float(bare.sum()), trees_km=float(tree.sum()),
+                   streams_even=[round(float(v) * km.sum() / room.sum(), 1) for v in ls.sum(1)], streams_sited=part(km, room, ls), trees_everywhere=[round(float(v), 1) for v in lt.sum(1)],
+                   trees_sited=part(tree, bare, lt))).to_json(OUT / "siting.json")
+    pd.DataFrame(dict(uid=pot.index, stream_km=km, tree_km=tree, stream_room_km=room, bare_km=bare, stream_loss=rs, tree_loss=rt)).round(4).to_csv(OUT / "sited_streams_trees.csv", index=False)
+
+
 def build():
     pot, soil, ch, F, first, km = shares()
     z = np.load(OUT / "plan_plan.npz")
@@ -81,12 +122,41 @@ def build():
     X[i["drains"]] = np.maximum(X[i["drains"]], DRAIN_SHARE)
     X[i["stream"]] = np.maximum(X[i["stream"]], (km / pot.stream_qty.replace(0, np.nan)).fillna(0).clip(0, 1).values)
     p, m = H.Plan(which="most"), H.Model(which="most")
-    o = m.run({k: X[n] for n, k in enumerate(H.MEASURES)})
+    trees = pd.read_csv(OUT / "sited_streams_trees.csv").set_index("uid").tree_km.reindex(pot.index).fillna(0).values * STRIP_HA_PER_KM / 100.0 / p.area
+    o = m.run({k: X[n] for n, k in enumerate(H.MEASURES)} | {"trees": trees})
     H.save_plan("health", p, X, o, H.need(p))
+    keep = dict(np.load(OUT / "plan_health.npz"))
+    np.savez(OUT / "plan_health.npz", **(keep | dict(trees=trees)))
     # the same without the rebuilt streams: what the wetter strips cost in dry days
     Y = X.copy()
     Y[i["stream"]] = z["X"][i["stream"]]
     H.save_plan("health_nostream", p, Y, m.run({k: Y[n] for n, k in enumerate(H.MEASURES)}), H.need(p))
+
+
+def strips(pot, ch):
+    """Bare banks by catchment (km of stream without a tree on either bank, Czech part) and their strip of trees as a share of the catchment."""
+    cz = 1.0 - pd.read_parquet(project.ROOT / "data/model/units.parquet").set_index("uid").foreign_frac.reindex(pot.index).values
+    bare = (ch.no_tree_km.fillna(0) * cz).values
+    return bare, bare * STRIP_HA_PER_KM / 100.0 / H.Plan(which="most").area
+
+
+def bank_trees():
+    """What trees along every bare bank would drink: the water plan with and without them -> bank_trees.csv; the plan file for the climate runs."""
+    pot, soil, ch, F, first, km = shares()
+    p, m = H.Plan(which="most"), H.Model(which="most")
+    z = dict(np.load(OUT / "plan_plan.npz"))
+    X = {k: z["X"][n] for n, k in enumerate(H.MEASURES)}
+    bare, strip = strips(pot, ch)
+    np.savez(OUT / "plan_treetest.npz", **(z | dict(trees=strip)))
+    w, r, d = p.km / p.km.sum(), [], {}
+    for j in (None, 2, 1, 0):
+        o = m.run(X | ({} if j is None else {"trees": strip * H.EFFECT["trees"][j] / H.EFFECT["trees"][1]}))
+        x = 0.0 if j is None else H.EFFECT["trees"][j]
+        r.append(dict(extra=x, bare_km=float(bare.sum()), dry=float(np.nansum(o["dry"] * w)), **{k: float(np.nansum(o[k])) for k in ("km30", "km50", "km90")}))
+        d |= {f"{x}|dry": o["dry"], f"{x}|km30": o["km30"]}
+        print(r[-1], flush=True)
+    np.savez(OUT / "bank_trees.npz", **{k: np.asarray(v, np.float32) for k, v in d.items()})
+    pd.DataFrame(r).round(3).to_csv(OUT / "bank_trees.csv", index=False)
 
 
 def score():
@@ -130,9 +200,9 @@ def score():
     add("shape", "streams rebuilt", REBUILT_KM + own.sum(), "km", "stream_small", where=km.values * REBUILT_KM / km.sum() + own)
     add("shape", "weirs passable", WEIRS * WEIR_M, "m of height", "fish_pass")
     fl = (ch.floor_1m_streams_over_5km2_km2.fillna(0) * (u.area_up_km2.values > 300)).values
-    bare = (ch.no_tree_km.fillna(0) * cz).values
+    bare = pd.read_csv(OUT / "sited_streams_trees.csv").set_index("uid").tree_km.reindex(pot.index).fillna(0).values         # km planted
     add("shape", "flood plain opened", FLOOD_HA, "ha", "dike_setback", where=fl)
-    add("shade", "trees along bare banks", SHADE_KM * STRIP_HA_PER_KM, "ha", "riparian_trees", where=bare)
+    add("shade", "trees along bare banks", bare.sum() * STRIP_HA_PER_KM, "ha", "riparian_trees", where=bare)
     c = pd.DataFrame(rows)
     c.round(1).to_csv(OUT / "health_costs.csv", index=False)
     print(c.round(0).to_string())
@@ -175,4 +245,4 @@ def score():
 
 
 if __name__ == "__main__":
-    {"build": build, "score": score, "streamtest": streamtest}[sys.argv[1]]()
+    {"build": build, "score": score, "streamtest": streamtest, "trees": bank_trees, "siting": siting}[sys.argv[1]]()

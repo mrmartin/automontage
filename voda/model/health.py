@@ -48,6 +48,8 @@ EFFECT = dict(
     v_quick=(0.0, 0.3, 0.6),           # restored valley floor: share of the passing fast runoff that enters it
     v_k=(1 / 5, 1 / 25, 1 / 100),      # restored valley floor: share given back to the stream each day, loam
     v_k_flysch=(1.0, 1.0, 1 / 4),      # the same for the thin gravel of flysch valleys
+    trees=(2.0, 1.0, 0.0),             # ASSUMED: what new bank trees draw from the groundwater beyond a grass or reed bank, times the unmet demand
+    #                                    (170, 88, 0 mm a year; German lysimeters: pine 150, beech 100 mm more than grass; 16 Czech streams: no more drying with trees)
     v_wet=(1.2, 0.6, 0.3),             # extra evaporation of the wet strip against open water (2 / 1 / 0.5 mm a day in summer)
     roads=(0.03, 0.15, 0.30),          # slower fast flow where forest roads and ditches no longer drain: 0.4 / 2 / 4.5 mm a year back
 )
@@ -103,6 +105,8 @@ def setup(e, pot, X: dict, j=1, eff=None):
     mx[:, core.MX_VWET] = s * pot.stream_wet_share.values * ef["v_wet"]
     mx[:, core.MX_VQ] = ef["v_quick"]
     po["mx"] = mx
+    if "trees" in x:                                                                    # share of the catchment that becomes a strip of bank trees
+        po["rip"] = (a0["rip"] + ef["trees"] * x["trees"]).astype(np.float32)
     slow = (1.0 - ef["roads"] * share["roads"]).astype(np.float32)
     po["k1"], po["k0"] = a0["k1"] * slow, a0["k0"] * slow
     saved = np.where(b.area_up > feasible.RIVER_KM2, 0.0, x["pump"] * pot.pump_share.values)
@@ -336,6 +340,8 @@ def full(names, js=(1,), runner=None, tag=""):
         for j in js:
             z = None if n == "today" else np.load(OUT / f"plan_{n}.npz")
             X = {} if z is None else {k: z["X"][i] for i, k in enumerate(MEASURES)}
+            if z is not None and "trees" in z.files:
+                X["trees"] = z["trees"]
             d, u, q = go_full(e, pot, X, j)
             s = feasible.summary(d, u, e.b.area, e.re) | dict(ret_mil_m3=float((e.b.area / e.b.area.sum() * u.ret).sum() * e.b.area.sum() / 1000),
                 q_mean=float(q.outlet.mean()), q355=float(np.quantile(q.outlet, 1 - 355 / 365.25)), peak=float(q.outlet.groupby(q.index.year).max().mean()))

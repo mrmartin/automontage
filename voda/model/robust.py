@@ -63,7 +63,7 @@ def run(k, plans=("plan",)):
     d = dict(km=km, ref60=ref, today=o["dry"], alive_ref60=np.bincount(n["uid"][s], (n["km"] * (out / (m.sum() / 365.25) <= 30))[s], b_n), alive_today=o["km30"])
     for p in plans:
         z = np.load(OUT / f"plan_{p}.npz")
-        o = mod.run({q: z["X"][i] for i, q in enumerate(H.MEASURES)})
+        o = mod.run({q: z["X"][i] for i, q in enumerate(H.MEASURES)} | ({"trees": z["trees"]} if "trees" in z.files else {}))
         d[p], d[f"alive_{p}"] = o["dry"], o["km30"]
     np.savez(OUT / f"robust_{k}.npz", **d)
     w = km / km.sum()

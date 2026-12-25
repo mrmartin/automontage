@@ -1,0 +1,5 @@
+comparison,n,auc,auc_05,auc_95
+places seen dry against all small streams,148,0.662,0.62,0.7
+"same, places with 3-300 km2 against sampled sites with 3-300 km2: catchment",93,0.553,0.422,0.681
+the reach itself,101,0.53,0.51,0.55
+water bodies named as drying repeatedly against the others,20,0.697,0.592,0.783

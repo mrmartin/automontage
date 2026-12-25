@@ -94,10 +94,15 @@ class Quality:
         served = u["pop"].values * u.cz.values * (1 - self.no_plant) * s[:, :3].sum(1) * small
         return (mix * cut).sum(1) / np.maximum(mix.sum(1), 1e-9) * u.cz.values * small, served
 
-    def run(self, lev="central", dosing=0.0, sewers=0.0, care=0.0, care_loss=None, drains=0.0, wetland_ha=0.0, buffers=0.0, dq=0.0):
+    def best(self, out=0.3):
+        """Share of the phosphorus of the sewage works taken out when every works, large ones too, lets out no more than `out` mg/l."""
+        s = self.u[["s0", "s1", "s2", "s3"]].values
+        return ((s * TODAY_OUT * (1.0 - np.minimum(out / TODAY_OUT, 1.0))).sum(1) / np.maximum((s * TODAY_OUT).sum(1), 1e-9)) * self.u.cz.values
+
+    def run(self, lev="central", dosing=0.0, sewers=0.0, care=0.0, care_loss=None, drains=0.0, wetland_ha=0.0, buffers=0.0, dq=0.0, best=None):
         """Shares 0..1 by catchment (numbers or arrays); wetland_ha hectares by catchment; dq extra mean flow, m3/s at the outlet."""
         u = self.u
-        cut = self.dosed(lev)[0]
+        cut = self.dosed(lev)[0] if best is None else self.best(best)                 # best: mg/l let out by every works
         plants = PEOPLE_G * u["pop"].values * FAC * (1 - self.no_plant) * (1 - dosing * cut)
         homes = PEOPLE_G * u["pop"].values * FAC * self.no_plant * (1 - sewers * SEWER_CUT[lev])
         yr = 31.5576                                                               # m3/s and mg/l -> t/yr
@@ -116,7 +121,7 @@ class Quality:
         load_n = self.up(cn + gr * LAND["no3n"][1] + fo * LAND["no3n"][2]) / self.A * self.Qm * yr
         wn = self.up(wet) * WET_N[lev] / 1000.0
         c["no3n"] = np.maximum(load_n - np.minimum(wn, 0.5 * load_n), 0) / (q * yr)
-        ero = u.p_erosion.values * (1 - (care if care_loss is None else care_loss) * CARE_EROSION[lev])      # care_loss: share of the soil loss that comes from the fields under care * (1 - buffers * BUFFER_EROSION[lev])
+        ero = u.p_erosion.values * (1 - (care if care_loss is None else care_loss) * CARE_EROSION[lev]) * (1 - buffers * BUFFER_EROSION[lev])      # care_loss: share of the soil loss that comes from the fields under care
         c["load"] = dict(people=float((plants + homes).sum()), plants=float(plants.sum()), homes=float(homes.sum()), erosion=float(np.nansum(ero)),
                          wet_p=float(wet.sum() * WET_P[lev] / 1000), wet_n=float(wet.sum() * WET_N[lev] / 1000))
         return c
