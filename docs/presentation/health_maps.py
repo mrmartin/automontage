@@ -87,10 +87,10 @@ if "landscape" in WHICH:
     fill(ax, k, ["#7FB6DB", "#EBC27F", "#B65A2A", "#C9CFB4", "#5F7F5A"])
     rivers(ax)
     save(f, "landscape")
-if "rivers" in WHICH:                               # rivers over 50 km2 joined to the Danube: today, and with ten weirs passable
+if "rivers" in WHICH:                               # rivers over 50 km2 joined to the Danube: today, and with eleven weirs passable
     b = pd.read_csv(H + "barriers/barriers.csv")
     p = pd.read_csv(H + "barriers/priority_barriers.csv")
-    p = p[p.rank_from_sea.between(2, 11)]
+    p = p[p.rank_from_sea <= 11]
     r = re[re.up_area_km2 >= 50].set_index("rid")
     q = b[b.rid.isin(r.index) & ~b.fish_pass_known.astype(bool) & (b["type"] != "weir (old map)")]
     x = gpd.GeoSeries(gpd.points_from_xy(q.lon, q.lat), index=q.index, crs=4326).to_crs(re.crs)

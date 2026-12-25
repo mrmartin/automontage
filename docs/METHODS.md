@@ -505,7 +505,7 @@ pumping was credited with water "today" had never lost. Now the wells of each ti
   banks 6 m wide across the slope (loss times k^-m for k strips, RUSLE slope-length exponent m, strips at least 50 m long, ASSUMED); if that is not enough, meadow
   (loss times 0.03). The banks are in the costs and the soil balance, not in the water model. `health.py` can turn arable land to meadow (`grass`): it does not wet streams.
 * **What is added** (`whole.py`): soil care on every field losing over 9 t/ha a year (RUSLE on 25 m, field blocks), 30 % of drain outlets held back,
-  2,300 km of straightened streams reshaped, trees on bare banks, 5,000 ha of flood plain, ten weirs, phosphorus dosing in places under 20,000 people.
+  2,300 km of straightened streams reshaped, trees on bare banks, 5,000 ha of flood plain, eleven weirs, phosphorus dosing in places under 20,000 people.
 * **Reshaped streams and bank trees drink.** A reshaped stream has a wetter strip (`v_wet`), new trees reach the groundwater (`trees`: 0, 88 or 170 mm a year more
   than grass; German lysimeters: beech about 100, pine about 150; 16 Czech streams showed no more drying with trees). Both are run everywhere, today and in six
   future climates under the six rules of drying (`rules.py climates`), and then placed first where the streams lose least life (`whole.py siting`); banks that cost more than 0.01 km of life per km are left out.

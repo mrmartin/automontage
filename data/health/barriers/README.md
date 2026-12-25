@@ -38,8 +38,8 @@ Everything covers the Czech part only (21,161 of 25,379 km²; 2,708 of 2,918 cat
   number, not one by one); on the Moravská Dyje it has 18 against 25.
 * Mean free length: Morava 5.6 km, Dyje 8.4, Bečva 5.1, Svratka 4.3, Jihlava 3.1, Svitava 2.9, Oslava 2.9, Haná 3.5, Kyjovka 11.0,
   Velička 1.4. Rivers over 50 km²: 3.8 km. These are upper values, as low steps are missing.
-* **About 107 km of river over 50 km² is joined to the Danube today.** Opening ten weirs, nine on the Morava from km 10 to 114 and one on its relief
-  channel at Vnorovy (`rank_from_sea` 2-11), adds 274 km. Assumes no barrier on the Slovak-Austrian stretch, and that a pass works fully.
+* **About 107 km of river over 50 km² is joined to the Danube today.** Opening eleven weirs (`rank_from_sea` 1-11: the
+  lowest on the Kyjovka, nine on the Morava from km 10 to 114, one on its relief channel at Vnorovy) adds 324 km. Assumes no barrier on the Slovak-Austrian stretch, and that a pass works fully.
 * Lost ponds: 535 of 1,492 (36 %), 418 of them now field or grass; at least 1,125 ha from the size classes. Ponds given up before 1836 are missing.
   Read off the map by colour; position good to about 100 m.
 * Possible sites: cropland or grass, at most 2 m above and 125 m from a stream of order 1-3, slope to 3 %, and drained, piped or ditched:

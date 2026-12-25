@@ -1481,11 +1481,11 @@ streams costs dry days, because the wet strip drinks. (`prices.csv`)
 | winter river water into gravel plains; trickle from 263 ponds; less pumping | 48.8 mil. m³ a year; 0.7 l/s each; 1.9 mil. m³ a year | 320 |
 | phosphorus dosing at works in places under 20,000 people | 1.51 mil. people | 315 |
 | soil care on every field over 9 t/ha a year; grassed banks across the slope; 30 % of drains held back | 343,900 ha; 620 km; 34,300 ha | 916 |
-| streams reshaped, ten weirs passable, flood plain opened | 2,300 km; +274 km joined to the Danube; 5,000 ha | 518 |
+| streams reshaped, eleven weirs passable, flood plain opened | 2,300 km; +324 km joined to the Danube; 5,000 ha | 518 |
 | trees on bare banks | 2,610 km, both sides | 92 |
 | **sum of usual prices** | | **2,650** |
 
-The simple sums of low and high prices are 700 and 6,700; with independent errors the sum lies between 2,400 and 4,440 (5-95 %), so the sum of usual prices is near the lower end.
+The simple sums of low and high prices are 700 and 6,710; with independent errors the sum lies between 2,400 and 4,440 (5-95 %), so the sum of usual prices is near the lower end.
 Investment 22.7 billion (22-35); the yearly cost already contains it. Quantities cover the whole basin, abroad too.
 
 Where: 197 catchments (*focus*, 2,173 km of small streams, 336 mil. a year) get what brings them back to 1961-1970; 1,539 others (236 mil.) get what keeps most life in their streams for the money. Soil care goes to the worst fields wherever they are.
@@ -1537,7 +1537,7 @@ showed that the first plan, tuned to one such rule and to the line of 30 dry day
 Rule for stopping: each group has its own mark, half of the days the model expects there (4-11 a year). Where treated streams have not gained that much on untreated neighbours by 2033, the plan is wrong there and has to change. Effects at the weak end of the studies would bring about 40 % and miss the mark.
 A logger day counts as dry when no water passes and it has not rained for three days. Where the mark is only a few days the loggers must run longer than three years.
 
-**Weirs.** The ten weirs follow the Morava from the mouth up to Kroměříž-Strž. The first three open 57 km; the largest steps (km 98 with 50 km, Kroměříž-Strž with 81) come last, because they count only when all below are passable. The lowest weir on the Kyjovka would open 49 km at once; it is not in the plan's ten and could be the first.
+**Weirs.** Eleven weirs, taken from the mouth upwards: the lowest on the Kyjovka (49 km at once), nine on the Morava up to Kroměříž-Strž and one on its relief channel at Vnorovy. The first four open 107 km and so double the joined length; the largest steps (km 98 with 50 km, Kroměříž-Strž with 81) come last, because a weir counts only when all below it are passable. Together 107 to 431 km in the Czech part.
 
 **Read with care.** Effects were mostly measured in other countries. "Dry" is a day without water from the ground, not a dry bed. If all effects are weak, the focus catchments win 6 days instead of 15 and the basin average hardly moves (120.3 to 119.7). Single catchments are indicative. Sources are in `data/health/*/README.md`; 48 of 68 rows of the example list and
 27 rows of the evidence list were read as search extracts, not in full.

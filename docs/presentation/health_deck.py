@@ -73,7 +73,7 @@ zp = np.load(R + "plan_plan.npz")
 FOCP = float((Z["dry"][F] * w_).sum())
 FKM, FN, FA = float(Z["km"][F].sum()), int(F.sum()), float(Z["area"][F].sum())
 NC, NF, NK = len(F), 55611, 23140
-KM_DANUBE, KM_WEIRS = 107, 274
+KM_DANUBE, KM_WEIRS = 107, 324
 
 S1, S2, S3 = t("What healthy means", "Co znamená zdraví"), t("The check-up", "Vyšetření"), t("The search", "Hledání")
 S4, S5, S6 = t("The plan", "Plán"), t("What it brings", "Co přinese"), t("How to begin", "Jak začít")
@@ -522,7 +522,7 @@ def moves():
          (t("4. Water shared in summer", "4. Voda na léto"), t("ponds feed the stream below, winter water into gravel, fewer wells", "rybníky dotují tok pod hrází, zimní voda do štěrků, méně čerpání"), n(1.2, 1) + NB + t("m³/s in summer", "m³/s v létě"), m("winter river water into gravel plains", "water let out of ponds", "pump")),
          (t("5. Phosphorus out of sewage", "5. Fosfor ven ze splašků"), t("dosing salts at places under 20,000 people", "srážení fosforu v obcích do 20 000 obyvatel"), n(q["phosphorus dosing at small plants"] / 1e6, 2) + NB + t("mil. people", "mil. obyvatel"), m("phosphorus dosing at small plants")),
          (t("6. Soil kept on the field", "6. Půda, která zůstane na poli"), t("care on every field over 9 t/ha, grassed banks, drain outlets held back", "péče na každém poli nad 9 t/ha, travnaté meze, regulované drenáže"), ha("care"), m("care", "grassed banks across the slope", "steepest fields to meadow", "drains")),
-         (t("7. Rivers with room", "7. Řeky s prostorem"), t("wood and beavers, 300 km rebuilt, ten weirs, flood plain opened", "dřevo a bobři, 300 km revitalizováno, deset jezů průchodných, otevřená niva"), n(2300) + NB + "km", m("streams helped with wood and beavers", "streams rebuilt", "weirs passable", "flood plain opened")),
+         (t("7. Rivers with room", "7. Řeky s prostorem"), t("wood and beavers, 300 km rebuilt, eleven weirs, flood plain opened", "dřevo a bobři, 300 km revitalizováno, jedenáct průchodných jezů, otevřená niva"), n(2300) + NB + "km", m("streams helped with wood and beavers", "streams rebuilt", "weirs passable", "flood plain opened")),
          (t("8. Trees along bare banks", "8. Stromy na holých březích"), t("ten metres on both sides", "deset metrů po obou stranách"), n(cost.amount["trees along bare banks"] / 2, -1) + NB + "km", m("trees along bare banks"))]
     s = header(S4, t("The plan has eight moves", "Plán má osm kroků"))
     s += table(r, [470, 740, 210, 200], 128, 250, 1664, 26, align="llrr")
@@ -622,17 +622,17 @@ def winter():
 
 
 def rivers():
-    s = header(S4, t("Ten weirs open three and a half times as much river to fish", "Deset zprůchodněných jezů otevře rybám třiapůlkrát víc řek"))
-    s += picture("rivers", t("Map of rivers joined to the Danube today and with ten weirs passable", "Mapa řek spojených s Dunajem dnes a po zprůchodnění deseti jezů"), 128, 262, 930)
-    s += legend(128, 262, [("#1D4F78", t(f"joined to the Danube<br>today, {KM_DANUBE} km", f"dnes spojené<br>s Dunajem, {KM_DANUBE} km")), (ORANGE, t(f"with ten weirs<br>passable, +{KM_WEIRS} km", f"s deseti průchodnými<br>jezy, +{KM_WEIRS} km"))], True, 340, 14)
+    s = header(S4, t("Eleven weirs open four times as much river to fish", "Jedenáct zprůchodněných jezů otevře rybám čtyřikrát víc řek"))
+    s += picture("rivers", t("Map of rivers joined to the Danube today and with eleven weirs passable", "Mapa řek spojených s Dunajem dnes a po zprůchodnění jedenácti jezů"), 128, 262, 930)
+    s += legend(128, 262, [("#1D4F78", t(f"joined to the Danube<br>today, {KM_DANUBE} km", f"dnes spojené<br>s Dunajem, {KM_DANUBE} km")), (ORANGE, t(f"with eleven weirs<br>passable, +{KM_WEIRS} km", f"s jedenácti průchod-<br>nými jezy, +{KM_WEIRS} km"))], True, 340, 14)
     x = 1130
     s += text(x, 290, 660, t("The same care for small streams", "Stejná péče o malé toky"), "tag")
     s += text(x, 335, 660, t(f"{n(2300)} km of straight streams get wood, stones, beavers and, for 300 km, a new bed.", f"{n(2300)} km napřímených toků dostane dřevo, kameny, bobry a na 300 km nové koryto."), i=2)
-    s += text(x, 510, 660, "81 + 50 + 35" + NB + "km", "num b", "font-size:64px", i=3)
-    s += text(x, 598, 660, t("open at three of the ten: Kroměříž-Strž, river km 98 and Hodonín. The first two count only when the eight or nine below are passable.", "otevřou tři z deseti jezů: Kroměříž-Strž, říční km 98 a Hodonín. První dva ale až po osmi nebo devíti pod nimi."), i=3)
-    s += text(x, 796, 660, t("So work goes from the mouth upwards. The first three open 57 km.", "Postupuje se proto od ústí proti proudu. První tři otevřou 57 km."), i=4)
-    section("rivers", s, notes=t("The count holds rivers with more than 50 square kilometres of catchment in the Czech part. Dots are barriers without a known fish pass. The largest step is the weir at Kroměříž-Strž with 81 km, but it is the tenth from the mouth. One more weir, the lowest on the Kyjovka, would open 49 km at once and could come first; it is not in the count. The heights of the weirs are assumed, 2.5 metres.",
-                                 "Počítají se řeky s povodím nad 50 km² v české části. Tečky jsou překážky bez známého rybího přechodu. Největší krok je jez Kroměříž-Strž s 81 km, od ústí je ale desátý. Ještě jeden jez, nejnižší na Kyjovce, by hned otevřel 49 km a mohl by být první; v součtu není. Výšky jezů jsou předpoklad, 2,5 metru."),
+    s += text(x, 510, 660, "49 + 6 + 16 + 35" + NB + "km", "num b", "font-size:64px", i=3)
+    s += text(x, 598, 660, t("open at the first four from the mouth: the lowest Kyjovka weir and three on the Morava up to Hodonín. That alone doubles the joined rivers.", "otevřou první čtyři od ústí: nejnižší jez na Kyjovce a tři na Moravě po Hodonín. Už to zdvojnásobí délku spojených řek."), i=3)
+    s += text(x, 796, 660, t("Work goes from the mouth upwards: a weir counts only when all below it are passable.", "Postupuje se od ústí proti proudu: jez se počítá, až když jsou průchodné všechny pod ním."), i=4)
+    section("rivers", s, notes=t("The count holds rivers with more than 50 square kilometres of catchment in the Czech part. Dots are barriers without a known fish pass. The largest step is the weir at Kroměříž-Strž with 81 km, but it is the last of the eleven. The lowest weir on the Kyjovka opens 49 km at once, so it comes first. The heights of the weirs are assumed, 2.5 metres. Weirs in Slovakia and Austria are not on our maps; the rivers there are drawn as open but not counted.",
+                                 "Počítají se řeky s povodím nad 50 km² v české části. Tečky jsou překážky bez známého rybího přechodu. Největší krok je jez Kroměříž-Strž s 81 km, je ale poslední z jedenácti. Nejnižší jez na Kyjovce otevře hned 49 km, proto je první. Výšky jezů jsou předpoklad, 2,5 metru. Jezy na Slovensku a v Rakousku na našich mapách nejsou; tamní řeky jsou zakreslené jako volné, ale nepočítají se."),
             source=t("Mapped barriers (ZABAGED, DIBAVOD), own network analysis; model", "Mapované překážky (ZABAGED, DIBAVOD), vlastní analýza sítě; model"))
 
 
@@ -951,7 +951,7 @@ def decade():
     st = [("2027", t("Measure", "Měřit"), [t("water level loggers in 60 small streams", "čidla hladiny v 60 malých tocích"), t("phosphorus at the outflow of 180 villages", "fosfor na odtoku z ČOV 180 obcí"), t("ten test ponds", "deset zkušebních rybníků")]),
           ("2028–2030", t("Start in six valleys", "Začít v šesti údolích"), [t("thinning, roads, pools, hedges", "probírky, cesty, tůně, meze"), t("dosing where samples say so", "srážení tam, kde to ukážou vzorky"), t("Kyjovka weir, then the Morava from the mouth", "jez na Kyjovce, pak Morava od ústí")]),
           ("2031–2033", t("Compare and correct", "Porovnat a opravit"), [t("treated valleys against untreated ones", "údolí s opatřeními proti údolím bez nich"), t("drop what does not work", "zrušit, co nefunguje"), t("one winter-water site", "jedno místo pro vsak zimní vody")]),
-          ("2034–2036", t("Spread", "Rozšířit"), [t("the cheapest water in other catchments", "nejlevnější voda v dalších povodích"), t("soil care on every field over 9 t/ha", "péče na každém poli nad 9 t/ha"), t("all ten weirs", "všech deset jezů")])]
+          ("2034–2036", t("Spread", "Rozšířit"), [t("the cheapest water in other catchments", "nejlevnější voda v dalších povodích"), t("soil care on every field over 9 t/ha", "péče na každém poli nad 9 t/ha"), t("all eleven weirs", "všech jedenáct jezů")])]
     s += box(128, 330, 1664, 6, BLUE)
     for i, (y, h, l_) in enumerate(st):
         x = 128 + i * 424

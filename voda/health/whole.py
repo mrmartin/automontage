@@ -23,7 +23,7 @@ LOWTECH_KM = 2000.0        # straightened small streams helped with wood, stones
 REBUILT_KM = 300.0         # small streams rebuilt with machines
 FLOOD_HA = 5000.0          # flood plain opened again, of about 29,700 ha behind dikes
 STRIP_HA_PER_KM = 2.0      # 10 m on both banks
-WEIRS, WEIR_M = 10, 2.5    # height ASSUMED, no register of heights could be read
+WEIRS, WEIR_M = 11, 2.5    # height ASSUMED, no register of heights could be read
 DOSING_BELOW = 20000       # places with fewer people than this
 # winter river water soaked into gravel plains: 49 mil. m3 a year (data/health/winterwater). Price per m3 with capital in it: mean of 11 schemes
 # abroad 0.24 USD (Ross 2022, search extract), low and high ASSUMED around it; Czech pilots were far dearer (data/health/costs)
