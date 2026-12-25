@@ -22,7 +22,7 @@ if __name__ == "__main__":
     cz = (1 - u.foreign_frac.reindex(s.uid).values)
     g = json.load(open(R / "health_signs.json"))
     c = pd.read_csv(R / "health_costs.csv")
-    care = c[c.what == "care"].iloc[0]
+    care = c[c.part == "soil"].sum(numeric_only=True)                    # soil care, banks across the slope, meadow on the steepest fields
     rows = []
     for e in ("low", "central", "high"):
         kept = float(s.loss_arable_t.sum() * (1 - g[f"soil_left_{e}"]))

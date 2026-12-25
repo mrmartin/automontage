@@ -8,6 +8,7 @@ Collected 24 December 2026. Script `voda/health/soils.py` (stages: download, fie
 | `basin_totals.csv` | totals, each marked measured, derived or literature |
 | `field_blocks_by_district.csv` | arable field blocks of 25 districts, only the part inside the basin |
 | `drainage_by_decade.csv`, `drainage_units.parquet` | drained land, irrigated land, regulated streams and canals by decade built; the same per catchment (decade 0 = unknown) |
+| `field_ladder.csv`, `field_ladder.json`, `slope_banks_units.csv` | fields over 9 t/ha: soil care, then grassed banks across the slope, then meadow; soil loss along the fields (worst first) at each step, totals, amounts per catchment. Made by `voda/health/targets.py soil` |
 | `history_landuse_crops.csv`, `history_rain_erosivity.csv` | 1961-2025: land use of the basin, crops (whole Czechia), crop factor C; rain erosivity by period |
 | `plots_austria.csv` | runoff, soil, N and P loss on ploughed, mulched and untilled plots, mean per year |
 | `soil_care_studies.csv` | 40 published effects; `read_how` = data, report, page, abstract, extract, from memory |

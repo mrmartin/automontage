@@ -72,6 +72,11 @@ def setup(e, pot, X: dict, j=1, eff=None):
     fr[:, D] -= d
     fr[:, C] += d
     attrs["frac"] = fr.astype(np.float32)
+    if "grass" in x:                                                                   # share of the arable land that becomes meadow (a test: not in the plan)
+        g = fr[:, [C, D]] * np.asarray(x["grass"])[:, None]
+        fr[:, [C, D]] -= g
+        fr[:, core.GRASS] += g.sum(1)
+        attrs["frac"] = fr.astype(np.float32)
     share = {k: x[k] * pot[k + "_share"].values for k in ("conv", "thin", "care", "hedge", "barley", "unseal", "roads")}
     veg = b.veg.copy()
     c, m = levers.CONIFER, ef["conv"]

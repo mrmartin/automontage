@@ -19,6 +19,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
+from voda.health import nutrients
 from voda.model import project
 
 ROOT = project.ROOT
@@ -28,7 +29,7 @@ SIZES = [0, 1000, 5000, 20000, 1e9]
 
 def soil():
     w = ROOT / "data/raw/soils/_work"
-    e = pd.read_parquet(w / "erosion_fields.parquet", columns=["fid", "loss"])
+    e = pd.read_parquet(w / "erosion_fields.parquet", columns=["fid", "loss", "slope_dem", "path_m"])
     f = pd.read_parquet(w / "fields.parquet", columns=["fid", "uid", "VYMERA", "KULTURAKOD"])
     b = f[f.uid.notna() & f.KULTURAKOD.isin(["R", "U"])].merge(e, on="fid", how="left")
     b["loss"] = b.loss.fillna(0.0)
@@ -53,8 +54,44 @@ def soil():
     o.loc[~home, "share_loss"] = np.where(x[~home] > 0, np.clip(np.polyval(k, x[~home]), x[~home], 1), 0)
     o["abroad"] = ~home & (u.arable_ha > 0)
     o.round(4).to_csv(ROOT / "data/health/soils/worst_fields_units.csv")
+    ladder(b).reindex(u.index).fillna(0).round(4).to_csv(ROOT / "data/health/soils/slope_banks_units.csv")
     print("Czech blocks over", LIMIT, "t/ha:", round(b.VYMERA[over].sum()), "ha =", round(b.VYMERA[over].sum() / b.VYMERA.sum(), 3), "of the land,", round(b.t[over].sum() / b.t.sum(), 3), "of the loss")
     print("whole basin:", round((o.share_ha * u.arable_ha).sum()), "ha of", round(u.arable_ha.sum()), ", loss", round((o.share_loss * u.loss_arable_t.fillna(0)).sum() / u.loss_arable_t.sum(), 3))
+
+
+BANK_M, MIN_STRIP = 6.0, 50.0       # width of a grassed bank across the slope; shortest strip of field between two banks (ASSUMED), m
+GRASS = 0.03                        # soil loss of meadow against the same field under the plough
+
+
+def ladder(b):
+    """Czech fields over the limit: soil care first; where that is not enough, one to three grassed banks (meze) across the slope; where even
+    that is not enough, meadow. A bank ends the run of the water, so k strips lose k^-m of the soil (RUSLE, m from the slope).
+    -> per catchment ha with banks, m2 of banks, ha to meadow, share of today's loss the banks would stop without care; field_ladder.csv"""
+    cut = nutrients.CARE_EROSION["central"]
+    sin = np.sin(np.arctan(b.slope_dem.fillna(0).clip(0.005)))
+    beta = (sin / 0.0896) / (3 * sin**0.8 + 0.56)
+    m, path = (beta / (1 + beta)).values, b.path_m.clip(lower=MIN_STRIP).values
+    over, care = (b.loss > LIMIT).values, b.loss.values * (1 - cut)
+    n, part = np.zeros(len(b)), np.ones(len(b))
+    for k in (2, 3, 4):
+        ok = (care > LIMIT) & (n == 0) & (care * k ** (-m) <= LIMIT) & (path / k >= MIN_STRIP)
+        n[ok], part[ok] = k - 1, k ** (-m[ok])
+    meadow = (care > LIMIT) & (n == 0)
+    after = np.where(meadow, b.loss * GRASS, np.where(over, care * part, b.loss))
+    ha = b.VYMERA.values
+    d = pd.DataFrame(dict(uid=b.uid.values, banks_ha=ha * (n > 0), banks_m2=n * ha * 1e4 / path * BANK_M, meadow_ha=ha * meadow, stopped=b.t.values * (1 - part), t=b.t.values))
+    g = d.groupby("uid").sum()
+    g["banks_cut"] = (g.stopped / g.t.replace(0, np.nan)).fillna(0)
+    share = 100 * np.cumsum(ha) / ha.sum()
+    c = pd.DataFrame(dict(bin=np.floor(share * 4) / 4, w=ha, today=b.loss.values * ha, care=np.where(over, care, b.loss) * ha, all=after * ha)).groupby("bin").sum()
+    c = c[["today", "care", "all"]].div(c.w, axis=0)
+    c.round(3).to_csv(ROOT / "data/health/soils/field_ladder.csv")
+    T = b.t.sum()
+    pd.Series(dict(fields=len(b), ha=ha.sum(), under_ha=ha[~over].sum(), care_ha=ha[over & (n == 0) & ~meadow].sum(), banks_ha=ha[n > 0].sum(), banks_fields=int((n > 0).sum()), one_ha=ha[n == 1].sum(), meadow_ha=ha[meadow].sum(),
+                   banks_km=d.banks_m2.sum() / BANK_M / 1000, over_after_care_ha=ha[care > LIMIT].sum(), over_after_care_loss=float(b.t.values[care > LIMIT].sum() / T), left_care=float((np.where(over, care, b.loss) * ha).sum() / T),
+                   left_all=float((after * ha).sum() / T))).to_json(ROOT / "data/health/soils/field_ladder.json")
+    print((ROOT / "data/health/soils/field_ladder.json").read_text())
+    return g[["banks_ha", "banks_m2", "meadow_ha", "banks_cut"]]
 
 
 def muni_weights(rounds=200):

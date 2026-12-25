@@ -196,6 +196,9 @@ def score():
             continue
         a = X[k] * pot[f"{k}_qty"].values
         add("water" if k not in ("care", "drains") else ("soil" if k == "care" else "nitrate"), k, float(a.sum()), unit[k], pr[k], where=a)
+    bank = pd.read_csv(D / "soils/slope_banks_units.csv").set_index("uid").reindex(pot.index).fillna(0)       # Czech fields that care alone leaves over the limit
+    add("soil", "grassed banks across the slope", bank.banks_m2.sum(), "m2", "infiltration_swale", where=bank.banks_m2.values)
+    add("soil", "steepest fields to meadow", bank.meadow_ha.sum(), "ha", "arable_to_grass", where=bank.meadow_ha.values)
     c = np.array(WINTER_CZK)
     add("water", "winter river water into gravel plains", WINTER_M3, "m3 a year", a=c, inv=c * CAPITAL / ANNUITY)
     if (OUT / PONDS).exists():
@@ -244,7 +247,7 @@ def score():
     print(r.to_string())
     # --- soil
     loss = soil.loss_arable_t.fillna(0).values
-    s = {lev: float((loss * (1 - held * cut)).sum() / loss.sum()) for lev, cut in nutrients.CARE_EROSION.items()}
+    s = {lev: float((loss * (1 - held * cut - bank.banks_cut.values * (1 - cut))).sum() / loss.sum()) for lev, cut in nutrients.CARE_EROSION.items()}
     print("soil loss left", s, "care ha", (care * soil.arable_ha.fillna(0)).sum(), "share of arable", (care * soil.arable_ha.fillna(0)).sum() / soil.arable_ha.sum())
     print("wetland and flood plain ha", wet.sum(), "shaded share of bare", shade.mean())
     pd.Series(dict(soil_left_low=s["low"], soil_left_central=s["central"], soil_left_high=s["high"], wet_ha=float(wet.sum()), people_dosing=ppl, places_dosing=places, care_ha=float((care * soil.arable_ha.fillna(0)).sum()), care_holds=float((loss * held).sum() / loss.sum()),

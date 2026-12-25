@@ -691,6 +691,36 @@ def villages():
             source=t("Povodí Moravy open data; model. Expected share of area over 0.15 mg/l", "Otevřená data Povodí Moravy; model. Očekávaný podíl plochy nad 0,15 mg/l"))
 
 
+def fields():
+    a, k = json.load(open(H + "soils/field_ladder.json")), pd.read_csv(H + "soils/field_ladder.csv")
+    s = header(S4, t("Soil care fixes nine bad fields in ten, grassed banks the rest", "Devět z deseti špatných polí spraví péče, zbytek meze"))
+    k = k[k.bin <= 45]
+    ax = Axis(0, 45, 0, 60, 70, 960, 480, 20)
+    g = "".join(f'<line x1="70" x2="960" y1="{ax.Y(v):.0f}" y2="{ax.Y(v):.0f}" stroke="{RULE}" stroke-width="1"/>' for v in (0, 20, 40, 60))
+    for c, col in (("today", ORANGE), ("care", GREY), ("all", BLUE)):
+        g += f'<path d="{path(k.bin.values + 0.125, k[c].values, ax)}" fill="none" stroke="{col}" stroke-width="5"/>'
+    g += f'<line x1="70" x2="960" y1="{ax.Y(9):.0f}" y2="{ax.Y(9):.0f}" stroke="{INK}" stroke-width="2" stroke-dasharray="7 6"/>'
+    X, Y = 150, 330
+    s += text(128, 280, 1000, t("Soil lost, tonnes per hectare a year, against share of arable land, worst first", "Ztráta půdy v t/ha za rok proti podílu orné půdy, od nejhorší"), "tag", f"color:{INK}")
+    s += svg(X, Y, 980, 510, g, t("Soil loss of fields today, with care and with banks", "Ztráta půdy na polích dnes, s péčí a s mezemi"))
+    for v in (0, 20, 40, 60):
+        s += lab(X + 58, Y + ax.Y(v), str(v), align="right")
+    for v in (0, 15, 30, 45):
+        s += lab(X + ax.X(v), Y + 512, pct(v), align="center")
+    s += lab(X + ax.X(9), Y + ax.Y(30), t("today", "dnes"), color=ORANGE, style="font-weight:600;")
+    s += lab(X + ax.X(3.2), Y + ax.Y(17.5), t("with soil care", "s péčí o půdu"), color=INK, w=300)
+    s += lab(X + ax.X(4.5), Y + ax.Y(2.7), t("with banks as well", "i s mezemi"), color=BLUE, style="font-weight:600;", w=300)
+    s += lab(X + ax.X(44.6), Y + ax.Y(11.6), t("legal limit, 9", "limit vyhlášky, 9"), color=INK, align="right", w=260)
+    x = 1250
+    for i, (big, d) in enumerate([(n(a["care_ha"] + a["banks_ha"] + a["meadow_ha"], -3) + NB + "ha", t("of Czech fields get soil care: seed into residue, plus cover crops", "českých polí dostane péči: setí do mulče a meziplodiny")),
+                                  (n(a["banks_km"], 0) + NB + "km", t(f"of grassed banks across the slope, on {n(a['banks_ha'], -3)} ha of long steep fields", f"travnatých mezí napříč svahem, na {n(a['banks_ha'], -3)} ha dlouhých prudkých polí")),
+                                  (n(a["meadow_ha"], 0) + NB + "ha", t("to meadow, where even three banks are too few", "zatravnit, kde nestačí ani tři meze"))]):
+        s += text(x, 285 + i * 205, 560, big, "num b", "font-size:72px", i=i + 2) + text(x, 370 + i * 205, 540, d, "", "font-size:28px", i=i + 2)
+    section("fields", s, notes=t(f"Each of 98,426 field blocks was put on a ladder: nothing if it is under 9 tonnes, soil care if it is over, then one, two or three grassed banks across the slope, then meadow. Care alone leaves {n(a['over_after_care_ha'], -3)} hectares over the limit. They are 4 per cent of the arable land and lose 16 per cent of the soil. A bank ends the run of the water, so half a slope loses about a third less. The banks cost 36 million crowns a year. All this holds if care stops 70 per cent of the loss, as on Austrian plots. If it stops only 38 per cent, 3,700 km of banks and 28,000 hectares of meadow are needed. Banks alone, without care, would be cheaper on many long slopes but keep less soil. Meadow is a cure for soil, not for streams: in the model it adds a little to the dry days.",
+                                 f"Každý z 98 426 půdních bloků prošel žebříčkem: nic, je-li pod 9 tunami; péče o půdu, je-li nad nimi; pak jedna, dvě nebo tři travnaté meze napříč svahem; nakonec zatravnění. Samotná péče nechá nad limitem {n(a['over_after_care_ha'], -3)} hektarů. Jsou to 4 procenta orné půdy a 16 procent ztráty. Mez přeruší odtok vody, takže poloviční svah ztrácí asi o třetinu méně. Meze stojí 36 milionů korun ročně. Platí to, pokud péče zastaví 70 procent ztráty jako na rakouských plochách. Zastaví-li jen 38 procent, je potřeba 3 700 km mezí a 28 000 hektarů luk. Samotné meze bez péče by byly na mnoha dlouhých svazích levnější, ale udrží méně půdy. Louka léčí půdu, ne potoky: v modelu suchých dní mírně přidá."),
+            source=t("Own calculation (RUSLE, 25 m); effect of care: Klik and Rosner 2020", "Vlastní výpočet (RUSLE, 25 m); účinek péče: Klik a Rosner 2020"))
+
+
 # ------------------------------------------------------------------ 5 what it brings
 def report():
     nt = nutr.tp_expected
@@ -977,7 +1007,7 @@ EFFL, EFFH = effects("low"), effects("high")
 SECTIONS = [(S1, "", [cover, healthy, status, repairs]),
             (S2, "", [measured, lost, checked, alive, cause, purity, poisons, shape, soilheat]),
             (S3, "", [method, price_slide, myths, frontier, aim]),
-            (S4, "", [focusmap, moves, landscapes, recipes, pondslide, winter, rivers, banks, villages]),
+            (S4, "", [focusmap, moves, landscapes, recipes, pondslide, winter, rivers, banks, fields, villages]),
             (S5, "", [report, versions, future, money, payback, draftplan]),
             (S6, "", [start, examples, failures, obstacles, decade, limits, decision])]
 DESC = [t("Five signs of a healthy basin and the official state", "Pět znaků zdravého povodí a úřední stav"), t("What is wrong and why: water, purity, shape, soil", "Co je špatně a proč: voda, čistota, tvar, půda"),

@@ -497,6 +497,9 @@ pumping was credited with water "today" had never lost. Now the wells of each ti
   a year per km of small stream, the yearly price of rebuilding one km of stream. (2) *Living streams*: elsewhere, of ten settings per catchment the one that gives most
   km dry on at most 30 days a year (mean of the 30- and 50-day limits), at a value of 1.5 million CZK a year per living km. (3) Spring barley for winter wheat
   wherever it helps. After each pick the mix is run and the catchment's factor (mix over sum of single effects) corrected, six rounds.
+* **Fields** (`targets.py soil`, `field_ladder.json`): a Czech field block over 9 t/ha gets soil care (loss times 0.30); if it stays over, one to three grassed
+  banks 6 m wide across the slope (loss times k^-m for k strips, RUSLE slope-length exponent m, strips at least 50 m long, ASSUMED); if that is not enough, meadow
+  (loss times 0.03). The banks are in the costs and the soil balance, not in the water model. `health.py` can turn arable land to meadow (`grass`): it does not wet streams.
 * **What is added** (`whole.py`): soil care on every field losing over 9 t/ha a year (RUSLE on 25 m, field blocks), 30 % of drain outlets held back,
   2,300 km of straightened streams reshaped, trees on bare banks, 5,000 ha of flood plain, ten weirs, phosphorus dosing in places under 20,000 people.
 * **Reshaped streams and bank trees drink.** A reshaped stream has a wetter strip (`v_wet`), new trees reach the groundwater (`trees`: 0, 88 or 170 mm a year more

@@ -1473,13 +1473,13 @@ streams costs dry days, because the wet strip drinks. (`prices.csv`)
 | small pools in valley floors; rain from sealed ground into the soil | 3.79 mil. m³; 0.8 km² | 247 |
 | winter river water into gravel plains; trickle from 244 ponds; less pumping | 48.8 mil. m³ a year; 0.7 l/s each; 1.5 mil. m³ a year | 310 |
 | phosphorus dosing at works in places under 20,000 people | 1.51 mil. people | 315 |
-| soil care on every field over 9 t/ha a year; 30 % of drains held back | 345,200 ha; 34,300 ha | 882 |
+| soil care on every field over 9 t/ha a year; grassed banks across the slope; 30 % of drains held back | 345,200 ha; 620 km; 34,300 ha | 919 |
 | streams reshaped, ten weirs passable, flood plain opened | 2,300 km; +274 km joined to the Danube; 5,000 ha | 517 |
 | trees on bare banks | 3,720 km, both sides | 131 |
-| **sum of usual prices** | | **2,650** |
+| **sum of usual prices** | | **2,690** |
 
-The simple sums of low and high prices are 670 and 6,740; with independent errors the sum lies between 2,380 and 4,450 (5-95 %), so the sum of usual prices is near the lower end.
-Investment 22.7 billion (22-35); the yearly cost already contains it. Quantities cover the whole basin, abroad too.
+The simple sums of low and high prices are 700 and 6,790; with independent errors the sum lies between 2,430 and 4,480 (5-95 %), so the sum of usual prices is near the lower end.
+Investment 23.4 billion (23-35); the yearly cost already contains it. Quantities cover the whole basin, abroad too.
 
 Where: 197 catchments (*focus*, 2,173 km of small streams, 336 mil. a year) get what brings them back to 1961-1970; 472 others (*living*, 245 mil.) get what keeps most streams alive for the money. Soil care goes to the worst fields wherever they are.
 
@@ -1492,7 +1492,7 @@ Where: 197 catchments (*focus*, 2,173 km of small streams, 336 mil. a year) get 
 | living small streams (dry 30 days or less), km; with pond releases | 10,989 | 7,398 | 8,017 | 7,501 - 8,309 |
 | area over the phosphorus limit (expected share) | | 50.9 % | 41.0 % | 46.8 - 35.9 % |
 | area over the nitrate limit | | 27.0 % | 21.7 % | 23.8 - 20.2 % |
-| soil lost from arable land | | 100 % | 51 % | 73 - 36 % |
+| soil lost from arable land | | 100 % | 49 % | 70 - 36 % |
 | usual yearly flood peak at the mouth, m³/s | | 412 | 409 | no change |
 
 * **The basin as a whole does not return to the 1960s.** All measures at their technical end would leave about 94 dry days. The plan brings part of the streams back and keeps
@@ -1503,7 +1503,9 @@ Where: 197 catchments (*focus*, 2,173 km of small streams, 336 mil. a year) get 
   Where the climate takes much, the plan slows the loss and does not stop it.
 * **Reshaped streams and trees must be placed with care.** Both drink. Spread evenly, reshaping 2,300 km would cost 227 km of living streams; placed where streams still flow well, 18 km. Trees on every bare bank would cost 211 km; on
   3,720 of 5,860 km they cost 1 km (up to 3 in the future climates). Whether trees really drink more than reeds and grass is open: in 16 Czech streams shaded ones dried 40 days a year, bare ones 82 (not significant), and had 18 % more kinds of animals.
-* **Soil care pays for itself, but not to the one who pays.** It keeps 4.2 mil. t of soil a year on the fields. With the ministry's value of topsoil (201 CZK/t) that is 852 mil. CZK a year against a cost of 848; with the repairs down the slope (655 CZK/t) 3,620.
+* **Soil care pays for itself, but not to the one who pays.** It keeps 4.3 mil. t of soil a year on the fields. With the ministry's value of topsoil (201 CZK/t) that is 876 mil. CZK a year against a cost of 885; with the repairs down the slope (655 CZK/t) 3,720.
+* **On long steep fields soil care alone breaks the erosion limit.** With care that stops 70 % of the loss, 29,400 ha of Czech fields (4 % of the arable land, 16 % of the loss) still lose more than 9 t/ha. 620 km of grassed banks across the slope bring
+  all but 200 ha under it for 36 mil. CZK a year. If care stops only 38 %, that takes 3,700 km of banks and 28,000 ha of meadow. Meadow helps the soil, not the streams: 10 % of all arable land turned to grass adds half a dry day in the model. Banks were tested on soil loss only, not in the water model.
 * **Phosphorus is the fix with the best evidence.** Between 2002-2004 and 2007-2008 sewage works cut their phosphorus from 400 to 226 t a year and the concentration fell at 54 of 58 river sites, by a median 32 %; the model, never fitted to this, gives 18 %. Even with every works at 0.3 mg/l and every home connected,
   about a third of the area would stay over the limit; the rest comes from fields and from low flow.
 * **Soot.** 131 of 279 water bodies fail on compounds from burning (PAH), 77 on no other poison. The share rises from 36 % where few homes burn coal and wood to 72 % where most do (own test with the census of 2021; a link, not a proof). Home heating is not in the costs.
@@ -1512,7 +1514,7 @@ Where: 197 catchments (*focus*, 2,173 km of small streams, 336 mil. a year) get 
 **Where to begin.** Six groups of neighbouring valleys hold 53 % of the focus streams: Olšava-Velička, Vsetínská Bečva-Senice, Rožnovská Bečva-Bystřice, Svratka-Nedvědička, Rožnovská Bečva-Zašovský potok, Březná-Sázavský potok (`start_valleys.csv`).
 Rule for stopping: if the treated streams do not flow at least ten days a year longer than untreated ones by 2033, the plan is wrong and has to change.
 
-**Read with care.** Effects were mostly measured in other countries. "Dry" is a day without water from the ground, not a dry bed. Weak effects would leave little more than half of the gain. Single catchments are indicative. Sources are in `data/health/*/README.md`; 48 of 68 rows of the example list and
+**Read with care.** Effects were mostly measured in other countries. "Dry" is a day without water from the ground, not a dry bed. If all effects are weak, the focus catchments win 6 days instead of 15 and the basin average stays where it is. Single catchments are indicative. Sources are in `data/health/*/README.md`; 48 of 68 rows of the example list and
 27 rows of the evidence list were read as search extracts, not in full.
 
 ### Flow in the large rivers
