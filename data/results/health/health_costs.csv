@@ -1,18 +1,19 @@
 part,what,amount,unit,mil_a_low,mil_a_central,mil_a_high,invest_mil_low,invest_mil_central,invest_mil_high
-water,conv,2574.6,ha,4.8,10.9,11.3,152.5,291.4,305.1
-water,thin,199666.3,ha,0.0,299.9,604.4,0.0,1866.5,3763.7
-soil,care,321952.5,ha,-174.8,790.7,2533.8,0.0,0.0,0.0
-water,hedge,54224.7,ha,-43.1,83.0,289.3,650.7,1355.6,4338.0
-water,barley,67085.1,ha,-276.1,-145.5,-14.8,0.0,0.0,0.0
-water,pools,7134930.1,m3,287.3,427.2,508.6,4709.1,7000.8,8333.6
-water,unseal,1134705.5,m2,4.0,27.7,67.5,56.7,453.9,1100.7
-nitrate,drains,52392.8,ha,26.2,52.1,92.8,366.7,523.9,785.9
-water,pump,12285559.3,m3 a year,81.6,307.1,736.5,0.0,0.0,0.0
-water,roads,114033.2,ha,9.6,46.7,111.5,42.8,213.8,513.1
-water,winter river water into gravel plains,1.0,scheme,29.8,82.2,159.0,135.0,180.0,234.0
-sewage,phosphorus dosing at small plants,1637906.1,people,131.0,258.0,960.5,0.0,0.0,10449.8
+water,conv,3024.7,ha,5.7,12.8,13.3,179.2,342.4,358.4
+water,thin,98503.9,ha,0.0,148.0,298.2,0.0,920.8,1856.8
+soil,care,345211.0,ha,0.0,847.8,2716.8,0.0,0.0,0.0
+water,hedge,28980.7,ha,0.0,44.4,154.6,347.8,724.5,2318.5
+water,barley,66029.7,ha,0.0,0.0,0.0,0.0,0.0,0.0
+water,pools,3794090.4,m3,152.8,227.2,270.4,2504.1,3722.8,4431.5
+water,unseal,814033.4,m2,2.9,19.9,48.4,40.7,325.6,789.6
+nitrate,drains,34313.7,ha,17.2,34.1,60.8,336.3,480.4,720.6
+water,pump,1513613.0,m3 a year,10.1,37.8,90.7,0.0,0.0,0.0
+water,roads,104327.6,ha,8.8,42.8,102.0,39.1,195.6,469.5
+water,winter river water into gravel plains,48800000.0,m3 a year,97.6,268.4,829.6,1275.8,3508.5,10844.4
+water,water let out of ponds,244.0,ponds,2.1,4.3,8.6,12.2,24.4,48.8
+sewage,phosphorus dosing at small plants,1505700.0,people,198.0,314.7,960.5,0.0,0.0,9606.4
 shape,streams helped with wood and beavers,2000.0,km,91.9,183.2,373.0,1367.4,2050.0,3300.0
-shape,streams rebuilt,300.0,km,59.6,96.2,154.3,1800.0,2700.0,3975.0
+shape,streams rebuilt,324.9,km,64.6,104.2,167.1,1949.3,2924.0,4304.7
 shape,weirs passable,25.0,m of height,0.9,5.8,11.2,18.8,130.0,250.0
-shape,flood plain opened,5000.0,ha,21.5,224.1,391.0,432.8,3751.0,6750.0
+shape,flood plain opened,5000.0,ha,21.5,224.1,391.0,649.2,5626.5,10125.0
 shade,trees along bare banks,11678.0,ha,0.0,206.0,379.8,0.0,2645.1,5839.0

@@ -22,7 +22,7 @@ def main():
     s = pd.read_csv(D / "status/status_by_uid.csv").set_index("uid")
     z = np.load(OUT / "plan_health.npz")
     F = np.load(OUT / "plan_focus.npy")
-    u = pd.DataFrame(dict(wb=s.wb_id.reindex(range(len(F))), km=z["km"], today=z["today"], plan=z["dry"], ref=z["ref60"], focus=F, area=z["area"]))
+    u = pd.DataFrame(dict(wb=s.wb_id.reindex(range(len(F))), km=z["km"], today=z["today"], plan=z["dry"], ref=z["ref60"], focus=F, area=z["area"], up=pd.read_parquet(project.ROOT / "data/model/units.parquet").set_index("uid").area_up_km2.values))
     q = pd.read_csv(D / "quality/units_quality.csv").set_index("uid")
     ch = pd.read_csv(D / "channels/unit_channels.csv").set_index("uid")
     so = pd.read_csv(D / "soils/soils_units.csv").set_index("uid")
@@ -33,7 +33,7 @@ def main():
     o = b[["name", "subbasin", "kind", "river_km", "catchment_km2", "eco_2024", "chem_2024", "hydromorphology_2024", "failing_2024", "pressures_2024", "problems_2026", "lower_goal_draft4"]].copy()
     o["dry_today"], o["dry_1960s"], o["dry_plan"] = w("today"), w("ref"), w("plan")
     o["focus_km"] = g.apply(lambda d: d.km[d.focus].sum(), include_groups=False)
-    o["people_share_of_p"] = g.tp_sewage_share.median()
+    o["people_share_of_p"] = g.apply(lambda d: d.tp_sewage_share[d.up.idxmax()], include_groups=False)          # at the outlet of the body
     for c in ("straightened_km", "stream_km", "no_tree_km", "loss_arable_t", "arable_ha", "n_weirs", "n_pond_dams", "pop"):
         o[c] = g[c].sum()
     f = lambda c: b[f"fail24_{c}"].fillna(0) == 1  # noqa: E731

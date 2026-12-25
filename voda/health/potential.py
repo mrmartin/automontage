@@ -112,7 +112,7 @@ def build(which="by2050"):
     price = PRICE | ({"pump": "replace_groundwater"} if which == "most" else {})     # leaks cover only the first part
     for k, key in price.items():
         for l_ in ("low", "central", "high"):
-            o[f"{k}_annual_{l_}"] = float(p.loc[key, f"annual_{l_}"])
+            o[f"{k}_annual_{l_}"] = max(0.0, float(p.loc[key, f"annual_{l_}"]))      # a gain for the farmer or the forest owner is not income of the plan
             o[f"{k}_invest_{l_}"] = float(p.loc[key, f"invest_{l_}"])
     return o
 

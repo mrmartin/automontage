@@ -7,6 +7,12 @@ The full scorer (reachflow.reach_statistics) recomputes every flow statistic of 
 days without groundwater-fed flow is made, for all reaches at once. Two things are held at today's values: the
 split of base flow between the reaches of a catchment, and the low flow that enters from catchments upstream. The
 final programmes are always run through the full scorer.
+
+Groundwater pumping (corrected 25 December 2026): the runoff generation knows no pumping, the river routing takes it out of
+the outflow of a catchment only. Up to then the count of dry days saw streams without any pumping, today and in the 1960s, and a
+plan that saved pumping was given water that "today" had never lost. Now the pumped water is taken out of the base flow that
+feeds the small streams in every run: the wells of 1961-1970 in the reference, today's wells in today's run, what is left of them under a
+plan (net_base). As in the routing, wells take at most GW_CAP of the base flow of a day; wells beside large rivers draw on the river.
 """
 from __future__ import annotations
 
@@ -15,6 +21,7 @@ import pandas as pd
 from numba import njit, prange
 
 from . import core, feasible, goals, params, project, reachflow
+from .route import GW_CAP
 
 CACHE = project.ROOT / "data/interim/health_cache"
 THR = 0.05 / 1000.0
@@ -73,6 +80,33 @@ def _dry(base, base_ref, r0, wa, nxt, rank, order, i0, i_reach, i_unit, qb, year
         for r in range(a, z):
             out[r] = cnt[r - a]
             spell[r] += top[r - a]
+
+
+@njit(parallel=True, cache=True)
+def _net(base, pump, col, keep, cap):
+    """Takes the pumped water out of base (n, nt) in place; pump (n, k) mm/d, col (nt,) its column on each day. Returns the mean taken."""
+    n, nt = base.shape
+    took = np.zeros((n, nt), np.float32)
+    for u in prange(n):
+        for t in range(nt):
+            d = min(pump[u, col[t]] * keep[u], cap * base[u, t])
+            base[u, t] -= d
+            took[u, t] = d
+    return took
+
+
+def pump_mm(b, gw_abs):
+    """Groundwater pumping m3/s (..., n, 12) as mm/d over the catchment, none beside large rivers."""
+    return np.where(b.area_up > feasible.RIVER_KM2, 0.0, 86400.0 / (b.area * 1e3))[:, None] * gw_abs
+
+
+def net_base(base, pump, month, saved=None):
+    """Base flow that is left for the streams of each catchment. pump (n, 12) mm/d; saved (n,): share of the pumping that stops."""
+    keep = np.ones(base.shape[0]) if saved is None else 1.0 - np.asarray(saved, float)
+    return _net(base, pump.astype(np.float32), (np.asarray(month, np.int64) - 1), keep, GW_CAP)
+
+
+BASE_REF = project.RES / "health/base_ref_net.npy"
 
 
 def network(b, re, ra, ybar):
@@ -147,13 +181,15 @@ class Fast:
         s = self.net["small"]
         self.km = np.bincount(self.net["uid"][s], self.net["km"][s], self.b.n)
         self.years = self.m.sum() / 365.25
+        self.time = self.b.time if self.e.forcing is None else self.e.forcing["time"]
+        self.pump = pump_mm(self.b, self.e.h0["gw_abs"])
+        self.base_ref = np.load(BASE_REF).astype(float)
 
     def reaches(self, base):
         n = self.net
         out, spell = np.zeros(len(n["rid"])), np.zeros(len(n["rid"]))
-        yr = self.e.b.time.year.values if self.e.forcing is None else self.e.forcing["time"].year.values
-        yr = yr[self.m].astype(np.int64)
-        _dry(np.ascontiguousarray(base[:, self.m]), self.e.base_ref.astype(float), n["r0"], n["wa"], n["nxt"], n["rank"], n["order"],
+        yr = self.time.year.values[self.m].astype(np.int64)
+        _dry(np.ascontiguousarray(base[:, self.m]), self.base_ref, n["r0"], n["wa"], n["nxt"], n["rank"], n["order"],
              n["i0"], n["ir"], n["iu"], self.qb, yr, out, spell)
         return out / self.years, spell / len(np.unique(yr))
 
@@ -169,25 +205,23 @@ class Fast:
         n, s = self.net, self.net["small"]
         return {f"km{k}": np.bincount(n["uid"][s & (dry < k)], n["km"][s & (dry < k)], self.b.n) for k in (30, 50, 90)}
 
-    def run(self, attrs, veg, po, add=None, full=False):
-        """attrs, veg, po as from feasible.Runner.setup; add: steady extra base flow (mm/d). Returns arrays by unit."""
+    def run(self, attrs, veg, po, saved=None, full=False):
+        """attrs, veg, po as from feasible.Runner.setup; saved: share of today's groundwater pumping that stops. Returns arrays by unit."""
         e, b = self.e, self.b
         a = params.build(e.theta, attrs)
         a.update(po)
         r = _generate(b, e, a, veg)
         base = r["base"]
-        if add is not None:
-            base += add.astype(np.float32)[:, None]
+        took = net_base(base, self.pump, self.time.month.values, saved)[:, self.m].mean(1)
         dry, spell = self.reaches(base)
         m = self.m
         y = 365.25
         o = dict(dry=self.by_unit(dry), spell=self.by_unit(spell), **self.lengths(dry), gw=(r["lz"][:, m] + r["uz"][:, m]).mean(1), soil=r["soil_mm"][:, m].mean(1), ret=r["ret"][:, m].mean(1),
                  recharge=r["recharge"][:, m].mean(1) * y, aet=r["aet"][:, m].mean(1) * y, quick=r["quick"][:, m].mean(1) * y,
                  base=base[:, m].mean(1) * y)
-        if add is not None:
-            k2, k3, fs = e.a0["k2"], e.a0["k3"], e.a0["fslow"]
-            o["gw"] = o["gw"] + add * ((1 - fs) / k2 + fs / k3)
-            o["recharge"] = o["recharge"] + add * y
+        k2, k3, fs = e.a0["k2"], e.a0["k3"], e.a0["fslow"]
+        o["gw"] = o["gw"] - took * ((1 - fs) / k2 + fs / k3)
+        o["pumped"] = took * y
         if full:
             o["dry_reach"], o["spell_reach"] = dry, spell
             o["r"] = r
@@ -243,8 +277,12 @@ def history():
     warm = b.run(th, tslice=slice(0, 3653))["state"]
     h = project.present_system(b, history=True)
     r = b.run(th, human=project._routing(h), outputs=("runoff", "base"), class_yield=True, state=warm)
-    re, ra, base_ref, _ = goals._inputs()
+    re, ra, _, _ = goals._inputs()
     n = network(b, re, ra, r["class_yield"].mean(2))
+    H = h["hist"]
+    pm = pump_mm(b, H["gw_abs"])                                       # (years, n, 12)
+    took = _net(r["base"], pm.transpose(1, 0, 2).reshape(b.n, -1).astype(np.float32), H["year_index"].astype(np.int64) * 12 + b.month.astype(np.int64) - 1, np.ones(b.n), GW_CAP)
+    base_ref = reachflow.reference_base(r["base"], r["time"], goals.REF)
     qb = reachflow.trailing_min(r["q"], reachflow.BASE_WINDOW)
     t = b.time
     o = pd.DataFrame(dict(uid=n["uid"], km=n["km"], small=n["small"]), index=pd.Index(n["rid"], name="rid"))
@@ -256,6 +294,12 @@ def history():
         o[f"dry_{y0}_{y1}"], o[f"spell_{y0}_{y1}"] = out / (m.sum() / 365.25), spell / (y1 - y0 + 1)
     d = project.RES / "health"
     d.mkdir(parents=True, exist_ok=True)
+    np.save(BASE_REF, base_ref.astype(np.float32))
+    w = b.area / b.area.sum()
+    print("pumping, mil. m3 a year out of base flow of small streams:", {f"{a}-{z}": round(float((w * took[:, (t.year >= a) & (t.year <= z)].mean(1)).sum() * 365.25 * b.area.sum() / 1e3), 1)
+                                                                         for a, z in ((1961, 1970), (1971, 1980), (1981, 1990))})
+    s = o["small"]
+    print("dry days of small streams", {c: round(float((o[c] * o.km)[s].sum() / o.km[s].sum()), 1) for c in ("dry_1961_1970", "dry_1961_1990")})
     o.astype({c: np.float32 for c in o.columns if o[c].dtype == float}).to_parquet(d / "ref_reaches.parquet")
     return o
 

@@ -28,13 +28,9 @@ def run(lim=0.15, lev="central"):
     down = np.array([pos.get(d, -1) for d in u.down])
     order = np.argsort(-u.area_up_km2.values)                      # from the mouth upwards
     km = u.river_len_m.fillna(0).values / 1000.0
-    mix = u[["s0", "s1", "s2", "s3"]].values * nutrients.TODAY_OUT
-    cut = 1.0 - np.minimum(np.array(nutrients.P_OUT[lev]) / nutrients.TODAY_OUT, 1.0)
-    cut = (mix * cut).sum(1) / np.maximum(mix.sum(1), 1e-9)
-    people = u["pop"].values * (1 - q.no_plant)
-    saved = nutrients.PEOPLE_G * people * nutrients.FAC * cut      # t P a year
-    big = u.s3.values > 0.5 * u[["s0", "s1", "s2", "s3"]].values.sum(1)
-    cand = (people > 100) & ~big
+    share, people = q.dosed(lev)                                   # Czech places under 20,000 people, as in whole.py
+    saved = nutrients.PEOPLE_G * u["pop"].values * (1 - q.no_plant) * nutrients.FAC * share      # t P a year
+    cand = people > 100
     cost = people * PE_YEAR + FIXED
     done = np.zeros(n, bool)
     rows = []

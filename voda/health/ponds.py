@@ -27,16 +27,20 @@ OUT = project.RES / "health"
 CASES = {"low": (4.0, 0.2), "central": (1.2, 0.3), "high": (0.5, 0.4)}
 START, OUTLET, YEARS, FISH = 0.3, 100_000, 30, 5_000
 MIN_HA = 0.3
+ALIVE = 30                 # dry days a year a stream may have and still count as living (voda/model/health.py)
+PAY = 150_000.0            # CZK a year per km of stream kept alive: a pond with a short stream below is left alone
 
 
 def network():
     r = pd.read_parquet(D / "model/reaches.parquet").set_index("rid")
     ref = pd.read_parquet(OUT / "ref_reaches.parquet")
     now = pd.read_parquet(OUT / "full_today_reaches.parquet")
+    plan = pd.read_parquet(OUT / "full_plan_reaches.parquet")
     r["km"] = r.length_m / 1000
     r["small"] = r.strahler <= 2
     r["extra"] = (now.dry_base - ref.dry_1961_1970).reindex(r.index).clip(lower=0).fillna(0)
     r["dry"] = now.dry_base.reindex(r.index)
+    r["after"] = plan.dry_base.reindex(r.index)                    # dry days left when the measures on land have done their part
     return r
 
 
@@ -66,7 +70,7 @@ def main():
     b = pd.read_csv(D / "health/barriers/barriers.csv")
     p = b[(b.type == "pond dam") & (b.pond_ha >= MIN_HA) & b.rid.isin(r.index[r.small])].copy()
     f = follow(r, p)
-    f = f[f.km > 0].join(r[["extra", "dry", "uid"]], on="rid")
+    f = f[f.km > 0].join(r[["extra", "dry", "after", "uid"]], on="rid")
     g = f.groupby("dam")
     t = pd.DataFrame(dict(km=g.km.sum(), extra=g.apply(lambda d: np.average(d.extra, weights=d.km), include_groups=False),
                           dry=g.apply(lambda d: np.average(d.dry, weights=d.km), include_groups=False), uid=g.uid.first()))
@@ -91,6 +95,20 @@ def main():
                          czk_per_km_day=cost[full].sum() / won[full].sum(), median_ls=float(np.median(START + loss * t.km[full])), pond_ha=t.pond_ha[full].sum(),
                          cheap_dams=len(ok), cheap_km=t.km[ok].sum(), cheap_cost_mil=cost[ok].sum() / 1e6, cheap_czk=cost[ok].sum() / max(won[ok].sum(), 1), cheap_m3=used[ok].sum() / 1e6))
         t[f"czk_km_day_{c}"] = cost / won.where(won > 0)
+    # living streams: water on every day beyond ALIVE dry days, on the reaches the land measures leave drier than that
+    f["days"] = (f.after - ALIVE).clip(lower=0)
+    alive = f[f.days > 0]
+    h = alive.groupby("dam")
+    for k, (c, (loss, draw)) in enumerate(CASES.items()):
+        length, days = h.km.sum(), h.days.max()                              # the driest reach below sets the days
+        vol = (START + loss * length) * days * 86.4
+        ha = t.pond_ha.reindex(length.index)
+        ok = vol <= ha * 1e4 * draw
+        cost = OUTLET / YEARS * 1.3 + FISH * ha
+        good = ok & (cost / length <= PAY)
+        rows[k] |= dict(alive_dams=int(good.sum()), alive_km=length[good].sum(), alive_cost_mil=cost[good].sum() / 1e6, alive_mil_m3=vol[good].sum() / 1e6, alive_ls=float(np.median((START + loss * length)[good])),
+                        alive_days=float(np.average(days[good], weights=length[good])), alive_all_km=length[ok].sum(), alive_below_km=length.sum())
+        t[f"alive_{c}"] = good.reindex(t.index).fillna(False)
     q = pd.DataFrame(rows).set_index("case")
     q["small_km"], q["lost_km"] = small_km, lost_km
     q.round(3).to_csv(OUT / "ponds_cases.csv")

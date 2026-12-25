@@ -19,3 +19,5 @@ data/results/health/*_reaches.parquet
 data/results/health/*_q.parquet
 data/results/health/*_units.parquet
 data/results/health/singles_*.npz
+data/results/health/options.npz
+data/results/health/before_pump/

@@ -2,6 +2,8 @@
 
     python -m voda.model.health singles          # each measure alone, three sizes, in all catchments at once
     python -m voda.model.health plan <name>      # cheapest mix per catchment for a target, checked with the model
+    python -m voda.model.health focus            # catchments that can come back at a fair price
+    python -m voda.model.health options | living # the others: the setting that keeps most km alive -> plan_plan.npz
     python -m voda.model.health full <name> ...  # the plan through the full stream statistics
     python -m voda.model.health future <name> i  # the plan under climate-model run i of 6
 
@@ -27,6 +29,7 @@ POT = project.ROOT / "data/health"        # potential_by2050.parquet, potential_
 SPRING_SOWN = 0.33       # share of crops sown in spring, which leave room for a cover crop
 AUTUMN_DEMAND_MM = 55.0  # evaporative demand of arable land in September-November
 BARLEY = 0.25            # spring cereals at a full dose of the barley measure, share of the arable land
+POOL_DEPTH = 0.5         # m, as in voda/health/potential.py
 J = {"low": 0, "central": 1, "high": 2}
 MEASURES = ["conv", "thin", "care", "hedge", "barley", "pools", "stream", "unseal", "drains", "pump", "roads"]
 #   effect            low   central high
@@ -38,7 +41,10 @@ EFFECT = dict(
     care_awc=(0.0, 0.01, 0.05),        # more plant-available water there: twenty years of cover crops give 0.4-1.1 %
     cover_mm=(27.0, 10.0, 0.0),        # water a cover crop drinks in autumn, on the third of the fields sown in spring
     hedge=(0.02, 0.05, 0.10),          # less crop demand in the shelter
-    catch=(0.25, 0.5, 0.75),           # share of the fast runoff that meets a pool
+    catch=(0.25, 0.5, 0.75),           # share of the fast runoff from the land above a pool that goes through it
+    pool_ratio=(0.01, 0.003, 0.001),   # pool area per area of land above it that one pool can serve; more land than that sheds its water past
+                                       # the pools (built wetlands: over 1 % of the drained area adds little; the other two ASSUMED)
+    drains=(0.15, 0.30, 0.40),         # drained land that behaves as if undrained when outlets are held back: outflow -30 % (18 studies), -15 to -40 %
     v_quick=(0.0, 0.3, 0.6),           # restored valley floor: share of the passing fast runoff that enters it
     v_k=(1 / 5, 1 / 25, 1 / 100),      # restored valley floor: share given back to the stream each day, loam
     v_k_flysch=(1.0, 1.0, 1 / 4),      # the same for the thin gravel of flysch valleys
@@ -52,7 +58,7 @@ def potential(b, which="by2050") -> pd.DataFrame:
 
 
 def setup(e, pot, X: dict, j=1, eff=None):
-    """(attrs, veg, par_override, extra base flow mm/d) for a setting X of shares by catchment."""
+    """(attrs, veg, par_override, share of today's groundwater pumping that stops) for a setting X of shares by catchment."""
     b, a0 = e.b, e.a0
     n = b.n
     x = {k: np.zeros(n) for k in MEASURES} | {k: np.broadcast_to(np.asarray(v, float), (n,)) for k, v in X.items()}
@@ -60,7 +66,7 @@ def setup(e, pot, X: dict, j=1, eff=None):
     C, D, F = core.CROP, core.CROP_DRAINED, core.FOREST
     attrs = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in b.attrs.items()}
     fr = attrs["frac"].astype(np.float64)
-    d = fr[:, D] * x["drains"] * pot.drains_share.values
+    d = fr[:, D] * x["drains"] * pot.drains_share.values * ef["drains"]
     fr[:, D] -= d
     fr[:, C] += d
     attrs["frac"] = fr.astype(np.float32)
@@ -85,10 +91,11 @@ def setup(e, pot, X: dict, j=1, eff=None):
             sm[:, k] *= (1.0 + ef["care_awc"] * share["care"]).astype(np.float32)
         po["smax"] = sm
     mx = np.zeros((n, core.N_MX), np.float32)
-    mx[:, core.MX_RKINF], mx[:, core.MX_RCATCH] = levers.RET_KINF, ef["catch"]
+    pools = x["pools"] * pot.pools_mm.values                                         # mm of storage over the catchment, 0.5 m deep
+    mx[:, core.MX_RKINF], mx[:, core.MX_RCATCH] = levers.RET_KINF, ef["catch"] * np.minimum(1.0, pools / 1000.0 / POOL_DEPTH / ef["pool_ratio"])
     mx[:, core.MX_SOAK] = share["unseal"]
     mx[:, core.MX_CARE] = ef["care_rain"] * share["care"]
-    po["rcap"] = (x["pools"] * pot.pools_mm.values).astype(np.float32)
+    po["rcap"] = pools.astype(np.float32)
     s = x["stream"]
     mx[:, core.MX_VCAP] = s * pot[f"stream_mm_{('low', 'central', 'high')[j]}"].values
     mx[:, core.MX_VIN] = s * pot.stream_share.values
@@ -98,8 +105,8 @@ def setup(e, pot, X: dict, j=1, eff=None):
     po["mx"] = mx
     slow = (1.0 - ef["roads"] * share["roads"]).astype(np.float32)
     po["k1"], po["k0"] = a0["k1"] * slow, a0["k0"] * slow
-    add = (x["pump"] * pot.pump_share.values * e.pump).astype(np.float32)
-    return attrs, veg, po, add
+    saved = np.where(b.area_up > feasible.RIVER_KM2, 0.0, x["pump"] * pot.pump_share.values)
+    return attrs, veg, po, saved
 
 
 class Model:
@@ -109,8 +116,8 @@ class Model:
         self.pot = potential(self.b, which)
 
     def run(self, X, j=1, eff=None, full=False):
-        at, veg, po, add = setup(self.e, self.pot, X, j, eff)
-        return self.f.run(at, veg, po, add, full)
+        at, veg, po, saved = setup(self.e, self.pot, X, j, eff)
+        return self.f.run(at, veg, po, saved, full)
 
 
 # ---------------------------------------------------------------------------------------------- single measures
@@ -122,7 +129,7 @@ def levels(k):
     return POOL_LEVELS if k == "pools" else LEVELS
 
 
-KEEP = ("dry", "spell", "gw", "soil", "ret", "recharge", "aet", "quick", "base", "km30", "km50", "km90")
+KEEP = ("dry", "spell", "gw", "soil", "ret", "recharge", "aet", "quick", "base", "pumped", "km30", "km50", "km90")
 
 
 def redo(which, names):
@@ -139,18 +146,29 @@ def redo(which, names):
     np.savez(f, **d)
 
 
-def singles(which="by2050"):
-    """Every measure alone at three sizes, central effects: one model run each -> data/results/health/singles_<which>.npz"""
+def singles(which="by2050", part=None):
+    """Every measure alone at three sizes, central effects: one model run each -> data/results/health/singles_<which>.npz
+    part (0 or 1): half of the measures, in singles_<which>_<part>.npz, so that two processes can share the work (then `join`)."""
     OUT.mkdir(parents=True, exist_ok=True)
     m = Model(which=which)
     d = {}
-    for k in [None] + MEASURES:
+    todo = [None] + MEASURES
+    for k in todo if part is None else todo[part::2]:
         for lv in ((0.0,) if k is None else levels(k)):
             o = m.run({} if k is None else {k: lv})
             for q in KEEP:
                 d[f"{k or 'today'}|{lv:.3f}|{q}"] = o[q].astype(np.float32)
             print(k, round(lv, 2), round(float(np.nansum(o["dry"] * m.f.km) / m.f.km.sum()), 2), flush=True)
-    np.savez(OUT / f"singles_{which}.npz", km=m.f.km, area=m.b.area, **d)
+    np.savez(OUT / f"singles_{which}{'' if part is None else f'_{part}'}.npz", km=m.f.km, area=m.b.area, **d)
+
+
+def join(which):
+    d = {}
+    for part in (0, 1):
+        f = OUT / f"singles_{which}_{part}.npz"
+        d |= dict(np.load(f))
+        f.unlink()
+    np.savez(OUT / f"singles_{which}.npz", **d)
 
 
 class Plan:
@@ -289,17 +307,21 @@ def plan(which="most"):
 def go_full(e, pot, X, j=1, eff=None):
     """The plan through the whole model: rivers, reservoirs and every reach (as feasible.Runner.go)."""
     b = e.b
-    attrs, veg, po, add = setup(e, pot, X, j, eff)
-    r = b.run(e.theta, state=e.state, human=project._routing(e.h0), outputs=goals.GOUT + ("ret",), class_yield=True, attrs=attrs, veg=veg, par_override=po, forcing=e.forcing)
+    attrs, veg, po, saved = setup(e, pot, X, j, eff)
+    hum = project._routing(e.h0)
+    hum["gw_abs"] = hum["gw_abs"] * (1.0 - saved)[:, None]                        # water left in the ground reaches the rivers too
+    r = b.run(e.theta, state=e.state, human=hum, outputs=goals.GOUT + ("ret",), class_yield=True, attrs=attrs, veg=veg, par_override=po, forcing=e.forcing)
     if e.forcing is not None:
         r["time"] = e.forcing["time"]
-    r["base"] += add[:, None]
-    r["runoff"] += add[:, None]
+    took = fast.net_base(r["base"], fast.pump_mm(b, e.h0["gw_abs"]), pd.DatetimeIndex(r["time"]).month.values, saved)
+    r["runoff"] -= took
     fs, k2, k3 = e.a0["fslow"], e.a0["k2"], e.a0["k3"]
     m = e.m
-    st = feasible.reachflow.reach_statistics(levers._WithAttrs(b, attrs), r, e.re, e.ra, {e.period: goals._dates(e.period)}, base_ref_units=e.base_ref)
+    st = feasible.reachflow.reach_statistics(levers._WithAttrs(b, attrs), r, e.re, e.ra, {e.period: goals._dates(e.period)}, base_ref_units=np.load(fast.BASE_REF))
+    add = -took[:, m].mean(1)
+    del took
     u = pd.DataFrame(dict(uid=b.units.uid.values, gw=(r["lz"][:, m] + r["uz"][:, m]).mean(1) + add * ((1 - fs) / k2 + fs / k3), soil=r["soil_mm"][:, m].mean(1), ret=r["ret"][:, m].mean(1),
-                          recharge=r["recharge"][:, m].mean(1) * 365.25 + add * 365.25, aet=r["aet"][:, m].mean(1) * 365.25, quick=r["quick"][:, m].mean(1) * 365.25))
+                          recharge=r["recharge"][:, m].mean(1) * 365.25, aet=r["aet"][:, m].mean(1) * 365.25, quick=r["quick"][:, m].mean(1) * 365.25))
     g = b.units[b.units.gauge.fillna("").astype(str) != ""]
     q = pd.DataFrame({str(k): r["q"][i][m] for i, k in zip(g.index, g.gauge)}, index=pd.DatetimeIndex(r["time"])[m])
     q["outlet"] = r["q"][e.out][m]
@@ -330,7 +352,7 @@ ELSEWHERE = 12_000.0      # CZK per km and dry day won, in the catchments that c
 
 
 def focus(ceiling=CEILING, elsewhere=ELSEWHERE, name="plan", cost="central", j=1, eff=None):
-    """The proposed plan. (1) Catchments that come back to the 1960s for at most `ceiling` CZK a year and km get whatever
+    """The first part of the plan. (1) Catchments that come back to the 1960s for at most `ceiling` CZK a year and km get whatever
     that takes, up to the technical end. (2) Everywhere else the cheap steps only, no further than owners, forest age
     and market allow by 2050."""
     p, m = Plan(cost=cost, which="most"), Model(which="most")
@@ -359,10 +381,81 @@ def focus(ceiling=CEILING, elsewhere=ELSEWHERE, name="plan", cost="central", j=1
     return s
 
 
+ALIVE = 30                # a stream is called living when it is without groundwater-fed flow on at most this many days a year:
+                          # with 30-90 dry days about a third of the insect kinds is missing (data/health/evidence)
+PRICES = (3000, 6000, 9000, 12000, 16000, 22000, 30000, 45000, 80000)
+VALUE = 1.5e6             # CZK a year paid at most for one more km of living stream
+
+
+def options():
+    """Outside the focus catchments: ten settings of the measures per catchment, from the cheapest steps only to nearly everything that is
+    possible by 2050, each run through the model -> options.npz"""
+    F = np.load(OUT / "plan_focus.npy")
+    p, m = Plan(which="most"), Model(which="most")
+    nd = need(p)
+    small = potential(m.b, "by2050")
+    cap = np.zeros((len(MEASURES), p.n))
+    for i, k in enumerate(MEASURES):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            cap[i] = np.clip(np.nan_to_num(small[f"{k}_qty"].values / p.pot[f"{k}_qty"].values), 0, 1)
+    want = np.where(p.km > 0, np.maximum(p.today, 0.0), 0.0)                 # no target: as far as the price allows
+    want[F] = 0.0
+    XX, d = [], {k: [] for k in KEEP}
+    for price in (1,) + PRICES:
+        q = Plan(which="most")
+        X, o = q.solve(m, want, price=price, rounds=2, log=False, cap=cap)
+        XX.append(X)
+        for k in KEEP:
+            d[k].append(o[k])
+        w = p.km / p.km.sum()
+        print(price, "days", round(float(np.nansum(o["dry"] * w)), 1), "km alive", round(o["km30"].sum()), "cost mil", round(p.annual(X).sum() / 1e6), flush=True)
+    np.savez(OUT / "options.npz", X=np.array(XX, np.float32), price=np.array((1,) + PRICES), **{k: np.array(v, np.float32) for k, v in d.items()})
+
+
+def living(value=VALUE, name="plan"):
+    """The proposed plan: the focus catchments get what brings them back to 1961-1970; every other catchment gets the setting that keeps
+    most km of its streams alive for the money (length under 30 and under 50 dry days, mean of the two, so that single
+    reaches at the edge weigh less)."""
+    p, m = Plan(which="most"), Model(which="most")
+    F, z, o = np.load(OUT / "plan_focus.npy"), np.load(OUT / "plan_focusonly.npz"), np.load(OUT / "options.npz")
+    base = {k: p.z[f"today|0.000|{k}"] for k in ("km30", "km50")}
+    gain = 0.5 * sum(o[k] - base[k] for k in base)
+    cost = np.array([p.annual(x).sum(0) for x in o["X"]])
+    v = gain - cost / value
+    best, i = v.argmax(0), np.arange(p.n)
+    use = ~F & (v[best, i] > 0)
+    X = z["X"].astype(float) * F
+    X[:, use] = o["X"][best, :, i].T[:, use]
+    b = MEASURES.index("barley")                                            # costs nothing: everywhere it helps, as far as the market allows by 2050
+    rest = ~F & ~use
+    X[b, rest] = o["X"][0][b, rest]
+    r = m.run({k: X[n] for n, k in enumerate(MEASURES)})
+    s = save_plan(name, p, X, r, need(p))
+    c = p.annual(X).sum(0) / 1e6
+    print("catchments: focus", int(F.sum()), "living", int(use.sum()), "| km alive today", round(base["km30"].sum()), "plan", round(r["km30"].sum()), "| cost focus", round(c[F].sum()), "living", round(c[use].sum()),
+          "| km alive won: focus", round((r["km30"] - base["km30"])[F].sum()), "living", round((r["km30"] - base["km30"])[use].sum()), flush=True)
+    np.save(OUT / "plan_living.npy", use)
+    rows = []                                                              # the curve: what other prices for a living km would give
+    for val in (0.2e6, 0.4e6, 0.7e6, 1e6, 1.5e6, 2e6, 3e6, 5e6, 1e7, 3e7):
+        v = gain - cost / val
+        k = v.argmax(0)
+        u = ~F & (v[k, i] > 0)
+        rows.append(dict(value=val, catchments=int(u.sum()), cost_mil=cost[k, i][u].sum() / 1e6, km_alive=(o["km30"][k, i] - base["km30"])[u].sum(), km50=(o["km50"][k, i] - base["km50"])[u].sum(),
+                         km_days=np.nansum(((p.today - o["dry"][k, i]) * p.km)[u])))
+    t = pd.DataFrame(rows)
+    f = dict(value=0, catchments=int(F.sum()), cost_mil=c[F].sum(), km_alive=(z["km30"] - base["km30"])[F].sum(), km50=(z["km50"] - base["km50"])[F].sum(), km_days=np.nansum(((p.today - z["dry"]) * p.km)[F]))
+    t = pd.concat([pd.DataFrame([f]), t])
+    t.round(2).to_csv(OUT / "living_curve.csv", index=False)
+    print(t.round(1).to_string())
+    return s
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "singles":
-        singles(sys.argv[2] if len(sys.argv) > 2 else "by2050")
+        singles(sys.argv[2] if len(sys.argv) > 2 else "by2050", int(sys.argv[3]) if len(sys.argv) > 3 else None)
+    elif cmd == "join":
+        join(sys.argv[2])
     elif cmd == "redo":
         redo(sys.argv[2], sys.argv[3].split(","))
     elif cmd == "full":
@@ -371,7 +464,12 @@ if __name__ == "__main__":
         i = int(sys.argv[3])
         full(sys.argv[2].split(","), runner=fast.future_runner(i), tag=f"fut{i}_")
     elif cmd == "focus":
-        focus()
+        focus(name="focusonly")
+        np.save(OUT / "plan_focus.npy", np.load(OUT / "focusonly_focus.npy"))
+    elif cmd == "options":
+        options()
+    elif cmd == "living":
+        living()
     elif cmd == "plan":
         plan(sys.argv[2])
     else:

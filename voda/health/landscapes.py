@@ -38,18 +38,20 @@ def main(plan="health"):
     q = pd.read_csv(project.ROOT / "data/health/quality/units_quality.csv").set_index("uid")
     ch = pd.read_csv(project.ROOT / "data/health/channels/unit_channels.csv").set_index("uid")
     so = pd.read_csv(project.ROOT / "data/health/soils/soils_units.csv").set_index("uid")
+    cu = pd.read_csv(H.OUT / "health_cost_units.csv").set_index("uid")                                # mil. CZK a year, without weirs, winter water, ponds
+    cz = pd.read_parquet(project.ROOT / "data/model/units.parquet").set_index("uid").foreign_frac.values < 0.5         # maps of channels and slides end at the border
     rows = []
     for k, n in enumerate(NAMES):
         m = (c == k).values
         km = z["km"][m]
         w = km / km.sum()
         r = dict(landscape=n, catchments=int(m.sum()), km2=z["area"][m].sum(), stream_km=km.sum(), dry_1960s=np.nansum(z["ref60"][m] * w), dry_today=np.nansum(z["today"][m] * w),
-                 dry_plan=np.nansum(z["dry"][m] * w), focus=int((m & F).sum()), focus_km=z["km"][m & F].sum(), cost_mil=z["cost"][:, m].sum() / 1e6,
-                 tp_over=float((q.tp_pred.values[m] > .15).mean()), people_p=float(q.tp_sewage_share[m].median()), straight=ch.straightened_km[m].sum() / ch.stream_km[m].sum(),
-                 bare=ch.no_tree_km[m].sum() / ch.stream_km[m].sum(), loss_t_ha=so.loss_arable_t[m].sum() / so.arable_ha[m].sum(), slides_pct=float(np.average(con.slides_pct[m].fillna(0), weights=z["area"][m])))
+                 dry_plan=np.nansum(z["dry"][m] * w), focus=int((m & F).sum()), focus_km=z["km"][m & F].sum(), cost_mil=cu[m].values.sum(),
+                 tp_over=float(np.average(q.tp_pred.values[m] > .15, weights=z["area"][m])), people_p=float(q.tp_sewage_share[m].median()), straight=ch.straightened_km[m & cz].sum() / ch.stream_km[m & cz].sum(),
+                 bare=ch.no_tree_km[m & cz].sum() / ch.stream_km[m & cz].sum(), loss_t_ha=so.loss_arable_t[m].sum() / so.arable_ha[m].sum(), slides_pct=float(np.average(con.slides_pct[m & cz].fillna(0), weights=z["area"][m & cz])))
         for i, a in enumerate(H.MEASURES):
             r[f"q_{a}"] = float((z["X"][i][m] * pot[f"{a}_qty"].values[m]).sum())
-            r[f"c_{a}"] = float(z["cost"][i][m].sum() / 1e6)
+            r[f"c_{a}"] = float(cu.loc[m, a].sum()) if a in cu else float(cu.loc[m, [c_ for c_ in cu if c_.startswith("streams")]].values.sum())
         rows.append(r)
     t = pd.DataFrame(rows).set_index("landscape")
     t.round(3).to_csv(H.OUT / "landscapes.csv")

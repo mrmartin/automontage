@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from scipy.stats import norm
 
 from voda.model import project
 
@@ -40,6 +41,7 @@ DRAIN_N = dict(low=0.19, central=0.50, high=0.82)                               
 WET_N = dict(low=52.0, central=130.0, high=198.0)                               # kg N/ha/yr
 WET_P = dict(low=0.13, central=3.5, high=5.7)                                   # kg P/ha/yr
 BUFFER_EROSION = dict(low=0.2, central=0.4, high=0.6)                           # bound P kept by a grown strip (65 % in a European model, abstract)
+ERR = float(pd.read_csv(Q / "stream_regression.csv").query("ind == 'tp'").typical_error_factor.iloc[0]), float(pd.read_csv(Q / "stream_regression.csv").query("ind == 'no3n'").typical_error_factor.iloc[0])
 FAC = 365.25 / 1e6                                                              # g/day per person -> t/yr
 
 
@@ -54,21 +56,17 @@ def load():
     u = u.join(q[["p_plants", "p_no_plant", "p_erosion", "p_arable", "n_arable", "n_total", "p_total", "tp_pred", "no3n_pred", "alt_class", "pop"]])
     u["crop"], u["grass"] = (u.f_crop + u.f_crop_drained) * u.area_km2, u.f_grass * u.area_km2
     u["rest"] = u.area_km2 - u.crop - u.grass
-    import geopandas as gpd
+    t = pd.read_csv(ROOT / "data/human/population/people_by_town_size_units.csv").set_index("uid").reindex(u.index)     # voda/health/targets.py people
+    M = t[["s0", "s1", "s2", "s3"]].fillna(0)
+    basin = M.sum() / M.values.sum()
+    tot = M.sum(axis=1)
+    M = M.div(tot.where(tot > 1), axis=0).fillna(basin)                                       # shares of the people by size of their place
+    u[["s0", "s1", "s2", "s3"]] = M.values
+    u["cz"] = t.cz_share.fillna(1.0).values
     mun = pd.read_csv(ROOT / "data/human/population/municipality_population.csv")
     mun["people"] = mun.j2025 * mun.share_in_basin
     mun = mun[mun.people > 0]
-    mun["size"] = pd.cut(mun.j2025, SIZES, labels=False)
-    gm = gpd.GeoDataFrame(mun, geometry=gpd.points_from_xy(mun.lon, mun.lat), crs=4326).to_crs(3035)
-    gu = gpd.read_file(ROOT / "data/model/units.gpkg")[["uid", "geometry"]].to_crs(3035)
-    inside = gpd.sjoin(gm[["size", "people", "geometry"]], gu, predicate="within")
-    mix = inside.pivot_table(index="uid", columns="size", values="people", aggfunc="sum", fill_value=0.0).reindex(columns=range(4), fill_value=0.0)
-    pts = gpd.GeoDataFrame(u[["area_km2"]], geometry=gpd.points_from_xy(u.x, u.y), crs=3035)
-    near = gpd.sjoin_nearest(pts, gm[["size", "geometry"]]).groupby(level=0).first()["size"].astype(int)
-    lone = pd.DataFrame(np.eye(4)[near.values], index=near.index, columns=range(4))                 # no village centre inside: like the nearest one
-    M = mix.reindex(u.index)
-    u[["s0", "s1", "s2", "s3"]] = M.where(M.notna(), lone).values
-    u.attrs["towns"] = mun.groupby("size").agg(places=("people", "size"), people=("people", "sum"))
+    u.attrs["towns"] = mun.groupby(pd.cut(mun.j2025, SIZES, labels=False)).agg(places=("people", "size"), people=("people", "sum"))
     up = lambda col: _upstream(u.assign(v=np.asarray(col, float)), ["v"]).v.reindex(u.index).values  # noqa: E731
     return u, up
 
@@ -85,12 +83,21 @@ class Quality:
         self.lim = {"decree": 0.15, "type": np.select([u.alt_class == 1, u.alt_class == 2], [0.07, 0.05], 0.045)}
         self.nlim = {"decree": 5.4, "type": np.select([u.alt_class == 1, u.alt_class == 2], [3.8, 3.2], 2.3)}
 
-    def run(self, lev="central", dosing=0.0, sewers=0.0, care=0.0, drains=0.0, wetland_ha=0.0, buffers=0.0, dq=0.0):
+    def dosed(self, lev="central", small=1.0):
+        """Share of the phosphorus of each catchment's sewage works that dosing at places under 20,000 people takes out, Czech people only,
+        and the people served. Large works mostly dose today (outflow 0.5 mg/l)."""
+        u = self.u
+        s = u[["s0", "s1", "s2", "s3"]].values
+        mix = s * TODAY_OUT
+        cut = 1.0 - np.minimum(np.array(P_OUT[lev]) / TODAY_OUT, 1.0)
+        cut[3] = 0.0
+        served = u["pop"].values * u.cz.values * (1 - self.no_plant) * s[:, :3].sum(1) * small
+        return (mix * cut).sum(1) / np.maximum(mix.sum(1), 1e-9) * u.cz.values * small, served
+
+    def run(self, lev="central", dosing=0.0, sewers=0.0, care=0.0, care_loss=None, drains=0.0, wetland_ha=0.0, buffers=0.0, dq=0.0):
         """Shares 0..1 by catchment (numbers or arrays); wetland_ha hectares by catchment; dq extra mean flow, m3/s at the outlet."""
         u = self.u
-        cut = 1.0 - np.minimum(np.array(P_OUT[lev]) / TODAY_OUT, 1.0)
-        mix = u[["s0", "s1", "s2", "s3"]].values * TODAY_OUT                        # people by size of place x strength of the outflow
-        cut = (mix * cut).sum(1) / np.maximum(mix.sum(1), 1e-9)
+        cut = self.dosed(lev)[0]
         plants = PEOPLE_G * u["pop"].values * FAC * (1 - self.no_plant) * (1 - dosing * cut)
         homes = PEOPLE_G * u["pop"].values * FAC * self.no_plant * (1 - sewers * SEWER_CUT[lev])
         yr = 31.5576                                                               # m3/s and mg/l -> t/yr
@@ -109,7 +116,7 @@ class Quality:
         load_n = self.up(cn + gr * LAND["no3n"][1] + fo * LAND["no3n"][2]) / self.A * self.Qm * yr
         wn = self.up(wet) * WET_N[lev] / 1000.0
         c["no3n"] = np.maximum(load_n - np.minimum(wn, 0.5 * load_n), 0) / (q * yr)
-        ero = u.p_erosion.values * (1 - care * CARE_EROSION[lev]) * (1 - buffers * BUFFER_EROSION[lev])
+        ero = u.p_erosion.values * (1 - (care if care_loss is None else care_loss) * CARE_EROSION[lev])      # care_loss: share of the soil loss that comes from the fields under care * (1 - buffers * BUFFER_EROSION[lev])
         c["load"] = dict(people=float((plants + homes).sum()), plants=float(plants.sum()), homes=float(homes.sum()), erosion=float(np.nansum(ero)),
                          wet_p=float(wet.sum() * WET_P[lev] / 1000), wet_n=float(wet.sum() * WET_N[lev] / 1000))
         return c
@@ -117,7 +124,9 @@ class Quality:
     def score(self, c):
         w = np.nan_to_num(self.u.small_km.values) if "small_km" in self.u else self.u.area_km2.values
         f = lambda bad: round(100 * float(w[bad].sum() / w.sum()), 1)  # noqa: E731
-        return dict(tp_decree=f(c["tp"] > self.lim["decree"]), tp_type=f(c["tp"] > self.lim["type"]), tp_median=round(float(np.median(c["tp"])), 3),
+        # expected share over the limit when each prediction carries its error (log-normal), not only the best guess
+        g = lambda x, lim, e: round(100 * float((w * norm.cdf(np.log(np.maximum(x, 1e-9) / lim) / np.log(e))).sum() / w.sum()), 1)  # noqa: E731
+        return dict(tp_expected=g(c["tp"], self.lim["decree"], ERR[0]), no3_expected=g(c["no3n"], self.nlim["decree"], ERR[1]), tp_decree=f(c["tp"] > self.lim["decree"]), tp_type=f(c["tp"] > self.lim["type"]), tp_median=round(float(np.median(c["tp"])), 3),
                     no3_decree=f(c["no3n"] > self.nlim["decree"]), no3_type=f(c["no3n"] > self.nlim["type"]), **{k: round(v, 1) for k, v in c["load"].items()})
 
 

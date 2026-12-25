@@ -27,7 +27,7 @@ Balinka, Bílá voda, Kuřimka, Rouchovanka, Svatoslavský p., Trkmanka, Trusovk
 
 **What this means for the model.** The model counts days *without groundwater-fed flow*; life counts days *without surface water*. They are not the same:
 
-- In the model 94 % of the small-stream length has more than 60 such days a year today (67 % in the 1960s), so nearly every small stream would be
+- In the model 60 % of the small-stream length has more than 60 such days a year today (43 % in the 1960s; both corrected 25 December 2026), so more than half of the small streams would be
   "intermittent". Maps mark 17 % of order-1 and 5 % of order-2 length so (`data/health/barriers/check_dry_streams.csv`).
 - Map-permanent order-2 streams have 48 model days, map-intermittent ones 107. A model stream with fewer than about 50 days is therefore probably a flowing one.
 - Until this is checked in the field, do not read the 7-, 30- and 90-day lines off the model directly. Report *length of streams* below 30, 50 and 90 model days, next to the mean.

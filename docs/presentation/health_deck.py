@@ -1,0 +1,881 @@
+"""The deck "How to make the Morava basin healthy" in two languages from one source.
+
+    PYTHONPATH=. python docs/presentation/health_deck.py en|cs OUTDIR        # OUTDIR/project/{deck.json,deck.css,slides/*.html}
+
+Numbers are read from data/results/health and data/health. Pictures: docs/presentation/health_maps.py, uploaded to each deck;
+their addresses are in health_maps.json {lang: {name: address}}.
+"""
+import json
+import os
+import shutil
+import sys
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import decklib as L                                             # noqa: E402
+from decklib import (BLUE, BLUE_L, BODY, DEEP, GREY, INK, MUTED, ORANGE, ORANGE_L, PAPER, RULE, Axis, box, czk, header, img, lab, legend, n, path, pct, section,  # noqa: E402
+                     svg, t, table, text)
+
+LANG, OUTDIR = sys.argv[1], sys.argv[2].rstrip("/")
+HERE = os.path.dirname(os.path.abspath(__file__)) + "/"
+R, H, T = "data/results/health/", "data/health/", "data/results/tables/"
+os.makedirs(OUTDIR + "/project/slides", exist_ok=True)
+for f in os.listdir(OUTDIR + "/project/slides"):
+    os.remove(OUTDIR + "/project/slides/" + f)
+L.set_lang(LANG, OUTDIR + "/project/slides/")
+MAP = json.load(open(HERE + "health_maps.json"))[LANG]
+NB = " "
+MW, MH = 1980, 1359                                              # size of the maps
+
+
+def js(name):
+    return json.load(open(R + name + ".json"))
+
+
+def picture(name, alt, x, y, w):
+    return img(MAP[name], alt, x, y, w, w * MH / MW)
+
+
+# ------------------------------------------------------------------ data
+signs = js("health_signs")
+nutr = pd.read_csv(R + "health_nutrients.csv").set_index(["case", "effect"])
+cost = pd.read_csv(R + "health_costs.csv").set_index("what")
+land = pd.read_csv(R + "landscapes.csv").set_index("landscape")
+bodies = pd.read_csv(R + "bodies.csv")
+needs = pd.read_csv(R + "bodies_needs.csv", index_col=0)
+prices = pd.read_csv(R + "prices.csv")
+ponds = pd.read_csv(R + "ponds_cases.csv").set_index("case")
+ptest, ptab = js("phosphorus_test"), pd.read_csv(R + "phosphorus_test.csv")
+robust = pd.read_csv(R + "robust.csv").set_index(["set", "plan"])
+valleys = pd.read_csv(R + "start_valleys.csv")
+P = {k: js("plan_" + k) for k in ("plan", "health", "most_back")}
+Z = dict(np.load(R + "plan_health.npz"))
+F, LIV = np.load(R + "plan_focus.npy"), np.load(R + "plan_living.npy")
+_r = pd.read_parquet(R + "ref_reaches.parquet")
+_r = _r[_r.small]
+DAY60, DAY90 = (float((_r[f"dry_1961_{y}"] * _r.km).sum() / _r.km.sum()) for y in (1970, 1990))
+NOW = float(np.nansum(Z["today"] * Z["km"]) / Z["km"].sum())
+one = np.load(R + "singles_most.npz")
+ALIVE60, ALIVE = float(_r.km[_r.dry_1961_1970 <= 30].sum()), float(one["today|0.000|km30"].sum())
+ALIVEP = float(Z["km30"].sum())
+curve = pd.read_csv(R + "living_curve.csv")
+w_ = Z["km"][F] / Z["km"][F].sum()
+FOC = {k: float((Z[k][F] * w_).sum()) for k in ("today", "dry", "ref60")}
+zp = np.load(R + "plan_plan.npz")
+FOCP = float((zp["dry"][F] * w_).sum())
+FKM, FN, FA = float(Z["km"][F].sum()), int(F.sum()), float(Z["area"][F].sum())
+NC, NF, NK = len(F), 55611, 23140
+KM_DANUBE, KM_WEIRS = 107, 274
+
+S1, S2, S3 = t("What healthy means", "Co znamená zdraví"), t("The check-up", "Vyšetření"), t("The search", "Hledání")
+S4, S5, S6 = t("The plan", "Plán"), t("What it brings", "Co přinese"), t("How to begin", "Jak začít")
+MODEL = t("Model, climate of 2011–2025", "Model, klima let 2011–2025")
+EXEC = []
+
+
+# ------------------------------------------------------------------ 1 what healthy means
+def cover():
+    s = picture("cover", t(f"Map of all streams of the Morava and Dyje basin; bright lines are the {n(FKM)} km of small streams that can come back",
+                           f"Mapa všech toků povodí Moravy a Dyje; světlé čáry jsou {n(FKM)} km malých toků, které lze vrátit"), 700, 190, 1130)
+    s += '<div style="position:absolute;left:128px;top:128px;width:900px;display:flex;flex-direction:column">\n'
+    s += f'<p class="eyebrow">{t("Morava and Dyje basin · model study", "Povodí Moravy a Dyje · modelová studie")}</p>\n'
+    s += f'<h1 class="rise" style="--i:1">{t("How to make the Morava basin healthy", "Jak uzdravit povodí Moravy")}</h1>\n'
+    s += f'<p class="rise" style="--i:2;margin-top:36px;max-width:560px">{t("What is wrong, what helps, what it costs and where to start.", "Co mu chybí, co pomůže, co to stojí a kde začít.")}</p>\n</div>\n'
+    s += '<div style="position:absolute;left:128px;top:820px;width:620px;display:flex;flex-direction:column;gap:8px">\n'
+    s += f'<p class="sm">{t(f"Bright lines: {n(FKM, 0)} km of small streams the plan brings back", f"Světlé čáry: {n(FKM, 0)} km malých toků, které plán vrací")}</p>\n'
+    s += f'<p class="sm">{t("December 2026", "Prosinec 2026")}</p>\n</div>'
+    section("cover", s, "dark", t("The map shows every mapped stream of the basin. The bright lines are small streams where the plan brings back most of the groundwater flow they had in the 1960s. The talk goes from the check-up to the plan and ends with one decision that has a date.",
+                                  "Mapa ukazuje každý mapovaný tok povodí. Světlé čáry jsou malé toky, kterým plán vrátí většinu průtoku z podzemní vody, jaký měly v 60. letech. Výklad jde od vyšetření k plánu a končí jedním rozhodnutím, které má termín."))
+
+
+def healthy():
+    s = header(S1, t("A healthy basin shows five signs", "Zdravé povodí má pět znaků"),
+               t("All five are weak today. No single repair mends more than two or three of them.", "Dnes je všech pět slabých. Žádná jednotlivá náprava nespraví víc než dva nebo tři."))
+    rows = [(n(NOW), t("dry days a year", "suchých dní v roce"), t("Water", "Voda"), t("Groundwater feeds the small streams. In the 1960s it was missing on 70 days a year.", "Malé toky napájí podzemní voda. V 60. letech chyběla 70 dní v roce.")),
+            (pct(45), t("of river sites", "říčních profilů"), t("Purity", "Čistota"), t("Phosphorus stays below 0.15 mg/l. This share of sites is above it.", "Fosfor zůstává pod 0,15 mg/l. Tento podíl profilů je nad limitem.")),
+            (n(3.8, 1) + NB + "km", t("between barriers", "mezi překážkami"), t("Room", "Prostor"), t("Rivers can bend, flood and let fish through. Weirs and dams cut them this often.", "Řeka může meandrovat, rozlít se a pustit ryby dál. Takto často ji dělí jez nebo hráz.")),
+            (n(8.9, 1) + NB + "t", t("per hectare a year", "z hektaru za rok"), t("Soil", "Půda"), t("Soil stays on the field. This much washes off arable land.", "Půda zůstává na poli. Tolik se jí smyje z orné půdy.")),
+            (pct(12), t("of water bodies", "vodních útvarů"), t("Life", "Život"), t("Fish, insects and plants are as they should be. Only this share is in good ecological state.", "Ryby, hmyz a rostliny jsou takové, jaké mají být. Dobrý ekologický stav má jen tento podíl."))]
+    for i, (big, unit, name, d) in enumerate(rows):
+        x = 128 + i * 338
+        s += f'<div class="card rise" style="--i:{i + 1};position:absolute;left:{x}px;top:400px;width:248px;height:420px">\n<h3>{name}</h3>\n'
+        s += f'<p style="font-family:Fraunces,Georgia,serif;font-size:64px;font-weight:600;line-height:1.1;color:{ORANGE if i != 9 else BLUE}">{big}</p>\n<p class="sm" style="color:{INK}">{unit}</p>\n<p class="sm">{d}</p>\n</div>\n'
+    section("healthy", s, notes=t("Healthy here means more than enough water. The first number comes from the model: days a year on which groundwater does not feed the small streams, streams of the first and second order, 23,140 km. The second is measured: 185 of 413 monitored river sites in 2024 and 2025. The third counts mapped barriers only, under half of all. The fourth is a calculation with the soil loss equation, range 4 to 14 tonnes. The fifth is the official assessment, 33 of 279 water bodies.",
+                                  "Zdraví tu znamená víc než dost vody. První číslo je z modelu: dny v roce, kdy malé toky (1. a 2. řád, 23 140 km) nenapájí podzemní voda. Druhé je měřené: 185 ze 413 sledovaných profilů v letech 2024 a 2025. Třetí počítá jen zmapované překážky, méně než polovinu všech. Čtvrté je výpočet podle rovnice ztráty půdy, rozpětí 4 až 14 tun. Páté je úřední hodnocení, 33 z 279 vodních útvarů."),
+            source=t("Water: model. Purity: measured, Povodí Moravy 2024–25. Room: mapped barriers. Soil: calculated. Life: official assessment, 2024.",
+                     "Voda: model. Čistota: měření Povodí Moravy 2024–25. Prostor: mapované překážky. Půda: výpočet. Život: úřední hodnocení 2024."))
+
+
+def status():
+    s = header(S1, t("One water body in eight is in good ecological state", "Dobrý ekologický stav má jeden vodní útvar z osmi"))
+    s += picture("status", t("Map of the official ecological state 2024", "Mapa úředního ekologického stavu 2024"), 128, 262, 930)
+    s += legend(160, 800, [(BLUE, t("good (33)", "dobrý (33)")), ("#F3D7B4", t("moderate (150)", "střední (150)"))], False, 700, 40)
+    s += legend(160, 846, [("#E2934A", t("poor (78)", "poškozený (78)")), ("#A6430F", t("bad (18)", "zničený (18)"))], False, 700, 40)
+    x = 1130
+    for i, (big, d) in enumerate([("14", t("of 279 bodies are good in both ecology and chemistry", "z 279 útvarů je dobrých ekologicky i chemicky")),
+                                  ("218", t("fail because of phosphorus, the most frequent reason", "nevyhovuje kvůli fosforu, nejčastější příčina")),
+                                  (pct(83), t("of bodies get a lower goal in the draft plan for 2027–2033", "útvarů dostává v návrhu plánu 2027–2033 mírnější cíl"))]):
+        y = 300 + i * 190
+        s += text(x, y, 300, big, "num" + (" o" if i == 2 else ""), "font-size:96px", i=i + 1) + text(x + 290, y + 12, 370, d, "", "font-size:28px", i=i + 1)
+    section("status", s, notes=t("The official assessment for the draft of the fourth river basin plan. Grey areas lie abroad. The good ones are mostly headwaters of the Morava, the Desna and the Vsetinska Becva. The draft does not expect any body to change class by 2027, and for 231 of 279 bodies it gives up the goal of a good state for at least one element, most often phosphorus, as technically not feasible. It is open for comments until 28 February 2027.",
+                                 "Úřední hodnocení pro návrh čtvrtého plánu povodí. Šedé plochy leží v zahraničí. Dobré jsou hlavně pramenné oblasti Moravy, Desné a Vsetínské Bečvy. Návrh nečeká, že by do roku 2027 některý útvar změnil třídu, a u 231 z 279 útvarů ustupuje od dobrého stavu aspoň v jednom ukazateli, nejčastěji u fosforu, s odůvodněním technicky neproveditelné. Připomínky lze podat do 28. února 2027."),
+            source=t("Draft river basin plans 2027–2033 for the Morava and the Dyje, monitoring to 2024", "Návrhy plánů dílčích povodí Moravy a Dyje 2027–2033, monitoring do roku 2024"))
+
+
+def repairs():
+    k3 = int((bodies.problems >= 3).sum())
+    s = header(S1, t(f"{k3} of 279 water bodies need at least three repairs", f"{k3} z 279 vodních útvarů potřebuje aspoň tři nápravy"))
+    names = dict(nutrients=t("Too much phosphorus, nitrogen, or too little oxygen", "Moc fosforu nebo dusíku, málo kyslíku"), shape=t("Barriers, straightened or altered channel", "Překážky, napřímené nebo upravené koryto"),
+                 poisons=t("Metals, soot compounds, industrial chemicals", "Kovy, látky ze sazí, průmyslové chemikálie"), water=t("Small streams dry 30 or more days longer", "Malé toky suché o 30 a více dní déle"), heat=t("Water too warm", "Příliš teplá voda"))
+    s += text(128, 300, 900, t("Water bodies that need each repair, of 279", "Kolik útvarů z 279 nápravu potřebuje"), "tag", f"color:{INK}")
+    for i, (k, v) in enumerate(needs.bodies.sort_values(ascending=False).items()):
+        y = 360 + i * 104
+        s += lab(128, y, names[k], w=900, color=INK)
+        s += box(128, y + 22, 820 * v / 279, 34, BLUE if k in ("water", "nutrients", "shape", "heat") else GREY, i, "0 4px 4px 0")
+        s += lab(128 + 820 * v / 279 + 14, y + 39, str(int(v)), color=INK, style="font-weight:600;")
+    c = bodies.problems.value_counts().reindex(range(6)).fillna(0)
+    X0, Y0, h = 1160, 830, 380
+    s += text(X0, 300, 640, t("Number of repairs a water body needs", "Kolik náprav útvar potřebuje"), "tag", f"color:{INK}")
+    for i, v in c.items():
+        x = X0 + i * 104
+        hh = h * v / c.max()
+        s += box(x, Y0 - hh, 84, hh, ORANGE if i >= 3 else ORANGE_L, i, "4px 4px 0 0") + lab(x + 42, Y0 - hh - 22, str(int(v)), align="center", color=INK, style="font-weight:600;") + lab(x + 42, Y0 + 26, str(i), align="center")
+    s += svg(X0 - 10, Y0, 640, 4, f'<line x1="0" y1="1" x2="624" y2="1" stroke="{MUTED}" stroke-width="2"/>', t("axis", "osa"))
+    section("repairs", s, notes=t("This is why single programmes disappoint. Four of the five repairs come from the official assessment. The fifth, water, is from the model: small streams of the body are without groundwater flow at least 30 days a year longer than in the 1960s. The grey bar, poisons, is mostly soot compounds that arrive through the air, and metals. The plan in this talk does not solve them.",
+                                  "Proto jednotlivé programy zklamávají. Čtyři z pěti náprav vycházejí z úředního hodnocení. Pátá, voda, je z modelu: malé toky útvaru jsou bez podzemní vody aspoň o 30 dní v roce déle než v 60. letech. Šedý pruh, jedy, jsou hlavně látky ze sazí přenášené vzduchem a kovy. Ty plán v této prezentaci neřeší."),
+            source=t("Official assessment 2024; water: model against 1961–1970", "Úřední hodnocení 2024; voda: model proti létům 1961–1970"))
+
+
+# ------------------------------------------------------------------ 2 the check-up
+def lost():
+    s = header(S2, t(f"Small streams are dry {n(NOW - DAY60)} days a year longer than in the 1960s", f"Malé toky jsou suché o {n(NOW - DAY60)} dní v roce déle než v 60. letech"))
+    s += picture("lost", t("Map of extra dry days by catchment", "Mapa přibylých suchých dní podle povodí"), 128, 262, 930)
+    s += lab(160, 800, t("More dry days a year than in 1961–1970", "O kolik suchých dní v roce víc než v letech 1961–1970"), w=700, color=INK)
+    for i, (c, tx) in enumerate([("#DCE6EA", t("under 5", "do 5")), ("#F6DEC1", "5–25"), ("#EDB27A", "25–50"), ("#D9782F", "50–75"), ("#9C3F0E", t("over 75", "nad 75"))]):
+        s += box(160 + i * 140, 826, 130, 22, c) + lab(160 + i * 140 + 65, 868, tx, align="center")
+    x, y0 = 1130, 330
+    s += text(x, y0 - 40, 660, t("Days a year without water from the ground", "Dny v roce bez vody z podzemí"), "tag", f"color:{INK}")
+    for i, (k, v, c) in enumerate([("1961–1970", DAY60, BLUE), ("1961–1990", DAY90, BLUE_L), ("2011–2025", NOW, ORANGE)]):
+        y = y0 + 40 + i * 92
+        s += lab(x, y, k, color=INK) + box(x, y + 20, 520 * v / 120, 34, c, i, "0 4px 4px 0") + lab(x + 520 * v / 120 + 14, y + 37, n(v), color=INK, style="font-weight:600;")
+    s += text(x, 690, 640, t("138 monitored streams could not be sampled between 2013 and 2023, because they were dry.", "138 sledovaných toků nešlo v letech 2013 až 2023 odebrat vzorek, protože byly vyschlé."), i=4)
+    section("lost", s, notes=t("Small streams are those of the first and second order, 23,140 km of 27,000. A day counts as dry when groundwater does not feed the stream; short pulses after rain do not count. The middle, the south and the west have lost most. The 138 streams are a measured fact from the river authority's monitoring. The wells of each time are taken out of the streams too.",
+                               "Malé toky jsou toky 1. a 2. řádu, 23 140 km. Den je suchý, když tok nenapájí podzemní voda; krátké vlny po dešti se nepočítají. Nejvíc ztratil střed, jih a západ. Údaj o 138 tocích je měřený fakt z monitoringu správce povodí. Od průtoku je odečten i odběr studní v dané době."),
+            source=t("Model. Dry sites: EKOSVÝST 2026", "Model. Vyschlé profily: EKOSVÝST 2026"))
+
+
+def alive():
+    s = header(S2, t(f"{n(ALIVE60 - ALIVE, 0)} km of small streams are no longer living streams", f"{n(ALIVE60 - ALIVE, 0)} km malých toků už není živých"),
+               t("A stream keeps most of its life when it dries for no more than about a month a year.", "Tok si uchová většinu života, když vysychá nejvýš asi měsíc v roce."))
+    X, y0 = 128, 780
+    s += text(X, 360, 760, t("Kinds of insects and other small animals left, always wet stream = 100 %", "Zbylé druhy hmyzu a drobných živočichů, stále tekoucí tok = 100 %"), "tag", f"color:{INK}")
+    for i, (k, v, c) in enumerate([(t("never dry", "nevysychá"), 100, BLUE), (t("30–90 days", "30–90 dní"), 66, ORANGE_L), (t("over 90 days", "nad 90 dní"), 50, ORANGE)]):
+        h = 320 * v / 100
+        s += box(X + i * 230, y0 - h, 170, h, c, i, "4px 4px 0 0") + lab(X + i * 230 + 85, y0 - h - 24, pct(v), align="center", color=INK, style="font-weight:600;") + lab(X + i * 230 + 85, y0 + 28, k, align="center")
+    s += svg(X - 10, y0, 660, 4, f'<line x1="0" y1="1" x2="650" y2="1" stroke="{MUTED}" stroke-width="2"/>', t("axis", "osa"))
+    x = 1010
+    s += text(x, 360, 780, t("Living small streams, dry at most 30 days a year", "Živé malé toky, suché nejvýš 30 dní v roce"), "tag", f"color:{INK}")
+    for i, (k, v, c) in enumerate([("1961–1970", ALIVE60, BLUE), ("2011–2025", ALIVE, ORANGE)]):
+        y = 420 + i * 110
+        s += lab(x, y + 14, k, color=INK) + box(x, y + 36, 600 * v / 12000, 40, c, i, "0 4px 4px 0") + lab(x + 600 * v / 12000 + 14, y + 56, n(v) + NB + "km", color=INK, style="font-weight:600;")
+    s += text(x, 690, 760, t(f"So the plan has two aims: bring streams back to the 1960s where that can be done, and elsewhere keep as many as possible alive.", "Plán má proto dva cíle: kde to jde, vrátit toky na stav 60. let, a jinde udržet živých co nejvíc toků."), i=4)
+    section("alive", s, notes=t("The bars on the left are our reading of published studies of streams that dry: about a third of the kinds is missing at 30 to 90 dry days a year, about half above 90. They come from other parts of Europe and the numbers scatter widely. The limit of 30 days is a choice; with 50 days the picture is the same. On the right is the model: length of small streams, order one and two, without groundwater flow on at most 30 days a year.",
+                                "Sloupce vlevo jsou naše shrnutí studií vysychajících toků: při 30 až 90 suchých dnech v roce chybí asi třetina druhů, nad 90 asi polovina. Studie jsou z jiných částí Evropy a výsledky se dost liší. Mez 30 dní je volba; s 50 dny vychází obraz stejně. Vpravo je model: délka malých toků 1. a 2. řádu, které jsou bez podzemní vody nejvýš 30 dní v roce."),
+            source=t("Animals: Soria et al. 2017, Crabot et al. 2021, own sums. Streams: model", "Živočichové: Soria a kol. 2017, Crabot a kol. 2021, vlastní výpočet. Toky: model"))
+
+
+def cause():
+    c_ = pd.read_csv(R + "cause.csv").set_index("case").dry
+    a = [c_["today"], c_["rain of the 1960s"], c_["evaporation of the 1960s"], c_["rain and evaporation of the 1960s"], c_["1961-1970 as it was"]]
+    s = header(S2, t("The climate took the water, the land has to win it back", "Vodu vzalo klima, vrátit ji musí krajina"),
+               t("Today's fields, forests, towns and water use, run with the weather of the 1960s, give almost the same streams as the 1960s.", "Dnešní pole, lesy, města i odběry s počasím 60. let dávají skoro stejné toky jako 60. léta."))
+    rows = [(t("Today", "Dnes"), a[0], ORANGE), (t("Today's land with the rain of the 1960s", "Dnešní krajina se srážkami 60. let"), a[1], GREY), (t("Today's land with the evaporation of the 1960s", "Dnešní krajina s výparem 60. let"), a[2], GREY),
+            (t("Today's land with both", "Dnešní krajina s obojím"), a[3], BLUE_L), (t("The 1960s as they were", "60. léta, jak byla"), a[4], BLUE)]
+    s += text(128, 400, 900, t("Dry days a year in small streams", "Suché dny v roce na malých tocích"), "tag", f"color:{INK}")
+    for i, (k, v, c) in enumerate(rows):
+        y = 470 + i * 80
+        s += lab(128, y + 17, k, w=600, color=INK) + box(740, y, 760 * v / 120, 36, c, i, "0 4px 4px 0") + lab(740 + 760 * v / 120 + 14, y + 18, n(v), color=INK, style="font-weight:600;")
+    section("cause", s, notes=t("This matters for the plan. If old damage to the land were the cause, repairing the land would bring everything back. The model says otherwise: a drier and warmer climate explains nearly the whole loss of water. The land is still the only thing we can change, so it has to make up for the climate, and that sets a limit to what is possible. For purity, river shape and soil it is the other way round: there people are the cause. The model does not hold deep soil compaction, so the share of the land may be somewhat larger.",
+                                "Pro plán je to důležité. Kdyby byly příčinou staré škody v krajině, jejich náprava by vrátila všechno. Model říká něco jiného: skoro celou ztrátu vody vysvětluje sušší a teplejší klima. Změnit ale můžeme jen krajinu, takže musí vyrovnat působení klimatu, a to dává možnostem mez. U čistoty, tvaru řek a půdy je to naopak: tam je příčinou člověk. Model nezahrnuje hloubkové utužení půdy, podíl krajiny tak může být o něco větší."),
+            source=t("Model: land and water use of 2011–2025, weather of 1961–1970", "Model: krajina a užívání vody 2011–2025, počasí 1961–1970"))
+
+
+def purity():
+    q = pd.read_csv(H + "quality/sources_basin.csv").set_index("source")
+    sw = pd.read_csv(R + "sewage_share.csv")
+    half = float(sw[(sw.flow == "355 days") & (sw.share == 0.5)].area_pct.iloc[0])
+    s = header(S2, t("Phosphorus comes from people and mud, nitrogen from fields", "Fosfor přichází od lidí a z bahna, dusík z polí"))
+    groups = [(t("sewage works", "čistírny"), [0], ORANGE), (t("homes without sewer", "domy bez kanalizace"), [1], ORANGE_L), (t("mud in floods", "bahno při povodních"), [5], "#7A5A3A"),
+              (t("arable land", "orná půda"), [2], BLUE), (t("grass and forest", "louky a lesy"), [3, 4], BLUE_L)]
+    for j, (el, col, tot) in enumerate([(t("Phosphorus", "Fosfor"), "p_share", 620), (t("Nitrogen", "Dusík"), "n_share", 10500)]):
+        y = 350 + j * 170
+        s += lab(128, y, f"{el}, {n(tot)} t {t('a year', 'za rok')}", w=700, color=INK, style="font-weight:600;")
+        x = 128
+        for i, (k, idx, c) in enumerate(groups):
+            v = float(q[col].iloc[idx].sum())
+            w = 1664 * v
+            if w < 4:
+                continue
+            s += box(x, y + 28, w - 3, 64, c, i)
+            if v >= 0.05:
+                s += lab(x + w / 2, y + 60, pct(100 * v), align="center", color="#FFFFFF" if c in (ORANGE, BLUE, "#7A5A3A") else INK, style="font-weight:600;")
+            x += w
+    s += legend(128, 680, [(c, k) for k, _, c in groups], False, 1664, 44)
+    for i, (big, d) in enumerate([(pct(45), t("of 413 river sites are over the phosphorus limit, the same as ten years ago", "ze 413 říčních profilů je nad limitem fosforu, stejně jako před deseti lety")),
+                                  (pct(half), t("of the basin has streams that are at least half treated sewage in the driest ten days", "povodí má toky, které jsou v deseti nejsušších dnech aspoň z poloviny vyčištěné splašky"))]):
+        x = 128 + i * 850
+        s += text(x, 770, 230, big, "num o", "font-size:88px", i=i + 3) + text(x + 230, 776, 560, d, "", "font-size:28px", i=i + 3)
+    section("purity", s, notes=t("In the water of an ordinary day people are behind about half of the phosphorus; the mud counts in floods. Phosphorus let out by sewage works halved between 2002 and 2008 and has not moved since. Dry years are worse, because the same load meets less water. The shares are our estimate; the uncertain part is the mud, 70 to 364 tonnes a year. Sewage share: 110 litres a day per person against the modelled flow exceeded on 355 days a year.",
+                                 "Ve vodě běžného dne mají lidé na svědomí asi polovinu fosforu; bahno se počítá za povodní. Fosfor vypouštěný z čistíren klesl v letech 2002 až 2008 na polovinu a od té doby stojí. Suché roky jsou horší, protože stejný přísun potká méně vody. Podíly jsou náš odhad; nejistá je hlavně část bahna, 70 až 364 tun ročně. Podíl splašků: 110 litrů na osobu a den proti modelovanému průtoku Q355."),
+            source=t("Reported discharges 2025, 253 monitored streams 2019–2025, own calculation. Limit: 0.15 mg/l, yearly mean", "Hlášené vypouštění 2025, 253 sledovaných toků 2019–2025, vlastní výpočet. Limit: 0,15 mg/l, roční průměr"))
+
+
+def shape():
+    s = header(S2, t("Rivers have lost their bends, banks and flood plains", "Řeky přišly o meandry, břehy i nivy"))
+    rows = [(t("Streams straightened, lowland plains", "Napřímené toky v rovinách"), 69, BLUE), (t("Streams straightened, whole basin", "Napřímené toky v celém povodí"), 39, BLUE), (t("Flood plain cut off by dikes", "Niva odříznutá hrázemi"), 30, BLUE),
+            (t("Streams without a tree on either bank", "Toky bez stromu na obou březích"), 100 * 5839 / 26345, BLUE), (t("Marsh left, share of the area", "Zbylé mokřady, podíl plochy"), 0.1, ORANGE)]
+    for i, (k, v, c) in enumerate(rows):
+        y = 320 + i * 92
+        s += lab(128, y + 18, k, w=560, color=INK) + box(700, y, 1000 * v / 100, 38, c, i, "0 4px 4px 0") + lab(700 + 10 * v + 14, y + 19, pct(v, 1 if v < 1 else 0), color=INK, style="font-weight:600;")
+    for i, (big, d) in enumerate([(n(5164), t("weirs and dams on the map, under half of all there are", "jezů a hrází na mapě, méně než polovina skutečného počtu")),
+                                  (n(107) + NB + "km", t("of river are still joined to the Danube for fish", "řek má ještě pro ryby volné spojení s Dunajem"))]):
+        x = 128 + i * 850
+        s += text(x, 800, 330, big, "num", "font-size:80px", i=i + 4) + text(x + 330, 806, 460, d, "", "font-size:28px", i=i + 4)
+    section("shape", s, notes=t("All from maps: 10,265 km of streams are straightened, 297 of 976 square kilometres of flood plain lie behind dikes, and 5,839 km of stream have no tree on either bank. The last number is an undercount. 535 of 1,492 ponds of the 1840s are gone. Rivers over 50 square kilometres of catchment meet a barrier every 3.8 km on average.",
+                                "Vše z map: napřímeno je 10 265 km toků, za hrázemi leží 297 z 976 km² niv a 5 839 km toků nemá strom na žádném břehu. Poslední číslo je spíš podhodnocené. Z 1 492 rybníků z let kolem 1840 jich 535 zmizelo. Řeky s povodím nad 50 km² narazí v průměru každých 3,8 km na překážku."),
+            source=t("Own analysis of the State map ZABAGED, lidar terrain, land cover of ESA; Czech part", "Vlastní analýza ZABAGED, výškopisu z lidaru a mapy krajinného pokryvu ESA; česká část"))
+
+
+def soilheat():
+    fc = pd.read_csv(H + "soils/field_curve.csv")
+    cx, cy = fc.land_pct.values, fc.loss_pct.values
+    s = header(S2, t("A third of the fields loses most of the soil", "Třetina polí ztrácí většinu půdy"))
+    ax = Axis(0, 100, 0, 100, 70, 830, 500, 20)
+    g = "".join(f'<line x1="70" x2="830" y1="{ax.Y(v):.0f}" y2="{ax.Y(v):.0f}" stroke="{RULE}" stroke-width="1"/>' for v in (0, 25, 50, 75, 100))
+    g += f'<line x1="{ax.X(0)}" y1="{ax.Y(0)}" x2="{ax.X(100)}" y2="{ax.Y(100)}" stroke="{GREY}" stroke-width="2" stroke-dasharray="6 6"/>'
+    k = np.linspace(0, len(cx) - 1, 220).astype(int)
+    g += f'<path d="{path(cx[k], cy[k], ax)}" fill="none" stroke="{ORANGE}" stroke-width="5"/>'
+    xh, yh = 36, 72
+    g += f'<circle cx="{ax.X(xh):.0f}" cy="{ax.Y(yh):.0f}" r="10" fill="{ORANGE}" stroke="{PAPER}" stroke-width="3"/>'
+    X, Y = 128, 330
+    s += text(X, 288, 900, t("Share of the soil lost, against share of arable land, worst land first", "Podíl ztracené půdy proti podílu orné půdy, od nejhorší"), "tag", f"color:{INK}")
+    s += svg(X, Y, 850, 520, g, t("Curve of soil loss against arable land", "Křivka ztráty půdy proti orné půdě"))
+    for v in (0, 50, 100):
+        s += lab(X + 60, Y + ax.Y(v), pct(v), align="right") + lab(X + ax.X(v), Y + 530, pct(v), align="center")
+    s += lab(X + ax.X(xh) + 24, Y + ax.Y(yh) + 26, t("Fields over the legal 9 t/ha:", "Pole nad zákonných 9 t/ha:"), w=460, color=INK, style="font-weight:600;")
+    s += lab(X + ax.X(xh) + 24, Y + ax.Y(yh) + 58, t("36 % of the land, 72 % of the loss", f"36{NB}% půdy, 72{NB}% ztráty"), w=460, color=INK)
+    x = 1130
+    s += text(x, 300, 660, t("Heat adds to it", "K tomu teplo"), "tag o")
+    s += text(x, 340, 660, "+2.4" + NB + "°C" if LANG == "en" else "+2,4" + NB + "°C", "num o", "font-size:96px", i=2)
+    s += text(x, 460, 640, t("Rivers on July and August mornings, against 1961–1990. The hottest day is over the limit for life at 20 of 27 gauges.", "Řeky v červenci a srpnu ráno proti létům 1961–1990. Nejteplejší den překračuje limit pro život na 20 z 27 stanic."), i=3)
+    s += text(x, 680, 640, t("−2.6" + NB + "°C", "−2,6" + NB + "°C"), "num b", "font-size:96px", i=4)
+    s += text(x, 800, 640, t("What trees on the banks took off the hottest day in 11 pairs of Finnish streams.", "O tolik snížily stromy na březích nejvyšší teplotu v 11 dvojicích finských potoků."), i=5)
+    section("soilheat", s, notes=t("Left: calculated with the soil loss equation on a 25 metre grid for 98,426 field blocks. The Czech decree on erosion allows 9 tonnes per hectare a year on deep soils; 282,000 hectares of Czech fields lose more. This is good news: soil care can be aimed. Right: warming is measured at nine gauges that do not lie below dams. The effect of shade is measured in Finland, so take it as a sign of size, not as a promise. The two numbers are not the same quantity: one is a morning mean, the other a yearly maximum.",
+                                   "Vlevo: výpočet podle rovnice ztráty půdy v síti 25 metrů pro 98 426 půdních bloků. Protierozní vyhláška připouští na hlubokých půdách 9 tun z hektaru za rok; víc ztrácí 282 000 hektarů českých polí. Je to dobrá zpráva: péči o půdu lze zacílit. Vpravo: oteplení je naměřené na devíti stanicích, které neleží pod přehradami. Účinek stínu je změřený ve Finsku, berte ho jako měřítko, ne jako slib. Obě čísla nejsou stejná veličina: jedno je ranní průměr, druhé roční maximum."),
+            source=t("Soil: own calculation (RUSLE, 25 m). Warming: ČHMÚ gauges. Shade: Turunen et al. 2021", "Půda: vlastní výpočet (RUSLE, 25 m). Oteplení: stanice ČHMÚ. Stín: Turunen a kol. 2021"))
+
+
+# ------------------------------------------------------------------ 3 the search
+NAME = dict(conv=t("Conifers turned into mixed forest", "Jehličnany přeměněné na smíšený les"), thin=t("Forest thinned again and again", "Opakované probírky lesa"), care=t("Soil care on fields", "Šetrné hospodaření na poli"),
+            hedge=t("Hedges and windbreaks", "Větrolamy a remízky"), barley=t("Spring barley for winter wheat", "Jarní ječmen místo ozimé pšenice"), pools=t("Small pools in valley floors", "Malé tůně v nivách"),
+            unseal=t("Rain from roofs and roads into the ground", "Déšť ze střech a silnic do země"), drains=t("Drain outlets held back", "Přiškrcené drenáže"), pump=t("Groundwater saved", "Ušetřená podzemní voda"), roads=t("Forest roads that no longer drain", "Lesní cesty, které neodvodňují"),
+            ponds=t("Water let out of ponds", "Voda upouštěná z rybníků"))
+
+
+def method():
+    s = header(S3, t(f"One run of the model is {n(NC)} experiments at once", f"Jeden běh modelu je {n(NC)} pokusů najednou"))
+    steps = [(t("Try each measure alone", "Zkusit každé opatření zvlášť"), t("Eleven measures, three to five sizes, in every catchment. What does one dry day less cost here?", "Jedenáct opatření ve třech až pěti velikostech v každém povodí. Kolik tu stojí o jeden suchý den méně?")),
+             (t("Mix for each catchment", "Namíchat pro každé povodí"), t("The cheapest steps first, no further than maps, landslides, wells and owners allow.", "Nejdřív nejlevnější kroky, jen kam dovolí mapy, sesuvy, studny a vlastníci.")),
+             (t("Run the mix and correct", "Spustit směs a opravit"), t("Measures get in each other's way. The model sees it, the mix is changed, six times over.", "Opatření si navzájem ubírají. Model to pozná a směs se upraví, šestkrát za sebou.")),
+             (t("Test it against doubt", "Prověřit pochybnostmi"), t("Four versions of the model, six future climates, weak and strong effects.", "Čtyři verze modelu, šest budoucích klimat, slabé i silné účinky."))]
+    for i, (h, d) in enumerate(steps):
+        s += f'<div class="card rise" style="--i:{i + 1};position:absolute;left:{128 + i * 424}px;top:300px;width:324px;height:330px">\n<p class="num b" style="font-size:64px">{i + 1}</p>\n<h3>{h}</h3>\n<p style="font-size:26px">{d}</p>\n</div>\n'
+    s += text(128, 740, 780, t("The small streams of a catchment depend almost only on that catchment, so all of them can be tested in the same run.", "Malé toky povodí závisejí téměř jen na tomto povodí, takže lze v jednom běhu zkoušet všechna."), i=5)
+    s += text(1010, 740, 780, t("The model runs day by day from 1961 on 55,611 stream sections and was checked at 174 gauges.", "Model počítá den po dni od roku 1961 na 55 611 úsecích toků a byl ověřen na 174 stanicích."), i=6)
+    section("method", s, notes=t("Only 403 of 23,140 km of small streams get water from a neighbouring catchment, so catchments can be treated as separate experiments. That replaces the search with a learned stand-in from the first version of this study: every catchment now gets its own mix. An independent check of the code in December 2026 found that wells had not been taken out of the small streams; all numbers here are corrected for that.",
+                                 "Jen 403 z 23 140 km malých toků dostává vodu ze sousedního povodí, takže povodí lze brát jako samostatné pokusy. To nahrazuje hledání s naučeným náhradním modelem z první verze studie: každé povodí má teď vlastní směs. Nezávislá kontrola kódu v prosinci 2026 zjistila, že studny nebyly odečtené od malých toků; všechna čísla zde jsou opravená."),
+            source=t("Model of 2,918 catchments, one-day step", "Model 2 918 povodí, krok jeden den"))
+
+
+def price_slide():
+    f = prices.groupby("measure", sort=False).first()
+    r = [(NAME[k], f.price_low[k], f.price_central[k], f.price_high[k]) for k in ("barley", "thin", "pools", "hedge", "roads", "care", "unseal", "drains", "pump", "conv")]
+    c_ = ponds.czk_per_km_day
+    r.append((NAME["ponds"], c_["high"], c_["central"], c_["low"]))
+    r.sort(key=lambda q: q[2])
+    s = header(S3, t("A day of flow costs from nothing to 56,000 crowns", f"Den průtoku stojí od nuly po {n(56000)} korun"))
+    s += text(128, 262, 1500, t("CZK a year for one dry day less on one km of small stream, first third of each measure; dot = usual price, bar = low to high price", "Kč ročně za o jeden suchý den méně na 1 km malého toku, první třetina opatření; bod = obvyklá cena, pruh = od nízké po vysokou"), "sm", f"color:{INK}")
+    X0, X1, top = 760, 1760, 100_000
+    X = lambda v: X0 + (X1 - X0) * min(max(v, 0), top) / top  # noqa: E731
+    g = "".join(f'<line x1="{X(v) - X0 + 10:.0f}" y1="0" x2="{X(v) - X0 + 10:.0f}" y2="590" stroke="{RULE}" stroke-width="1"/>' for v in range(0, 100_001, 25_000))
+    for i, (k, lo, mid, hi) in enumerate(r):
+        y = 26 + i * 53
+        col = BLUE if mid < 20_000 else ORANGE
+        g += f'<rect x="{X(lo) - X0 + 10:.0f}" y="{y - 7}" width="{max(X(hi) - X(lo), 2):.0f}" height="14" rx="7" fill="{BLUE_L if mid < 20_000 else ORANGE_L}"/><circle cx="{X(mid) - X0 + 10:.0f}" cy="{y}" r="12" fill="{col}" stroke="{PAPER}" stroke-width="3"/>'
+        s += lab(128, 320 + y, k, w=600, color=INK)
+    s += svg(X0 - 10, 320, X1 - X0 + 40, 600, g, t("Price range of eleven measures", "Rozpětí ceny jedenácti opatření"))
+    for v in range(0, 100_001, 25_000):
+        s += lab(X(v), 930, n(v), align="center")
+    section("prices", s, notes=t("Each price is the yearly cost of the first third of a measure over the whole basin, divided by the dry days it takes away. For pools it is the first three per cent of the room, which work best. In a single good catchment the price can be a third of this. Barley costs nothing: it earns the farmer slightly more than wheat, but the market for malting barley is limited. Ponds are not groundwater, they only feed the stream below the dam. Low and high are the range of unit prices, not of effects.",
+                                 "Každá cena je roční náklad první třetiny opatření v celém povodí dělený suchými dny, které ubere. U tůní jsou to první tři procenta možného prostoru, která působí nejlépe. V jednom dobrém povodí může být cena třetinová. Ječmen nestojí nic: zemědělci vynese o něco víc než pšenice, trh se sladovnickým ječmenem je ale omezený. Rybníky nejsou podzemní voda, jen dotují tok pod hrází. Nízká a vysoká hodnota je rozpětí jednotkových cen, ne účinku."),
+            source=t("Model runs of single measures; unit prices 2024 from Czech programmes and studies", "Běhy modelu s jednotlivými opatřeními; jednotkové ceny 2024 z českých programů a studií"))
+
+
+def myths():
+    w = Z["km"] / Z["km"].sum()
+    d = lambda k, lv="1.000": float(np.nansum((one["today|0.000|dry"] - one[f"{k}|{lv}|dry"]) * w))  # noqa: E731
+    f = prices.groupby("measure", sort=False).first().price_central
+    s = header(S3, t("Four good ideas do not cure the drying", "Čtyři dobré nápady vysychání nevyléčí"), t("They are worth doing for other reasons, in other places.", "Mají smysl z jiných důvodů a na jiných místech."))
+    rows = [(t("Idea", "Nápad"), t("What it does to small streams", "Co udělá s malými toky"), t("What it is good for", "K čemu je dobrý")),
+            (t("Bends for every straightened stream", "Vrátit meandry všem napřímeným tokům"), t(f"{n(-d('stream'), 0)} more dry days a year: the wet strip on the banks drinks the last drops", f"o {n(-d('stream'), 0)} suchých dní v roce víc: vlhký pás na březích vypije poslední kapky"), t("Fish, floods, clean water, where the stream still flows", "Ryby, povodně a čistota tam, kde tok ještě teče")),
+            (t("Mixed forest for every spruce stand", "Smíšený les místo všech smrčin"), t(f"{n(d('conv'), 0)} dry days less, for {n(f['conv'], 0)} CZK each; studies do not agree on the sign", f"o {n(d('conv'), 0)} dny méně, každý za {n(f['conv'], 0)} Kč; studie se neshodnou ani na znaménku"), t("Forest that survives heat and bark beetle", "Les, který přežije horko a kůrovce")),
+            (t("Soak up all rain from roofs and roads", "Vsáknout všechen déšť ze střech a silnic"), t(f"{n(d('unseal'), 0)} dry days less, for {n(f['unseal'], 0)} CZK each", f"o {n(d('unseal'), 0)} dny méně, každý za {n(f['unseal'], 0)} Kč"), t("Cooler towns, less sewage in rivers after storms", "Chladnější města, méně splašků v řekách po bouřkách")),
+            (t("More ponds on small streams", "Další rybníky na malých tocích"), t("Czech streams dry more often where standing water covers over 0.1 % of the catchment", f"České toky vysychají častěji, kde stojatá voda zabírá přes 0,1{NB}% povodí"), t("Existing ponds that let water out in summer", "Stávající rybníky, které v létě pouštějí vodu"))]
+    s += table(rows, [470, 660, 500], 128, 370, 1664, 26)
+    section("myths", s, notes=t("Dry days are for doing the measure everywhere it fits. The first line surprised us. In the model a restored stream has a wider wet strip, whose plants use water in summer. Measurements on the Teplice stream near Kuzelov agree in sign: after restoration in 2020 the flow did not rise and the pools lose 1.6 litres a second. The plan therefore restores streams only where that costs no living stream. The last line is a finding of the T. G. Masaryk institute from 332 sites; it shows a link, not a cause.",
+                                "Suché dny platí pro opatření provedené všude, kam se vejde. První řádek nás překvapil. V modelu má obnovený tok širší vlhký pás, jehož rostliny v létě spotřebují vodu. Měření na Teplici u Kuželova má stejné znaménko: po revitalizaci v roce 2020 průtok nestoupl a tůně ztrácejí 1,6 litru za sekundu. Plán proto obnovuje toky jen tam, kde to nestojí žádný živý tok. Poslední řádek je zjištění VÚV TGM z 332 míst; ukazuje souvislost, ne příčinu."),
+            source=t("Model, each measure alone at full size. Ponds: Zahrádková et al., VTEI 2015", "Model, každé opatření samostatně v plném rozsahu. Rybníky: Zahrádková a kol., VTEI 2015"))
+
+
+def frontier():
+    s = header(S3, t("Chosen place by place, the same water costs a third", "Při výběru místo po místě stojí stejná voda třetinu"))
+    a = [js(f"plan_most_price{k}") for k in (1, 3000, 6000, 12000, 20000, 35000, 60000)] + [js("plan_most_back")]
+    b = [js(f"plan_most_even{k}") for k in (10, 25, 50, 100)]
+    ax = Axis(0, 22, 90, 122, 90, 1100, 560, 10)
+    g = "".join(f'<line x1="90" x2="1100" y1="{ax.Y(v):.0f}" y2="{ax.Y(v):.0f}" stroke="{RULE}" stroke-width="1"/>' for v in (90, 100, 110, 120))
+    ca, cb = [0] + [q["cost_bn"] for q in a], [0] + [q["cost_bn"] for q in b]
+    da, db = [NOW] + [q["dry"] for q in a], [NOW] + [q["dry"] for q in b]
+    g += f'<path d="{path(cb, db, ax)}" fill="none" stroke="{GREY}" stroke-width="4"/><path d="{path(ca, da, ax)}" fill="none" stroke="{BLUE}" stroke-width="5"/>'
+    g += "".join(f'<circle cx="{ax.X(u):.0f}" cy="{ax.Y(v):.0f}" r="8" fill="{c}" stroke="{PAPER}" stroke-width="2"/>' for q, w, c in ((cb, db, GREY), (ca, da, BLUE)) for u, v in zip(q, w))
+    pl = P["plan"]
+    g += f'<circle cx="{ax.X(pl["cost_bn"]):.0f}" cy="{ax.Y(pl["dry"]):.0f}" r="13" fill="{ORANGE}" stroke="{PAPER}" stroke-width="3"/>'
+    X, Y = 128, 330
+    s += text(X, 280, 1100, t("Dry days a year in small streams, against yearly cost", "Suché dny v roce na malých tocích proti ročním nákladům"), "tag", f"color:{INK}")
+    s += svg(X, Y, 1120, 580, g, t("Two cost curves", "Dvě křivky nákladů"))
+    for v in (90, 100, 110, 120):
+        s += lab(X + 78, Y + ax.Y(v), str(v), align="right")
+    for v in (0, 5, 10, 15, 20):
+        s += lab(X + ax.X(v), Y + 588, n(v) + (NB + t("billion CZK", "mld. Kč") if v == 20 else ""), align="center")
+    s += lab(X + ax.X(cb[3]) + 14, Y + ax.Y(db[3]) - 24, t("the same share of everything everywhere", "všude stejný díl všeho"), w=520, color=INK)
+    s += lab(X + ax.X(ca[6]) - 8, Y + ax.Y(da[6]) + 40, t("chosen by place", "vybrané podle místa"), align="right", w=300, color=DEEP, style="font-weight:600;")
+    s += lab(X + ax.X(pl["cost_bn"]) + 24, Y + ax.Y(pl["dry"]) - 18, t("the plan", "plán"), color=ORANGE, style="font-weight:600;")
+    x = 1320
+    e, q = b[2], a[4]
+    s += text(x, 330, 470, n(e["cost_bn"], 1) + " → " + n(q["cost_bn"], 1), "num b", "font-size:76px", i=2)
+    s += text(x, 425, 470, t(f"billion CZK a year for {n(q['dry'])} dry days instead of {n(NOW)}", f"mld. Kč ročně za {n(q['dry'])} suchých dní místo {n(NOW)}"), i=2)
+    s += text(x, 600, 470, n(P["most_back"]["dry"]), "num o", "font-size:76px", i=3)
+    s += text(x, 695, 470, t(f"dry days stay even with everything that is possible. The 1960s had {n(DAY60)}.", f"suchých dní zůstane, i když se udělá všechno možné. V 60. letech jich bylo {n(DAY60)}."), i=3)
+    section("frontier", s, notes=t("The grey line gives every catchment the same share of every measure, the usual way of spreading a programme. The blue line picks for each catchment what works there. The lower the line, the better. Neither line reaches the 1960s: measures on the land can undo about half of the loss at most. That is why the plan does not try to bring back everything, and why it needs other sources of water too.",
+                                   "Šedá čára dává každému povodí stejný díl každého opatření, jak se programy obvykle rozdělují. Modrá vybírá pro každé povodí to, co tam působí. Čím níž, tím lépe. Ani jedna čára nedosáhne na 60. léta: opatření v krajině mohou napravit nanejvýš asi polovinu ztráty. Proto plán nechce vrátit všechno a potřebuje i jiné zdroje vody."),
+            source=MODEL)
+
+
+def aim():
+    o = np.load(R + "options.npz")
+    pot = pd.read_parquet("data/health/potential_most.parquet").set_index("uid")
+    from voda.model import health as HM
+    cst = np.array([sum(np.nansum(x[i] * (pot[f"{m}_qty"] * pot[f"{m}_annual_central"]).values) for i, m in enumerate(HM.MEASURES)) for x in o["X"]]) / 1e6
+    won = (o["km30"] - one["today|0.000|km30"])[:, ~F].sum(1)
+    c = curve[curve.value > 0]
+    pl = c.iloc[(c.value - 1.5e6).abs().argmin()]
+    same = float(np.interp(pl.cost_mil, cst, won))
+    s = header(S3, t(f"Aimed at living streams, the money goes {n(pl.km_alive / same, 1)} times as far", f"Když se míří na živé toky, peníze vydají {n(pl.km_alive / same, 1)}krát víc"))
+    ax = Axis(0, 1500, 0, 700, 90, 1100, 560, 10)
+    g = "".join(f'<line x1="90" x2="1100" y1="{ax.Y(v):.0f}" y2="{ax.Y(v):.0f}" stroke="{RULE}" stroke-width="1"/>' for v in (0, 200, 400, 600))
+    k = cst <= 1500
+    gx, gy = np.r_[cst[k], 1500], np.r_[won[k], np.interp(1500, cst, won)]
+    k = c.cost_mil <= 1500
+    bx, by = np.r_[0, c.cost_mil[k], 1500], np.r_[0, c.km_alive[k], np.interp(1500, c.cost_mil, c.km_alive)]
+    g += f'<path d="{path(gx, gy, ax)}" fill="none" stroke="{GREY}" stroke-width="4"/><path d="{path(bx, by, ax)}" fill="none" stroke="{BLUE}" stroke-width="5"/>'
+    g += f'<circle cx="{ax.X(pl.cost_mil):.0f}" cy="{ax.Y(pl.km_alive):.0f}" r="13" fill="{ORANGE}" stroke="{PAPER}" stroke-width="3"/>'
+    X, Y = 128, 330
+    s += text(X, 280, 1150, t("Living streams won outside the core area, km, against yearly cost", "Získané živé toky mimo jádrové území, km, proti ročním nákladům"), "tag", f"color:{INK}")
+    s += svg(X, Y, 1120, 580, g, t("Two ways to choose, km won against cost", "Dva způsoby výběru, získané km proti nákladům"))
+    for v in (0, 200, 400, 600):
+        s += lab(X + 78, Y + ax.Y(v), n(v), align="right")
+    for v in (0, 500, 1000, 1500):
+        s += lab(X + ax.X(v), Y + 588, n(v) + (NB + t("million CZK", "mil. Kč") if v == 1500 else ""), align="center")
+    s += lab(X + ax.X(800), Y + ax.Y(np.interp(800, c.cost_mil, c.km_alive)) - 34, t("streams near the edge of life first", "nejdřív toky na hraně života"), align="right", w=520, color=DEEP, style="font-weight:600;")
+    s += lab(X + ax.X(900), Y + ax.Y(np.interp(900, cst, won)) + 40, t("cheap steps everywhere", "levné kroky všude"), w=360, color=INK)
+    s += lab(X + ax.X(pl.cost_mil) + 24, Y + ax.Y(pl.km_alive) + 24, t("the plan", "plán"), color=ORANGE, style="font-weight:600;")
+    x = 1320
+    s += text(x, 330, 470, f"{n(pl.km_alive)}" + NB + "km", "num b", "font-size:76px", i=2)
+    s += text(x, 425, 470, t(f"kept alive for {n(pl.cost_mil)} million CZK a year. The same money in cheap steps everywhere saves {n(same)} km.", f"zůstane živých za {n(pl.cost_mil)} mil. Kč ročně. Stejné peníze v levných krocích všude zachrání {n(same)} km."), i=2)
+    s += text(x, 690, 470, t("A stream dry for 200 days that becomes one dry for 190 is no closer to life. One that goes from 40 to 30 is.", "Tok suchý 200 dní, který bude suchý 190, k životu blíž nemá. Tok, který klesne ze 40 na 30, ano."), i=3)
+    section("aim", s, notes=t("This was the largest gain of the whole search, and it costs nothing: only the question changed. Instead of the cheapest dry day we ask which streams can cross the line of 30 dry days. Every catchment got ten settings, all run through the model, and the plan takes the one that keeps most km alive as long as one more km costs under 1.5 million crowns a year. That price is a choice for people, not for a model: at 3 million the plan would cost 355 million more and save about 145 km more.",
+                              "To byl největší zisk celého hledání a nic nestojí: změnila se jen otázka. Místo nejlevnějšího suchého dne se ptáme, které toky mohou překročit hranici 30 suchých dní. Každé povodí dostalo deset nastavení, všechna proběhla modelem a plán bere to, které udrží nejvíc živých km, dokud další km stojí méně než 1,5 milionu korun ročně. Tu cenu mají zvolit lidé, ne model: při 3 milionech by plán stál o 355 milionů víc a zachránil asi o 145 km víc."),
+            source=MODEL)
+
+
+# ------------------------------------------------------------------ 4 the plan
+costs = cost.groupby("part").sum(numeric_only=True)
+C = cost.mil_a_central
+YEAR, YLO, YHI = float(C.sum()), signs["year_mil_05"], signs["year_mil_95"]
+INV, ILO, IHI = float(cost.invest_mil_central.sum()), signs["invest_mil_05"], signs["invest_mil_95"]
+LKM = float((Z["km30"] - one["today|0.000|km30"])[LIV].sum())
+pc = P["plan"]
+CF = float(np.load(R + "plan_plan.npz")["cost"][:, F].sum() / 1e6)
+CL = float(np.load(R + "plan_plan.npz")["cost"][:, LIV].sum() / 1e6)
+QTY = cost.amount
+
+
+def focusmap():
+    s = header(S4, t(f"{n(FKM, 0)} km of streams can return to the 1960s, more can stay alive", f"{n(FKM, 0)} km toků se může vrátit na stav 60. let, další zůstanou živé"))
+    s += picture("plan", t("Map of the plan by catchment", "Mapa plánu podle povodí"), 128, 262, 930)
+    s += legend(150, 784, [("#1D4F78", t(f"back to the 1960s ({int(F.sum())} catchments)", f"návrat na 60. léta ({int(F.sum())} povodí)")), ("#6FAEDC", t(f"streams kept alive ({int(LIV.sum())})", f"toky udržené živé ({int(LIV.sum())})")),
+                           ("#D9A066", t("soil care first", "nejdřív péče o půdu"))], True, 460, 8)
+    x = 1130
+    for i, (big, d) in enumerate([(n(FKM) + NB + "km", t(f"get back at least nine tenths of what they lost: {n(FOC['today'])} dry days today, {n(FOCP)} with the plan, {n(FOC['ref60'])} in the 1960s. {n(CF)} million CZK a year.",
+                                                         f"dostane zpět aspoň devět desetin ztráty: dnes {n(FOC['today'])} suchých dní, s plánem {n(FOCP)}, v 60. letech {n(FOC['ref60'])}. {n(CF)} mil. Kč ročně.")),
+                                  (n(LKM) + NB + "km", t(f"more stay living streams in {int(LIV.sum())} other catchments. {n(CL)} million CZK a year.", f"dalších toků zůstane živých v {int(LIV.sum())} jiných povodích. {n(CL)} mil. Kč ročně.")),
+                                  (n(NOW) + " → " + n(P["health"]["dry"]), t("dry days on average over all small streams. Most of the basin stays drier than in the 1960s.", "suchých dní v průměru všech malých toků. Většina povodí zůstane sušší než v 60. letech."))]):
+        y = 290 + i * 205
+        s += text(x, y, 660, big, "num" + (" b" if i < 2 else ""), "font-size:72px", i=i + 1) + text(x, y + 84, 660, d, "", "font-size:28px", i=i + 1)
+    section("focus", s, notes=t("The dark catchments are those where at least 90 per cent of the lost dry days can be undone for no more than it costs to rebuild a stream with machines, 320,700 crowns per km and year. Most lie in the flysch hills in the east and on the ridges of the highland. The light blue ones cannot return, but some of their streams can stay under 30 dry days. In the orange ones at least two fifths of the arable land lose more soil than the decree allows. Grey areas get the cheap steps only where they help.",
+                                "Tmavá povodí jsou ta, kde lze napravit aspoň 90 procent přibylých suchých dní nejvýš za cenu, kterou stojí přestavba toku stroji, 320 700 Kč na km a rok. Většina leží ve flyši na východě a na hřbetech vrchoviny. Světle modrá se vrátit nemohou, ale část jejich toků zůstane pod 30 suchými dny. V oranžových ztrácejí aspoň dvě pětiny orné půdy víc, než připouští vyhláška. Šedé plochy dostanou jen levné kroky tam, kde pomohou."),
+            source=MODEL)
+
+
+def moves():
+    q = QTY
+    ha = lambda *k: n(round(sum(q[x] for x in k) / 100) * 100) + NB + "ha"  # noqa: E731
+    m = lambda *k: n(sum(C[x] for x in k))  # noqa: E731
+    r = [(t("Move", "Krok"), t("What is done", "Co se udělá"), t("How much", "Kolik"), t("Million CZK a year", "Mil. Kč ročně")),
+         (t("1. Forests that let rain through", "1. Lesy, které propustí déšť"), t("thinning again and again, roads and ditches that no longer drain", "opakované probírky, cesty a příkopy, které neodvodňují"), ha("thin"), m("thin", "roads", "conv")),
+         (t("2. Fields that drink less", "2. Pole, která méně pijí"), t("hedges, spring barley for part of the winter wheat", "větrolamy, jarní ječmen místo části ozimé pšenice"), ha("hedge", "barley"), m("hedge", "barley")),
+         (t("3. Rain held where it falls", "3. Déšť zadržený, kde spadne"), t("small pools in valley floors, roofs and roads into the ground", "malé tůně v nivách, střechy a silnice do vsaku"), n(q["pools"] / 1e6, 1) + NB + t("mil. m³", "mil. m³"), m("pools", "unseal")),
+         (t("4. Water shared in summer", "4. Voda na léto"), t("ponds feed the stream below, winter water into gravel, fewer wells", "rybníky dotují tok pod hrází, zimní voda do štěrků, méně čerpání"), n((q["winter river water into gravel plains"] + q["pump"]) / 1e6) + NB + t("mil. m³", "mil. m³"), m("winter river water into gravel plains", "water let out of ponds", "pump")),
+         (t("5. Phosphorus out of sewage", "5. Fosfor ven ze splašků"), t("dosing salts at places under 20,000 people", "srážení na čistírnách v obcích do 20 000 lidí"), n(q["phosphorus dosing at small plants"] / 1e6, 2) + NB + t("mil. people", "mil. lidí"), m("phosphorus dosing at small plants")),
+         (t("6. Soil kept on the field", "6. Půda, která zůstane na poli"), t("care on every field over 9 t/ha, drain outlets held back", "péče na každém poli nad 9 t/ha, přiškrcené drenáže"), ha("care"), m("care", "drains")),
+         (t("7. Rivers with room", "7. Řeky s prostorem"), t("wood and beavers, 300 km rebuilt, ten weirs, flood plain opened", "dřevo a bobři, 300 km přestavěno, deset jezů, otevřená niva"), n(2300) + NB + "km", m("streams helped with wood and beavers", "streams rebuilt", "weirs passable", "flood plain opened")),
+         (t("8. Trees along bare banks", "8. Stromy na holých březích"), t("ten metres on both sides", "deset metrů po obou stranách"), n(5840) + NB + "km", m("trees along bare banks"))]
+    s = header(S4, t("The plan has eight moves", "Plán má osm kroků"))
+    s += table(r, [470, 740, 210, 200], 128, 250, 1664, 26, align="llrr")
+    s += text(128, 872, 1664, t(f"Together {n(YEAR / 1000, 1)} billion CZK a year", f"Dohromady {n(YEAR / 1000, 1)} mld. Kč ročně"), "", f"font-weight:600;color:{INK}")
+    section("moves", s, notes=t("Moves one to four are for water, five and six for purity and soil, seven and eight for room, shade and life. Amounts are by 2050. In the catchments that return to the 1960s, move one to three go up to what is technically possible; elsewhere no further than we think owners, forest age and markets allow by 2050. Thinned hectares and hedge hectares are areas affected, not areas lost. Barley costs nothing. The next slides show where each move goes.",
+                                "Kroky jedna až čtyři jsou pro vodu, pět a šest pro čistotu a půdu, sedm a osm pro prostor, stín a život. Množství jsou do roku 2050. V povodích, která se vrátí na 60. léta, jdou kroky jedna až tři až na technickou mez; jinde jen kam podle nás do roku 2050 dovolí vlastníci, věk lesa a trh. Hektary probírek a větrolamů jsou ovlivněné plochy, ne zabrané. Ječmen nestojí nic. Další snímky ukazují, kam který krok patří."),
+            source=t("Own plan; unit prices 2024. Whole basin, foreign part included", "Vlastní plán; jednotkové ceny 2024. Celé povodí včetně zahraniční části"))
+
+
+LN = {"river plain": t("River plains", "Říční roviny"), "lowland fields": t("Lowland fields", "Nížinná pole"), "flysch hills": t("Flysch hills", "Flyšové pahorky"), "highland": t("Highland", "Vrchovina"), "wooded mountains": t("Wooded mountains", "Lesnaté hory")}
+LC = {"river plain": "#7FB6DB", "lowland fields": "#EBC27F", "flysch hills": "#B65A2A", "highland": "#C9CFB4", "wooded mountains": "#5F7F5A"}
+
+
+def landscapes():
+    s = header(S4, t("Five landscapes need five different cures", "Pět krajin potřebuje pět různých léčeb"))
+    s += picture("landscape", t("Map of the five landscapes", "Mapa pěti krajin"), 128, 262, 930)
+    tx = {"river plain": t("wells, dikes, straight rivers: {d} more dry days than in the 1960s", "studny, hráze, rovné řeky: o {d} suchých dní víc než v 60. letech"),
+          "lowland fields": t("bare streams, most phosphorus: {p} of the area over the limit", "holé toky, nejvíc fosforu: nad limitem {p} plochy"),
+          "flysch hills": t("steep fields lose {l} t of soil per ha; best place to win streams back", "příkrá pole ztrácejí {l} t půdy z ha; tady se toky vracejí nejsnáz"),
+          "highland": t("thin soil on hard rock, {d} more dry days", "mělká půda na tvrdé skále, o {d} suchých dní víc"),
+          "wooded mountains": t("still the healthiest part: keep it so", "stále nejzdravější část: udržet")}
+    for i, k in enumerate(LN):
+        q, y = land.loc[k], 290 + i * 120
+        s += box(1110, y + 4, 30, 92, LC[k], i + 1, "6px")
+        s += text(1164, y - 4, 630, LN[k] + f' <span style="font-weight:400;color:{MUTED}">{n(q.km2)}{NB}km²</span>', "", f"font-size:30px;font-weight:600;color:{INK}", i=i + 1)
+        s += text(1164, y + 38, 630, tx[k].format(d=n(q.dry_today - q.dry_1960s), p=pct(100 * q.tp_over), l=n(q.loss_t_ha)), "sm", i=i + 1)
+    section("landscapes", s, notes=t("Every catchment belongs to one of five groups by its rock, relief and land cover. The table on the next slide gives the recipe for each. The highland is the largest part and the hardest: thin soils on granite and gneiss hold little groundwater, so measures win few days there. The flysch hills in the east lose most soil and give the best return for water.",
+                                     "Každé povodí patří podle horniny, reliéfu a krajinného pokryvu do jedné z pěti skupin. Tabulka na dalším snímku dává recept pro každou. Vrchovina je největší a nejtěžší: mělké půdy na žule a rule drží málo podzemní vody, takže opatření tam získají málo dní. Flyšové pahorky na východě ztrácejí nejvíc půdy a pro vodu dávají nejlepší výnos."),
+            source=t("Own grouping by rock, relief and land cover. Soil and straightening: Czech part", "Vlastní rozdělení podle hornin, reliéfu a pokryvu. Půda a napřímení: česká část"))
+
+
+def recipes():
+    q = land
+    c = lambda k, *m: sum(float(q.loc[k, f"c_{a}"]) for a in m)  # noqa: E731
+    first = {"river plain": t("Fewer wells, winter water into gravel, dikes opened, weirs passable", "Méně čerpání, zimní voda do štěrků, otevřené hráze, průchodné jezy"),
+             "lowland fields": t("Phosphorus dosing, trees and hedges, wet strips by the streams", "Srážení fosforu, stromy a větrolamy, mokré pásy u toků"),
+             "flysch hills": t("Soil care on steep fields, thinning, forest roads, pools off the slides", "Péče o půdu na svazích, probírky, lesní cesty, tůně mimo sesuvy"),
+             "highland": t("Ponds that feed streams, village sewage, drain outlets, thinning", "Rybníky dotující toky, splašky z vesnic, drenáže, probírky"),
+             "wooded mountains": t("Protect living streams, forest roads, few new takes", "Chránit živé toky, lesní cesty, žádné velké nové odběry")}
+    rows = [(t("Landscape", "Krajina"), t("What comes first", "Co přijde první"), t("Dry days: 1960s, today, plan", "Suché dny: 60. léta, dnes, plán"), t("Back to 1960s, km", "Návrat na 60. léta, km"), t("Mil. CZK a year", "Mil. Kč ročně"))]
+    for k in LN:
+        r = q.loc[k]
+        rows.append((LN[k], first[k], f"{n(r.dry_1960s)}, {n(r.dry_today)}, {n(r.dry_plan)}", n(r.focus_km), n(r.cost_mil)))
+    s = header(S4, t("Each landscape gets its own recipe", "Každá krajina má svůj recept"))
+    s += table(rows, [250, 700, 290, 180, 180], 128, 290, 1664, 26, align="llrrr")
+    section("recipes", s, notes=t("Costs hold everything that can be placed on the map: water, soil, dosing, streams, flood plain and trees. Weirs, winter water and ponds come on top. The average hides large differences: in the highland 124 of 133 dry days stay, but single headwaters there do return. Forest roads matter in the flysch, where water runs off fast through a thin cover; in the highland they win little.",
+                                  "Náklady obsahují vše, co lze umístit na mapu: vodu, půdu, srážení, toky, nivy a stromy. Jezy, zimní voda a rybníky se přičtou. Průměr skrývá velké rozdíly: ve vrchovině většina suchých dní zůstane, ale jednotlivé pramenné oblasti se tam vrátí. Lesní cesty jsou důležité ve flyši, kde voda rychle odtéká tenkým pokryvem; ve vrchovině získají málo."),
+            source=MODEL)
+
+
+def pondslide():
+    a, lo, hi = ponds.loc["central"], ponds.loc["low"], ponds.loc["high"]
+    s = header(S4, t(f"Existing ponds can keep {n(a.alive_km)} km of streams alive", f"Stávající rybníky udrží živých {n(a.alive_km)} km toků"),
+               t("No new ponds: a small outlet, and a trickle let out on dry days.", "Žádné nové rybníky: malá výpust a tenký pramínek v suchých dnech."))
+    g = f'<path d="M0 150 L150 150 Q230 330 420 330 L600 330 L600 150 Z" fill="none"/><path d="M60 170 L560 170 L560 330 L420 330 Q230 330 150 230 Q110 180 60 170 Z" fill="{BLUE_L}"/>'
+    g += f'<path d="M60 170 L560 170 L560 196 L118 196 Q92 178 60 170 Z" fill="{BLUE}"/>'
+    g += f'<path d="M0 140 Q60 160 90 184 Q190 330 420 338 L640 338 L1000 420 L1000 470 L0 470 Z" fill="#CBBE9F"/>'
+    g += '<path d="M548 338 L590 130 L640 130 L720 356 Z" fill="#8A7650"/>'
+    g += f'<path d="M540 318 L700 342" stroke="{INK}" stroke-width="12" fill="none"/><path d="M700 344 Q800 368 1000 414" stroke="{BLUE}" stroke-width="12" fill="none"/>'
+    g += "".join(f'<path d="M{x} {y} L{x} {y - 74}" stroke="#7A5A3A" stroke-width="8"/><circle cx="{x}" cy="{y - 96}" r="42" fill="#5F7F5A"/>' for x, y in ((800, 372), (890, 392), (970, 410)))
+    s += svg(128, 350, 1000, 470, g, t("Section through a pond, its dam and the stream below", "Řez rybníkem, hrází a tokem pod ní"))
+    s += lab(270, 535, t("at most 30 cm lower", "nejvýš o 30 cm níž"), color="#FFFFFF", style="font-weight:600;")
+    s += lab(700, 460, t("dam", "hráz"), color=INK) + lab(830, 790, t(f"about {n(a.alive_ls, 1)} litres a second", f"asi {n(a.alive_ls, 1)} litru za sekundu"), color=INK, style="font-weight:600;", w=320)
+    x = 1200
+    for i, (big, d) in enumerate([(n(a.alive_dams), t(f"ponds of {n(2084)} on small streams are large enough and have a stream worth it below", f"z {n(2084)} rybníků na malých tocích je dost velkých a má pod hrází tok, který za to stojí")),
+                                  (n(a.alive_cost_mil) + NB + t("mil. CZK", "mil. Kč"), t("a year with pay for the fish farmers: cheaper than any other water", "ročně i s náhradou rybářům: levnější než jakákoli jiná voda")),
+                                  (f"{n(lo.alive_km)}–{n(hi.alive_km)}" + NB + "km", t("is the range, depending on how much the bed soaks up", "je rozpětí podle toho, kolik vsákne koryto"))]):
+        y = 350 + i * 165
+        s += text(x, y, 590, big, "num b", "font-size:64px", i=i + 1) + text(x, y + 72, 590, d, "", "font-size:26px", i=i + 1)
+    section("ponds", s, notes=t("New idea of this study. For every pond dam we followed the stream down to the next dam and asked the model how many days it stays dry after the other measures. The trickle has to fill the bed, feed the bank trees and last until 30 dry days remain. Losses are assumed, 0.5 to 4 litres a second per km. In a creek in California a trickle of 14 litres a second for a month from a pond raised the survival of young salmon by a fifth. It does not bring groundwater back, and today's permits ask only that a pond passes on what flows in. Test on ten ponds first.",
+                                "Nový nápad této studie. Od každé hráze jsme sledovali tok k další hrázi a ptali se modelu, kolik dní zůstane suchý po ostatních opatřeních. Pramínek musí naplnit koryto, napojit stromy na břehu a vydržet, dokud nezbude 30 suchých dní. Ztráty jsou předpoklad, 0,5 až 4 litry za sekundu na km. V jednom kalifornském potoce zvýšilo 14 litrů za sekundu z nádrže po dobu měsíce přežití mladých lososů o pětinu. Podzemní vodu to nevrátí a dnešní povolení chtějí jen, aby rybník pustil dál, co přitéká. Nejdřív vyzkoušet na deseti rybnících."),
+            source=t("Mapped ponds, model, own estimate of losses. California: Rossi et al. 2023", "Mapované rybníky, model, vlastní odhad ztrát. Kalifornie: Rossi a kol. 2023"))
+
+
+def winter():
+    w = pd.read_csv(H + "winterwater/totals.csv")
+    w = w[w.run == "obs"].set_index("case")
+    c = C["winter river water into gravel plains"]
+    s = header(S4, t("Winter rivers can fill the gravel under the plains", "Zimní řeky mohou plnit štěrky pod rovinami"), t("A savings account for water: paid in from November to April, drawn in August.", "Vodní spoření: vklad od listopadu do dubna, výběr v srpnu."))
+    g = f'<rect x="0" y="120" width="1100" height="300" fill="#D8CBA8"/><path d="M0 250 Q300 215 560 190 Q800 225 1100 262 L1100 420 L0 420 Z" fill="{BLUE_L}"/><rect x="0" y="380" width="1100" height="40" fill="#8A7E6A"/>'
+    g += f'<path d="M70 110 L240 110 L215 190 L95 190 Z" fill="{BLUE}"/><path d="M470 108 L690 108 L672 140 L488 140 Z" fill="{BLUE}"/>'
+    g += f'<path d="M230 92 L478 92" stroke="{INK}" stroke-width="6" fill="none"/><path d="M478 80 L500 92 L478 104 Z" fill="{INK}"/>'
+    g += "".join(f'<path d="M{x} 146 L{x} 184" stroke="{DEEP}" stroke-width="5"/><path d="M{x - 9} 180 L{x} 198 L{x + 9} 180 Z" fill="{DEEP}"/>' for x in (520, 580, 640))
+    g += f'<path d="M860 330 Q520 360 262 210" stroke="{DEEP}" stroke-width="6" fill="none" stroke-dasharray="14 10"/><path d="M246 222 L240 196 L268 204 Z" fill="{DEEP}"/>'
+    s += svg(128, 380, 1100, 420, g, t("River, soaking basin and gravel aquifer", "Řeka, vsakovací nádrž a štěrková zvodeň"))
+    s += lab(148, 470, t("river", "řeka"), w=120, color=INK) + lab(400, 446, t("winter", "zima"), color=INK, w=160) + lab(720, 470, t("soaking basin", "vsakovací nádrž"), color=INK, w=300) + lab(760, 690, t("groundwater in gravel", "podzemní voda ve štěrku"), color=INK, w=360) + lab(330, 700, t("back to the river in summer", "v létě zpět do řeky"), color=INK, w=380)
+    x = 1290
+    a, lo, hi = w.loc["central"], w.loc["low"], w.loc["high"]
+    for i, (big, d) in enumerate([(n(a.held_mean_mil_m3) + NB + t("mil. m³", "mil. m³"), t(f"held on average ({n(lo.held_mean_mil_m3)}–{n(hi.held_mean_mil_m3)}), through {n(a.basin_ha)} ha of basins", f"zadrženo v průměru ({n(lo.held_mean_mil_m3)}–{n(hi.held_mean_mil_m3)}) přes {n(a.basin_ha)} ha nádrží")),
+                                  (n(a.summer_return_m3s, 1) + NB + "m³/s", t("flows back in summer; the rivers carry 18 in the driest days", "se vrací v létě; v nejsušších dnech tečou řekami 18")),
+                                  (n(c) + NB + t("mil. CZK", "mil. Kč"), t("a year at the average price of eleven such works abroad; Czech pilots cost far more", "ročně při průměrné ceně jedenácti staveb v zahraničí; české pilotní projekty jsou mnohem dražší"))]):
+        y = 350 + i * 165
+        s += text(x, y, 510, big, "num b", "font-size:60px", i=i + 1) + text(x, y + 68, 510, d, "", "font-size:26px", i=i + 1)
+    section("winter", s, notes=t("In winter the big rivers carry water nobody needs. The plan takes 49 million cubic metres a winter, a quarter of what flows above the median, and lets it soak into the gravel along the Morava, Becva, Svratka, Dyje and Jevisovka. In six future climates it holds 31 to 36 million, so it hardly depends on the scenario. Karany near Prague has done it since the 1960s. The price is the weakest number here: 24 US cents per cubic metre is the mean of eleven infiltration schemes abroad. A single pilot should come first.",
+                                 "V zimě velké řeky nesou vodu, kterou nikdo nepotřebuje. Plán bere 49 milionů m³ za zimu, čtvrtinu toho, co teče nad mediánem, a nechá ji vsáknout do štěrků podél Moravy, Bečvy, Svratky, Dyje a Jevišovky. V šesti budoucích klimatech udrží 31 až 36 milionů, na scénáři tedy skoro nezávisí. Káraný u Prahy to dělá od 60. let. Cena je tu nejslabší číslo: 24 amerických centů za m³ je průměr jedenácti vsakovacích staveb v zahraničí. Začít se má jedním pilotním místem."),
+            source=t("Own calculation from daily flows and the gravel map. Price: Ross 2022 (search extract)", "Vlastní výpočet z denních průtoků a mapy štěrků. Cena: Ross 2022 (výtah z vyhledávače)"))
+
+
+def rivers():
+    s = header(S4, t("Ten weirs open three and a half times more river to fish", "Deset jezů otevře rybám třiapůlkrát víc řek"))
+    s += picture("rivers", t("Map of rivers joined to the Danube today and with ten weirs passable", "Mapa řek spojených s Dunajem dnes a po zprůchodnění deseti jezů"), 128, 262, 930)
+    s += legend(150, 790, [("#1D4F78", t(f"joined to the Danube today, {KM_DANUBE} km", f"dnes spojené s Dunajem, {KM_DANUBE} km")), (ORANGE, t(f"joined with ten weirs passable, +{KM_WEIRS} km", f"po zprůchodnění deseti jezů, +{KM_WEIRS} km"))], True, 600, 8)
+    x = 1130
+    s += text(x, 290, 660, t("The same care for small streams", "Stejná péče o malé toky"), "tag")
+    s += text(x, 335, 660, t(f"{n(2300)} km of straight streams get wood, stones, beavers and, for 300 km, a new bed.", f"{n(2300)} km napřímených toků dostane dřevo, kameny, bobry a na 300 km nové koryto."), i=2)
+    s += text(x, 480, 660, "321 → 2" + NB + "km", "num b", "font-size:80px", i=3)
+    s += text(x, 580, 660, t("of living streams lost to the work: spread evenly it costs 321 km, because wet banks drink in summer. Placed where streams still flow well, it costs 2.", "živých toků by práce stála: při rovnoměrném rozložení 321 km, protože mokré břehy v létě pijí. Na místech, kde toky ještě dobře tečou, 2 km."), i=3)
+    s += text(x, 800, 660, t("Order of the weirs matters: from the mouth upwards.", "Na pořadí jezů záleží: od ústí nahoru."), i=4)
+    section("rivers", s, notes=t("The count holds rivers with more than 50 square kilometres of catchment in the Czech part. Dots are barriers without a known fish pass. The largest step is the weir at Kromeriz-Strz with 81 km, then river km 98 with 50 and Hodonin with 35. The heights of the weirs are assumed, 2.5 metres. The second finding is ours and new: a restored stream has a wide wet strip that uses water, so it should be built where the stream is safe from drying.",
+                                 "Počítají se řeky s povodím nad 50 km² v české části. Tečky jsou překážky bez známého rybího přechodu. Největší krok je jez Kroměříž-Strž s 81 km, pak říční km 98 s 50 a Hodonín s 35. Výšky jezů jsou předpoklad, 2,5 metru. Druhé zjištění je naše a nové: obnovený tok má široký vlhký pás, který spotřebuje vodu, a má se proto stavět tam, kde toku vyschnutí nehrozí."),
+            source=t("Mapped barriers (ZABAGED, DIBAVOD), own network analysis; model", "Mapované překážky (ZABAGED, DIBAVOD), vlastní analýza sítě; model"))
+
+
+def villages():
+    d = ptab
+    ax = Axis(0, 1, 0.03, 0.62, 60, 560, 500, 10)
+    ly = lambda v: ax.Y0 - (np.log(v) - np.log(0.03)) / (np.log(0.62) - np.log(0.03)) * (ax.Y0 - ax.Y1)  # noqa: E731
+    g = f'<line x1="60" x2="560" y1="{ly(.15):.0f}" y2="{ly(.15):.0f}" stroke="{ORANGE}" stroke-width="2" stroke-dasharray="8 6"/>'
+    for a, b in zip(d.obs_a, d.obs_b):
+        g += f'<path d="M60 {ly(a):.0f} L560 {ly(b):.0f}" stroke="{BLUE if b < a else ORANGE}" stroke-width="2" opacity="0.4"/>'
+    ma, mb = d.obs_a.median(), d.obs_b.median()
+    g += f'<path d="M60 {ly(ma):.0f} L560 {ly(mb):.0f}" stroke="{DEEP}" stroke-width="7"/>'
+    nt = nutr
+    s = header(S4, t("Phosphorus from villages is the fix with the best proof", "Fosfor z vesnic je náprava s nejlepším důkazem"))
+    s += text(128, 270, 760, t("Phosphorus at 58 river sites, mg/l", "Fosfor na 58 říčních profilech, mg/l"), "tag", f"color:{INK}")
+    s += svg(190, 310, 620, 520, g, t("Phosphorus before and after 2004", "Fosfor před rokem 2004 a po něm"))
+    for v in (0.05, 0.15, 0.5):
+        s += lab(236, 310 + ly(v), n(v, 2), align="right")
+    s += lab(250, 850, "2002–2004", align="center") + lab(750, 850, "2007–2008", align="center") + lab(770, 310 + ly(mb), t(f"median {n(mb, 2)}", f"medián {n(mb, 2)}"), color=DEEP, style="font-weight:600;")
+    s += lab(500, 310 + ly(.15) - 20, t("limit", "limit"), color=ORANGE)
+    x = 1040
+    s += text(x, 290, 750, t("What happened once", "Co se už jednou stalo"), "tag")
+    s += text(x, 330, 750, t(f"Sewage works cut their phosphorus from {n(ptest['discharge_a'])} to {n(ptest['discharge_b'])} tonnes a year. It fell in the rivers at 54 of 58 sites, by a third. The model, never fitted to this, gives {pct(100 * (1 - ptest['median_ratio_model']))}: it is cautious.",
+                             f"Čistírny snížily fosfor ze {n(ptest['discharge_a'])} na {n(ptest['discharge_b'])} tun ročně. V řekách klesl na 54 z 58 profilů, asi o třetinu. Model, na to nikdy nenastavený, dává {pct(100 * (1 - ptest['median_ratio_model']))}: je opatrný."), "", "font-size:28px", i=2)
+    s += text(x, 560, 750, t("What is left to do", "Co zbývá"), "tag")
+    s += text(x, 600, 750, t(f"Dosing salts at places under 20,000 people: {n(signs['people_dosing'] / 1e6, 2)} million people, {n(C['phosphorus dosing at small plants'])} million CZK a year. Area over the limit: {pct(nt.loc[('today', 'central'), 'tp_expected'])} → {pct(nt.loc[('dosing', 'central'), 'tp_expected'])}.",
+                             f"Srážení v obcích do 20 000 lidí: {n(signs['people_dosing'] / 1e6, 2)} mil. lidí, {n(C['phosphorus dosing at small plants'])} mil. Kč ročně. Plocha nad limitem: {pct(nt.loc[('today', 'central'), 'tp_expected'])} → {pct(nt.loc[('dosing', 'central'), 'tp_expected'])}."), "", "font-size:28px", i=3)
+    s += text(x, 790, 750, t("Measure outflows first. Our list of the best 180 places is only twice as good as chance.", "Nejdřív změřit výtoky. Náš seznam 180 nejlepších míst je jen dvakrát lepší než náhoda."), "", "font-size:28px", i=4)
+    section("villages", s, notes=t("The left chart is measurement, each thin line one river site, the thick one the median. Discharge fell by 44 per cent when large works got phosphorus removal; two dry years at the end make the fall in the rivers look smaller. The model ranks the sites well by level, but it does not say well which site will improve most, so money should follow samples from the outflow, not our list. The new European directive on urban waste water asks for phosphorus removal at works over 150,000 people and, in sensitive areas, over 10,000, so it will not reach most villages.",
+                                   "Levý graf je měření, každá tenká čára jeden profil, silná je medián. Vypouštění kleslo o 44 procent, když velké čistírny dostaly odstraňování fosforu; dva suché roky na konci pokles v řekách zmenšují. Model dobře řadí profily podle úrovně, ale špatně říká, který se zlepší nejvíc, proto mají peníze jít za vzorky z výtoků, ne za naším seznamem. Nová evropská směrnice o městských odpadních vodách chce odstraňování fosforu na čistírnách nad 150 000 obyvatel a v citlivých oblastech nad 10 000, většiny vesnic se tedy nedotkne."),
+            source=t("Povodí Moravy open data; model. Expected share of area over 0.15 mg/l", "Otevřená data Povodí Moravy; model. Očekávaný podíl plochy nad 0,15 mg/l"))
+
+
+# ------------------------------------------------------------------ 5 what it brings
+def report():
+    nt = nutr.tp_expected
+    v = lambda c, e="central": nt.loc[(c, e)]  # noqa: E731
+    pa = ponds.alive_km
+    soil = 8.9
+    rows = [(t("Sign", "Znak"), t("Measure", "Měřítko"), t("Today", "Dnes"), t("With the plan", "S plánem"), t("Weak to strong effect", "Slabý až silný účinek")),
+            (t("Water", "Voda"), t("living small streams, km (1960s: " + n(ALIVE60) + ")", "živé malé toky, km (60. léta: " + n(ALIVE60) + ")"), n(ALIVE), n(ALIVEP + pa["central"]), f"{n(EFFL['alive'] + pa['low'])} – {n(EFFH['alive'] + pa['high'])}"),
+            ("", t("dry days in the core area (1960s: " + n(FOC["ref60"]) + ")", "suché dny v jádrovém území (60. léta: " + n(FOC["ref60"]) + ")"), n(FOC["today"]), n(FOC["dry"]), f"{n(EFFL['focus'])} – {n(EFFH['focus'])}"),
+            (t("Purity", "Čistota"), t("area over the phosphorus limit", "plocha nad limitem fosforu"), pct(v("today")), pct(v("plan")), f"{pct(v('plan', 'low'))} – {pct(v('plan', 'high'))}"),
+            ("", t("area over the nitrate limit", "plocha nad limitem dusičnanů"), pct(nutr.no3_expected[("today", "central")]), pct(nutr.no3_expected[("plan", "central")]), f"{pct(nutr.no3_expected[('plan', 'low')])} – {pct(nutr.no3_expected[('plan', 'high')])}"),
+            (t("Soil", "Půda"), t("loss from arable land, t/ha a year", "ztráta z orné půdy, t/ha za rok"), n(soil, 1), n(soil * signs["soil_left_central"], 1), f"{n(soil * signs['soil_left_low'], 1)} – {n(soil * signs['soil_left_high'], 1)}"),
+            (t("Room", "Prostor"), t("river joined to the Danube, km", "řeky spojené s Dunajem, km"), n(KM_DANUBE), n(KM_DANUBE + KM_WEIRS), t("counted on the map", "počítáno na mapě")),
+            (t("Life", "Život"), t("water bodies in good state", "vodní útvary v dobrém stavu"), pct(12), t("more, not predicted", "víc, nepředpovídáme"), t("follows with years of delay", "přijde se zpožděním let"))]
+    s = header(S5, t("All five signs improve, none becomes perfect", "Zlepší se všech pět znaků, dokonalý nebude žádný"))
+    s += table(rows, [160, 660, 200, 270, 330], 128, 270, 1664, 28, align="llrrr")
+    section("report", s, notes=t("Weak to strong effect means that every measure works at the lower or the upper end of what studies report, with the same amounts and the same money. For phosphorus the numbers are the expected share of the area when the error of each single prediction, a factor of two, is taken into account. The ponds are added to the living streams. We do not predict the ecological state: it depends on poisons, on what can migrate back and on time. Studies see fish react within a few years, insects later.",
+                                 "Slabý až silný účinek znamená, že každé opatření působí na dolním nebo horním okraji toho, co uvádějí studie, při stejných množstvích a penězích. U fosforu jde o očekávaný podíl plochy se započtenou chybou jednotlivých předpovědí, tedy faktorem dva. K živým tokům jsou přičteny rybníky. Ekologický stav nepředpovídáme: závisí na jedech, na tom, co se může vrátit, a na čase. Ryby podle studií reagují během několika let, hmyz později."),
+            source=t("Model, climate of 2011–2025; nutrients: relation fitted to 253 streams", "Model, klima let 2011–2025; živiny: vztah odvozený z 253 toků"))
+
+
+def versions():
+    r = pd.read_csv(R + "robust.csv")
+    r = r[r.plan == "plan"].set_index("set")
+    nm = dict(main=t("main version", "hlavní verze"), split=t("fitted to other years", "nastavená na jiné roky"), norain=t("no path for heavy rain", "bez cesty pro přívalový déšť"), older=t("older fit", "starší nastavení"))
+    lo, hi = (r.focus_today - r.focus_plan).min(), (r.focus_today - r.focus_plan).max()
+    s = header(S5, t(f"The gain of {n(lo)} to {n(hi)} days holds in four versions of the model", f"Zisk {n(lo)} až {n(hi)} dní platí ve čtyřech verzích modelu"))
+    x0, x1 = 60, 110
+    X = lambda v: 560 + (v - x0) / (x1 - x0) * 1000  # noqa: E731
+    s += text(128, 270, 1400, t("Dry days a year in the core area", "Suché dny v roce v jádrovém území"), "tag", f"color:{INK}")
+    g = "".join(f'<line x1="{X(v) - 540:.0f}" x2="{X(v) - 540:.0f}" y1="0" y2="400" stroke="{RULE}" stroke-width="1"/>' for v in range(x0, x1 + 1, 10))
+    for i, k in enumerate(nm):
+        q, y = r.loc[k], 50 + i * 100
+        a, b, c = (X(q[z]) - 540 for z in ("focus_1960s", "focus_plan", "focus_today"))
+        g += f'<line x1="{b:.0f}" x2="{c:.0f}" y1="{y}" y2="{y}" stroke="{BLUE_L}" stroke-width="10"/><line x1="{a:.0f}" x2="{a:.0f}" y1="{y - 26}" y2="{y + 26}" stroke="{INK}" stroke-width="5"/>'
+        g += f'<circle cx="{c:.0f}" cy="{y}" r="14" fill="{ORANGE}" stroke="{PAPER}" stroke-width="3"/><circle cx="{b:.0f}" cy="{y}" r="14" fill="{BLUE}" stroke="{PAPER}" stroke-width="3"/>'
+        s += lab(128, 340 + y, nm[k], w=400, color=INK)
+    s += svg(540, 340, 1100, 410, g, t("Today, plan and 1960s in four model versions", "Dnešek, plán a 60. léta ve čtyřech verzích modelu"))
+    for v in range(x0, x1 + 1, 10):
+        s += lab(X(v), 770, str(v), align="center")
+    s += legend(560, 290, [(ORANGE, t("today", "dnes")), (BLUE, t("with the plan", "s plánem")), (INK, t("1960s", "60. léta"))], False, 900, 40)
+    s += text(128, 815, 1660, t(f"Full return is less certain: at least nine tenths of the loss is undone on {n(r.km_back.min(), 0)} to {n(r.km_back.max(), 0)} km. Living streams won: {n((r.alive_plan - r.alive_today).min())} to {n((r.alive_plan - r.alive_today).max())} km.",
+                                f"Úplný návrat je méně jistý: aspoň devět desetin ztráty se napraví na {n(r.km_back.min(), 0)} až {n(r.km_back.max(), 0)} km. Získané živé toky: {n((r.alive_plan - r.alive_today).min())} až {n((r.alive_plan - r.alive_today).max())} km."), i=5)
+    section("robust", s, notes=t("The plan was tuned with one set of parameters. Three other sets, fitted to other years or without one of the runoff paths, were then given the same plan. They disagree about how dry today is in a single catchment, by four to five days, but agree on what the plan wins. A plan tuned to one model always looks a little better in that model, which is why we quote the range. With weak effects of the measures the full return shrinks further.",
+                                 "Plán byl vyladěn s jednou sadou parametrů. Tři jiné sady, nastavené na jiné roky nebo bez jedné z cest odtoku, pak dostaly stejný plán. Neshodnou se o čtyři až pět dní na tom, jak suché je dnes jednotlivé povodí, ale shodnou se na tom, co plán získá. Plán vyladěný na jeden model v něm vždy vypadá o něco lépe, proto uvádíme rozpětí. Při slabém účinku opatření se úplný návrat dál zmenší."),
+            source=MODEL)
+
+
+def future():
+    rows = []
+    re = pd.read_parquet("data/model/reaches.parquet").set_index("rid")
+    sm = re.strahler <= 2
+    km = re.length_m[sm] / 1000
+    for i in range(6):
+        d = {k: pd.read_parquet(R + f"full_fut{i}_{k}_reaches.parquet").dry_base.reindex(re.index)[sm] for k in ("today", "health")}
+        rows.append((i, *(float((v * km).sum() / km.sum()) for v in d.values()), *(float(km[v <= 30].sum()) for v in d.values())))
+    f = pd.DataFrame(rows, columns=["i", "now", "plan", "alive_now", "alive_plan"]).sort_values("now")
+    f.to_csv(R + "health_futures.csv", index=False)
+    mm = pd.read_csv("data/results/measure_models.csv")
+    s = header(S5, t(f"The plan wins {n((f.now - f.plan).min())} to {n((f.now - f.plan).max())} days in every future, but cannot stop the climate", f"Plán získá {n((f.now - f.plan).min())} až {n((f.now - f.plan).max())} dny v každé budoucnosti, klima ale nezastaví"))
+    s += text(128, 300, 1000, t("Dry days a year in all small streams, 2041–2070", "Suché dny v roce na všech malých tocích, 2041–2070"), "tag", f"color:{INK}")
+    x0, x1 = 90, 190
+    X = lambda v: (v - x0) / (x1 - x0) * 900 + 20  # noqa: E731
+    g = "".join(f'<line x1="{X(v):.0f}" x2="{X(v):.0f}" y1="0" y2="450" stroke="{RULE}" stroke-width="1"/>' for v in range(100, 191, 20))
+    g += f'<line x1="{X(NOW):.0f}" x2="{X(NOW):.0f}" y1="0" y2="450" stroke="{INK}" stroke-width="3" stroke-dasharray="8 6"/>'
+    for k, q in enumerate(f.itertuples()):
+        y = 40 + k * 74
+        g += f'<line x1="{X(q.plan):.0f}" x2="{X(q.now):.0f}" y1="{y}" y2="{y}" stroke="{BLUE_L}" stroke-width="10"/><circle cx="{X(q.now):.0f}" cy="{y}" r="14" fill="{ORANGE}" stroke="{PAPER}" stroke-width="3"/><circle cx="{X(q.plan):.0f}" cy="{y}" r="14" fill="{BLUE}" stroke="{PAPER}" stroke-width="3"/>'
+        s += lab(128, 370 + y, t(f"climate model {k + 1}", f"klimatický model {k + 1}"), w=260, color=INK)
+    s += svg(400, 370, 950, 455, g, t("Dry days in six climates with and without the plan", "Suché dny v šesti klimatech s plánem a bez něj"))
+    for v in range(100, 191, 20):
+        s += lab(400 + X(v), 845, str(v), align="center")
+    s += legend(400, 335, [(ORANGE, t("without the plan", "bez plánu")), (BLUE, t("with the plan", "s plánem")), (INK, t("today", "dnes"))], False, 900, 40)
+    x = 1420
+    s += text(x, 330, 380, n((f.alive_plan - f.alive_now).min()) + "–" + n((f.alive_plan - f.alive_now).max()) + NB + "km", "num b", "font-size:60px", i=2)
+    s += text(x, 405, 372, t("of streams more stay alive than without the plan", "toků zůstane živých navíc proti stavu bez plánu"), i=2)
+    s += text(x, 560, 380, n(f.alive_plan.min()) + "–" + n(f.alive_plan.max()), "num o", "font-size:60px", i=3)
+    s += text(x, 635, 372, t(f"km alive in all, {n(ALIVE)} today. In most futures the plan only slows the loss.", f"živých km celkem, dnes {n(ALIVE)}. Ve většině budoucností plán ztrátu jen zpomalí."), i=3)
+    section("future", s, notes=t("Six climate runs were chosen to span the range of 68, from slightly wetter to much drier. Orange is today's land and water use in that climate, blue the same climate with the whole plan. The gain is steady because most of what the plan does is to let more rain into the ground. In the driest future the streams end far below today even with the plan. That is the honest limit: the plan buys time and refuges, the rest is decided by emissions.",
+                                 "Šest klimatických běhů bylo vybráno tak, aby pokryly rozpětí všech 68, od mírně vlhčího po mnohem sušší. Oranžová je dnešní krajina a užívání vody v daném klimatu, modrá totéž s celým plánem. Zisk je stálý, protože plán hlavně pouští víc deště do země. V nejsušší budoucnosti skončí toky i s plánem daleko pod dneškem. To je poctivá mez: plán získá čas a útočiště, o zbytku rozhodnou emise."),
+            source=t("Model with six CMIP6 runs; land and water use of today", "Model se šesti běhy CMIP6; dnešní krajina a užívání vody"))
+
+
+def money():
+    s = header(S5, t(f"Health costs {n(YEAR / 1000, 1)} billion crowns a year, {n(round(YEAR / 3.08, -1))} per person", f"Zdraví stojí {n(YEAR / 1000, 1)} mld. korun ročně, {n(round(YEAR / 3.08, -1))} na osobu"))
+    part = [("water", t("water in streams and ground", "voda v tocích a v zemi"), BLUE), ("soil", t("soil care", "péče o půdu"), "#8A7650"), ("shape", t("room for rivers", "prostor pro řeky"), DEEP), ("sewage", t("phosphorus dosing", "srážení fosforu"), ORANGE), ("shade", t("trees on banks", "stromy na březích"), "#5F7F5A"), ("nitrate", t("drain outlets", "drenáže"), GREY)]
+    s += text(128, 270, 900, t("Million CZK a year", "Mil. Kč ročně"), "tag", f"color:{INK}")
+    top = costs.mil_a_central.max()
+    for i, (k, nm, c) in enumerate(sorted(part, key=lambda q: -costs.mil_a_central[q[0]])):
+        v, y = costs.mil_a_central[k], 320 + i * 82
+        s += lab(128, y + 18, nm, w=420, color=INK) + box(540, y, 440 * v / top, 38, c, i, "0 4px 4px 0") + lab(540 + 440 * v / top + 14, y + 19, n(v), color=INK, style="font-weight:600;")
+    x = 1180
+    for i, (big, d) in enumerate([(n(YLO / 1000, 1) + "–" + n(YHI / 1000, 1), t("billion CZK a year is the range when every price may be too low or too high", "mld. Kč ročně je rozpětí, když každá cena může být příliš nízká i vysoká")),
+                                  (n(INV / 1000), t(f"billion CZK has to be invested once ({n(ILO / 1000)}–{n(IHI / 1000)}); the yearly sum holds it already", f"mld. Kč je třeba jednou investovat ({n(ILO / 1000)}–{n(IHI / 1000)}); roční částka je už zahrnuje")),
+                                  (n(CF + CL), t("million CZK a year of it bring back streams or keep them alive", "mil. Kč ročně z toho vrací toky nebo je drží naživu"))]):
+        y = 300 + i * 185
+        s += text(x, y, 610, big, "num" + (" b" if i == 2 else ""), "font-size:72px", i=i + 2) + text(x, y + 84, 610, d, "", "font-size:28px", i=i + 2)
+    section("cost", s, notes=t("Soil care costs most because it needs money every year and touches a third of the arable land; over the long run it pays back in soil. The yearly sum spreads investments over their life at three per cent interest. The range comes from 20,000 draws in which the prices vary on their own between low and high. 3.08 million people live in the basin, foreign parts included. For comparison: the draft plans of the whole Czech Danube basin hold 59 billion CZK for six years, that is almost ten billion a year.",
+                               "Nejdražší je péče o půdu, protože stojí peníze každý rok a týká se třetiny orné půdy; v dlouhém běhu se vrací v půdě. Roční částka rozkládá investice na dobu životnosti při úroku tři procenta. Rozpětí vychází z 20 000 losování, v nichž se ceny pohybují nezávisle mezi nízkou a vysokou. V povodí žije 3,08 milionu lidí včetně zahraničních částí. Pro srovnání: návrhy plánů celého českého povodí Dunaje počítají na šest let s 59 miliardami Kč, tedy skoro deseti miliardami ročně."),
+            source=t("Unit prices 2024 from Czech programmes, studies and tenders; own amounts", "Jednotkové ceny 2024 z českých programů, studií a zakázek; vlastní množství"))
+
+
+def draftplan():
+    s = header(S5, t("The official draft pays for pipes, hardly for rivers", "Úřední návrh platí trubky, řeky skoro ne"))
+    a = [(t("sewage and point sources", "splašky a bodové zdroje"), 77, ORANGE), (t("one reservoir, Vlachovice", "jedna nádrž, Vlachovice"), 20, "#7A5A3A"), (t("rivers and fish passage", "řeky a rybí přechody"), 3, DEEP)]
+    tot = {k: float(costs.mil_a_central[k]) for k in costs.index}
+    b = [(t("phosphorus dosing", "srážení fosforu"), tot["sewage"], ORANGE), (t("water", "voda"), tot["water"], BLUE), (t("soil and drains", "půda a drenáže"), tot["soil"] + tot["nitrate"], "#8A7650"), (t("rivers and trees", "řeky a stromy"), tot["shape"] + tot["shade"], DEEP)]
+    for j, (nm, rows) in enumerate([(t("Draft plan of the whole Czech Danube basin 2027–2033, 59 billion CZK", "Návrh plánu celého českého povodí Dunaje 2027–2033, 59 mld. Kč"), a), (t("Plan of this study, by yearly cost", "Plán této studie podle ročních nákladů"), b)]):
+        y, x, S_ = 330 + j * 215, 128, sum(r[1] for r in rows)
+        s += lab(128, y - 28, nm, w=1500, color=INK, style="font-weight:600;")
+        for i, (k, v, c) in enumerate(rows):
+            w = 1664 * v / S_
+            s += box(x, y, w - 3, 74, c, i)
+            if w > 190:
+                s += lab(x + 16, y + 38, f"{pct(100 * v / S_)} {k}", color="#FFFFFF", w=w - 24, style="font-weight:600;")
+            else:
+                s += lab(x + w - 4, y + 96, f"{pct(100 * v / S_)} {k}", align="right", color=INK, w=600)
+            x += w
+    for i, (h, d) in enumerate([(t("Goals given up", "Vzdané cíle"), t("For 231 of 279 water bodies the draft sets a lower goal.", "Pro 231 z 279 útvarů stanoví návrh mírnější cíl.")),
+                                (t("No sum for fields", "Pole bez částky"), t("Measures on farmland are named, but carry no money.", "Opatření na zemědělské půdě jsou uvedena, ale bez peněz.")),
+                                (t("Half the money for rivers", "Poloviční peníze na řeky"), t("1.6 billion CZK instead of 3.4 in the plan in force.", "1,6 mld. Kč místo 3,4 v platném plánu."))]):
+        s += text(128 + i * 570, 745, 500, h, "tag o", i=i + 4) + text(128 + i * 570, 785, 500, d, "", "font-size:28px", i=i + 4)
+    section("draftplan", s, notes=t("Both bars show shares, not sums: the draft covers a larger area and six years of investment, ours is a yearly cost with upkeep. Sewage works matter, and this study agrees: phosphorus from people is the largest source. But most of that money goes into pipes and new works rather than into the cheap dosing at small ones. The Vlachovice reservoir helps the supply of drinking water, not small streams. Money for rivers and fish passage halves against the plan in force, in which one of sixteen fish passes was finished by 2024.",
+                                    "Oba pruhy ukazují podíly, ne částky: návrh platí pro větší území a šest let investic, náš plán je roční náklad i s údržbou. Čistírny jsou důležité a tato studie souhlasí: fosfor od lidí je největší zdroj. Většina peněz ale jde do kanalizací a nových čistíren, ne do levného srážení na malých. Nádrž Vlachovice pomůže zásobování pitnou vodou, ne malým tokům. Peníze na řeky a rybí přechody klesají na polovinu proti platnému plánu, z něhož byl do roku 2024 dokončen jeden rybí přechod ze šestnácti."),
+            source=t("Draft plan of the Czech Danube basin 2027–2033 (November 2026), own sums", "Návrh plánu české části povodí Dunaje 2027–2033 (listopad 2026), vlastní součty"))
+
+
+# ------------------------------------------------------------------ 6 how to begin
+def start():
+    v = valleys[valleys.abroad < 0.3].copy()
+    v = v[v.catchments >= 3].sort_values("km", ascending=False).head(6)
+    s = header(S6, t("Begin in six valleys, where half of the gain lies", "Začít v šesti údolích, kde leží polovina zisku"))
+    share = v.km.sum() / valleys.km.sum()
+    s = header(S6, t(f"Begin in six groups of valleys: {pct(100 * share)} of the streams that return", f"Začít v šesti skupinách údolí: {pct(100 * share)} toků, které se vrátí"))
+    rows = [(t("Streams", "Toky"), t("Small streams, km", "Malé toky, km"), t("Dry days: today → plan (1960s)", "Suché dny: dnes → plán (60. léta)"), t("Mil. CZK a year", "Mil. Kč ročně"), t("Main steps", "Hlavní kroky"))]
+    nm = dict(thin=t("thinning", "probírky"), pools=t("pools", "tůně"), hedge=t("hedges", "větrolamy"), roads=t("forest roads", "lesní cesty"), pump=t("wells", "studny"), care=t("soil care", "péče o půdu"), conv=t("mixed forest", "smíšený les"), unseal=t("soak-away", "vsak"), stream=t("streams", "toky"), drains=t("drains", "drenáže"))
+    for q in v.itertuples():
+        top = sorted(nm, key=lambda a: -getattr(q, f"c_{a}"))[:3]
+        rows.append((", ".join(x for x in str(q.streams).split(", ") if "rameno" not in x and "kanál" not in x), n(q.km), f"{n(q.today)} → {n(q.plan)} ({n(q.ref)})", n(q.cost_mil), ", ".join(nm[a] for a in top)))
+    s += table(rows, [560, 200, 330, 170, 380], 128, 290, 1664, 26, align="lrrrl")
+    section("start", s, notes=t("Neighbouring catchments that can return were joined into groups. In a group one land consolidation, one forest owner and one stream manager can cover many streams, and the change can be seen in a gauge. The Velicka, part of the first group, was mapped stretch by stretch by the European project DRYvER, so there is a measured start to compare with. In the Kyjovka group the state forests own most of the forest, so there one owner can decide.",
+                                "Sousední povodí, která se mohou vrátit, jsou spojená do skupin. V jedné skupině stačí na mnoho toků jedny pozemkové úpravy, jeden vlastník lesa a jeden správce toku a změna je vidět na vodočtu. Veličku z první skupiny zmapoval úsek po úseku evropský projekt DRYvER, takže existuje měřený začátek pro srovnání. Ve skupině Kyjovky patří většina lesa státním lesům, tam může rozhodnout jeden vlastník."),
+            source=MODEL)
+
+
+def examples():
+    s = header(S6, t("The basin already has proof of what works", "V povodí už je vidět, co funguje"))
+    e = [(t("Brno-Modřice sewage works", "ČOV Brno-Modřice"), "3.5 → 0.5", t("mg/l of ammonium in the river below, after the rebuild of 2001–2003", "mg/l amonných iontů v řece pod čistírnou po přestavbě 2001–2003")),
+         (t("Backwater near Štěpánov", "Rameno u Štěpánova"), "52–98 → 577", t("fish per hectare, five years after it was joined to the Morava again", "ryb na hektar, pět let po opětovném připojení k Moravě")),
+         (t("Side arm Alter Zipf, Austria", "Rameno Alter Zipf, Rakousko"), "974 → 2335", t("fish per hectare, 2012 to 2019; at the mouth nothing changed", "ryb na hektar, 2012 až 2019; u ústí beze změny")),
+         (t("Svratka in Brno", "Svratka v Brně"), "10 → 150", t("young fish at 30 points, 2009 to 2025, after the banks got gravel and bays", "mladých ryb na 30 místech, 2009 až 2025, po úpravě břehů se štěrkem a zátokami")),
+         (t("Brno reservoir", "Brněnská přehrada"), t("40 → 4 mil.", "40 → 4 mil."), t("blue-green algae cells per ml in the mud, after dosing the inflow", "buněk sinic na ml v sedimentu po dávkování na přítoku")),
+         (t("Teplice stream, Kuželov", "Teplice u Kuželova"), "19 → 14 l/s", t("flow did not rise in the first year after new bends: shape is not water", "průtok v prvním roce po revitalizaci nestoupl: tvar není voda"))]
+    for i, (h, big, d) in enumerate(e):
+        x, y = 128 + (i % 3) * 566, 250 + (i // 3) * 330
+        big = big if LANG == "en" else big.replace("3.5", "3,5").replace("0.5", "0,5").replace("2335", "2" + NB + "335")
+        big = big.replace("2335", "2,335")
+        s += f'<div class="card rise" style="--i:{i + 1};position:absolute;left:{x}px;top:{y}px;width:468px;height:236px">\n<h3 style="font-size:28px">{h}</h3>\n<p style="font-family:Fraunces,Georgia,serif;font-size:52px;font-weight:600;line-height:1.1;color:{ORANGE if i == 5 else BLUE}">{big}</p>\n<p class="sm">{d}</p>\n</div>\n'
+    section("examples", s, notes=t("The first case is computed by us from open data and has no doubt attached; the others are values reported by the people who measured them, several of them read only as extracts of their reports, so check the papers before quoting. Only about ten places in the basin have numbers from before and after. That is the real lesson: most restorations were never measured. The last card is a warning, in one dry year and without a control stream.",
+                                   "První případ jsme spočítali z otevřených dat a není o něm pochyb; ostatní jsou hodnoty uváděné těmi, kdo je měřili, několik z nich jsme četli jen jako výtahy zpráv, před citováním je proto třeba ověřit prameny. Jen asi deset míst v povodí má čísla před opatřením i po něm. To je skutečné ponaučení: většinu revitalizací nikdo nezměřil. Poslední karta je varování, z jednoho suchého roku a bez srovnávacího toku."),
+            source=t("ČHMÚ open data; Czech J. Anim. Sci. 2005; LIFE+ March reports; VTEI 2022; press", "Otevřená data ČHMÚ; Czech J. Anim. Sci. 2005; zprávy LIFE+ March; VTEI 2022; tisk"))
+
+
+def failures():
+    s = header(S6, t("Three expensive mistakes should not be repeated", "Tři drahé chyby se nemají opakovat"))
+    e = [(t("Digging out mud while phosphorus flows in", "Těžit bahno, zatímco fosfor přitéká"), t("Plumlov 140, Luhačovice 125 and Olšovec 30 million CZK: algae were back within two to eleven years.", "Plumlov 140, Luhačovice 125 a Olšovec 30 mil. Kč: sinice byly do dvou až jedenácti let zpět."), t("First the inflow, then the mud.", "Nejdřív přítok, pak bahno.")),
+         (t("Side arms without a real flow", "Ramena bez skutečného proudu"), t("Arms opened only at the ends or over a sill near Břeclav and in Slovakia filled with mud.", "Ramena otevřená jen na koncích nebo přes práh u Břeclavi a na Slovensku se zanesla."), t("Lead the river through, not past.", "Vést řeku skrz, ne kolem.")),
+         (t("Restoring without measuring", "Obnovovat bez měření"), t("Of 45 restored places we found, about ten have numbers from before and after.", "Ze 45 nalezených míst má čísla před a po asi deset."), t("Two years of measuring before the first digger.", "Dva roky měření před prvním bagrem."))]
+    for i, (h, d, r) in enumerate(e):
+        x = 128 + i * 566
+        s += f'<div class="card rise" style="--i:{i + 1};position:absolute;left:{x}px;top:290px;width:468px;height:430px">\n<h3>{h}</h3>\n<p style="font-size:28px">{d}</p>\n<p class="tag" style="font-size:28px;margin-top:auto">{r}</p>\n</div>\n'
+    section("failures", s, "", t("Costs are from the press and from project papers. At Plumlov dosing at four inflows has run since 2013 and 2026 was better than the years before, but sewage from villages above still brings too much phosphorus. Olsovec got about 500 kg a year from four villages. A third caution concerns the plan itself: thinning too hard on slopes that slide, or raising groundwater under houses, can do harm; such places were left out using the landslide register.",
+                                  "Náklady jsou z tisku a projektových dokumentů. U Plumlova se od roku 2013 dávkuje na čtyřech přítocích a rok 2026 byl lepší než předchozí, splašky z obcí nad nádrží ale stále nesou příliš fosforu. Olšovec dostával asi 500 kg ročně ze čtyř vesnic. Pozor i na samotný plán: příliš silné probírky na sesuvných svazích nebo zvednutí podzemní vody pod domy mohou škodit; taková místa jsou podle registru sesuvů vynechaná."),
+            source=t("Press and project documents, list in data/health/examples", "Tisk a projektové dokumenty, seznam v data/health/examples"))
+
+
+def obstacles():
+    rows = [(t("Move", "Krok"), t("Who decides", "Kdo rozhoduje"), t("What stands in the way", "Co stojí v cestě"), t("Way through", "Cesta")),
+            (t("Forest", "Les"), t("state, municipal and private owners", "stát, obce a soukromí vlastníci"), t("plans count wood, not water", "plány počítají dřevo, ne vodu"), t("water as a goal in ten-year forest plans", "voda jako cíl v lesních hospodářských plánech")),
+            (t("Soil care", "Půda"), t("tenants: 72 % of farmland is leased", f"nájemci: pronajato je 72{NB}% půdy"), t("decree acts only after repeated mud flows; 27 areas in the country", "vyhláška zasáhne až po opakované události; v zemi 27 ploch"), t("limit of 9 t/ha as a condition of leases and support", "limit 9 t/ha jako podmínka pachtu a dotací")),
+            (t("Pools, hedges", "Tůně, meze"), t("hundreds of land owners", "stovky vlastníků"), t("owners refuse: 204 of 500 river works not begun", "vlastníci odmítají: 204 z 500 staveb na tocích nezačalo"), t("land consolidation in the six valleys first", "pozemkové úpravy nejdřív v šesti údolích")),
+            (t("Ponds", "Rybníky"), t("fish farmers, water offices", "rybáři, vodoprávní úřady"), t("permits ask only for what flows in", "povolení žádají jen to, co přitéká"), t("pay for summer water, new outlet", "platit letní vodu, nová výpust")),
+            (t("Sewage", "Splašky"), t("municipalities, water offices", "obce, vodoprávní úřady"), t("small works have no phosphorus limit", "malé čistírny nemají limit fosforu"), t("limit where the stream is over 0.15 mg/l", "limit tam, kde má tok nad 0,15 mg/l")),
+            (t("Wells", "Studny"), t("water companies, towns", "vodárny, města"), t("groundwater costs 2 to 3 CZK per m³", "podzemní voda stojí 2 až 3 Kč za m³"), t("price by the state of the stream", "cena podle stavu toku"))]
+    s = header(S6, t("Owners and rules decide more than money", "Víc než peníze rozhodují vlastníci a pravidla"))
+    s += table(rows, [180, 400, 520, 520], 128, 260, 1664, 25)
+    section("obstacles", s, notes=t("Money exists: of the 5.4 billion crowns in the European programme for climate and nature about seven per cent was paid in 2025. What is missing is permission from many owners and rules that ask for the result. The erosion decree sets nine tonnes per hectare, but a check starts only after a second reported mud flow on the same field; in December 2025 the ministry counted 27 areas in that regime. The right column is our proposal, not law.",
+                                    "Peníze jsou: z 5,4 miliardy korun v evropském programu pro klima a přírodu bylo v roce 2025 vyplaceno asi sedm procent. Chybí souhlas mnoha vlastníků a pravidla, která se ptají na výsledek. Protierozní vyhláška stanoví devět tun na hektar, kontrola ale začne až po druhé nahlášené události na stejném poli; v prosinci 2025 ministerstvo uvádělo 27 ploch v tomto režimu. Pravý sloupec je náš návrh, ne zákon."),
+            source=t("MZe and MŽP reports 2023–2025, Supreme Audit Office, own proposals", "Zprávy MZe a MŽP 2023–2025, NKÚ, vlastní návrhy"))
+
+
+def decade():
+    s = header(S6, t("Ten years, with a check before each larger step", "Deset let a kontrola před každým větším krokem"))
+    st = [("2027", t("Measure", "Měřit"), [t("water level loggers in 60 small streams of the six valleys", "čidla hladiny v 60 malých tocích šesti údolí"), t("phosphorus at the outflow of 180 villages", "fosfor na výtoku 180 vesnic"), t("ten test ponds", "deset zkušebních rybníků")]),
+          ("2028–2030", t("Start in six valleys", "Začít v šesti údolích"), [t("thinning, roads, pools, hedges", "probírky, cesty, tůně, meze"), t("dosing where samples say so", "srážení tam, kde to ukážou vzorky"), t("first three weirs from the mouth up", "první tři jezy od ústí")]),
+          ("2031–2033", t("Compare and correct", "Porovnat a opravit"), [t("treated valleys against untreated ones", "ošetřená údolí proti neošetřeným"), t("drop what does not work", "zrušit, co nefunguje"), t("one winter-water site", "jedno místo pro zimní vodu")]),
+          ("2034–2036", t("Spread", "Rozšířit"), [t("streams on the edge of life", "toky na hraně života"), t("soil care on every field over 9 t/ha", "péče na každém poli nad 9 t/ha"), t("all ten weirs", "všech deset jezů")])]
+    s += box(128, 330, 1664, 6, BLUE)
+    for i, (y, h, l_) in enumerate(st):
+        x = 128 + i * 424
+        s += box(x, 320, 26, 26, DEEP, i, "13px")
+        s += text(x, 262, 380, y, "tag", "font-size:30px", i=i) + text(x, 372, 372, h, "", f"font-size:34px;font-weight:600;color:{INK}", i=i)
+        for k, q in enumerate(l_):
+            s += text(x, 440 + k * 96, 360, q, "", "font-size:27px", i=i)
+    s += box(128, 748, 1664, 128, "#E3EEF6", 5, "12px")
+    s += text(160, 766, 1600, t("A stop rule: if by 2033 the treated small streams do not carry water at least ten days a year longer than the untreated ones, the plan is wrong and must be changed.", "Pravidlo pro zastavení: pokud do roku 2033 nepotečou ošetřené malé toky aspoň o deset dní v roce déle než neošetřené, je plán chybný a musí se změnit."), "", f"color:{INK}", i=5)
+    section("decade", s, notes=t("The model can be wrong, so the plan is built as an experiment. Loggers cost a few thousand crowns each; without a year of measurement before the work nothing can be proved later. The expected gain in the core valleys is about two weeks a year, so ten days is a fair test. The dates are a proposal and fit the planning period 2027 to 2033.",
+                                 "Model se může mýlit, plán je proto postavený jako pokus. Čidlo stojí několik tisíc korun; bez roku měření před zásahem se později nic neprokáže. Očekávaný zisk v jádrových údolích jsou asi dva týdny v roce, deset dní je tedy poctivá zkouška. Termíny jsou návrh a odpovídají plánovacímu období 2027 až 2033."),
+            source=t("Own proposal", "Vlastní návrh"))
+
+
+def limits():
+    s = header(S6, t("What this study cannot tell you", "Co vám tato studie neřekne"))
+    it = [(t("Dry in the model is not dry to the eye", "Suchý v modelu není suchý na pohled"), t("The model counts days without water from the ground. Pools may remain. No gauge stands on most small streams.", "Model počítá dny bez podzemní vody. Tůně mohou zůstat. Většina malých toků nemá vodočet.")),
+          (t("Single streams may be wrong", "Jednotlivý tok může být špatně"), t("Sums over many catchments are firmer than one valley. Look before you dig.", "Součty přes mnoho povodí jsou pevnější než jedno údolí. Před bagrem se jděte podívat.")),
+          (t("Effects come from elsewhere", "Účinky jsou odjinud"), t("Pools, thinning, pond releases and shade were measured mostly in other countries.", "Tůně, probírky, upouštění rybníků a stín se měřily většinou v jiných zemích.")),
+          (t("Poisons are not solved", "Jedy nejsou vyřešené"), t("210 of 279 water bodies fail on metals or industrial chemicals. This plan does not touch them.", "210 z 279 útvarů nevyhovuje kvůli kovům nebo průmyslovým látkám. Plán se jich netýká.")),
+          (t("Prices are wide", "Ceny jsou široké"), t("Winter water, flood plain and soil care carry the largest doubt.", "Největší nejistotu mají zimní voda, nivy a péče o půdu.")),
+          (t("Pesticides and heat are only partly in", "Pesticidy a teplo jen zčásti"), t("Half of the groundwater sites hold too much pesticide residue. Shade helps heat, nothing here removes old residues.", "Polovina vrtů má nadlimitní zbytky pesticidů. Stín pomůže proti teplu, staré zbytky neodstraní nic z plánu."))]
+    for i, (h, d) in enumerate(it):
+        x, y = 128 + (i % 2) * 850, 270 + (i // 2) * 200
+        s += text(x, y, 780, h, "", f"font-size:32px;font-weight:600;color:{INK}", i=i) + text(x, y + 48, 780, d, "", "font-size:28px", i=i)
+    section("limits", s, "mist", t("Three corrections were made during this work and change earlier versions of this presentation. Wells had not been taken out of the small streams; now they are, in the 1960s as well as today. Pools now catch only the runoff of the land above them. And the claim that 306 catchments could return for 5.4 billion crowns was wrong: that sum paid only for the digging. The report in the repository lists every source and every assumption.",
+                                     "Během práce vznikly tři opravy, které mění dřívější verze této prezentace. Studny nebyly odečtené od malých toků; teď jsou, v 60. letech i dnes. Tůně nyní zachytí jen odtok z plochy nad sebou. A tvrzení, že se 306 povodí může vrátit za 5,4 miliardy korun, bylo chybné: ta částka platila jen výkopy. Zpráva v repozitáři uvádí všechny zdroje a předpoklady."),
+            source=t("Methods, data and code: docs/ and voda/ in the project repository", "Metody, data a kód: docs/ a voda/ v repozitáři projektu"))
+
+
+def decision():
+    s = '<div style="position:absolute;left:128px;top:128px;width:1664px">\n'
+    s += f'<p class="eyebrow">{t("The decision with a date", "Rozhodnutí s termínem")}</p>\n<h2 style="font-size:72px">{t("Say it before 28 February 2027", "Říct to do 28. února 2027")}</h2>\n</div>'
+    s += text(128, 300, 1500, t("Until then anyone can comment on the river basin plans for 2027–2033. Four sentences would change most:", "Do té doby může kdokoli připomínkovat plány povodí na léta 2027–2033. Nejvíc by změnily čtyři věty:"))
+    it = [t("Living small streams are a goal of the plan, with a length in km and six valleys to begin in.", "Živé malé toky jsou cílem plánu, s délkou v km a šesti údolími, kde se začne."),
+          t("Small sewage works get a phosphorus limit where the stream below is over 0.15 mg/l.", "Malé čistírny dostanou limit fosforu tam, kde má tok pod nimi nad 0,15 mg/l."),
+          t("The limit of 9 tonnes of soil per hectare holds for every field, not after the second mud flow.", "Limit 9 tun půdy na hektar platí pro každé pole, ne až po druhé události."),
+          t("Every measure is measured, two years before and five years after.", "Každé opatření se měří, dva roky předem a pět let potom.")]
+    for i, q in enumerate(it):
+        s += text(128, 450 + i * 112, 80, str(i + 1), "num b", "font-size:64px", i=i + 1) + text(220, 460 + i * 112, 1500, q, "", f"font-size:36px;color:{PAPER}", i=i + 1)
+    section("decision", s, "deep", t("The draft plans of the Morava and Dyje sub-basins and of the Czech Danube basin are open for written comments until 28 February 2027. A comment has to be answered. The numbers on the slides before can be used for it, with the limits given. Which of the four sentences is worth fighting for first is a decision for people who live here.",
+                                       "Návrhy plánů dílčích povodí Moravy a Dyje i české části povodí Dunaje lze písemně připomínkovat do 28. února 2027. Na připomínku se musí odpovědět. Čísla z předchozích snímků k tomu lze použít, s uvedenými mezemi. Za kterou ze čtyř vět se vyplatí bojovat nejdřív, mají rozhodnout lidé, kteří tu žijí."))
+
+
+# ------------------------------------------------------------------ write
+def effects(j):
+    z = pd.read_parquet(R + f"full_health_{j}_reaches.parquet").dry_base
+    re = pd.read_parquet("data/model/reaches.parquet").set_index("rid")
+    sm = re.strahler <= 2
+    km, d, u = re.length_m[sm] / 1000, z.reindex(re.index)[sm], re.uid[sm]
+    f = u.isin(np.flatnonzero(F))
+    return dict(alive=float(km[d <= 30].sum()), focus=float((d * km)[f].sum() / km[f].sum()))
+
+
+EFFL, EFFH = effects("low"), effects("high")
+SECTIONS = [(S1, "", [cover, healthy, status, repairs]),
+            (S2, "", [lost, alive, cause, purity, shape, soilheat]),
+            (S3, "", [method, price_slide, myths, frontier, aim]),
+            (S4, "", [focusmap, moves, landscapes, recipes, pondslide, winter, rivers, villages]),
+            (S5, "", [report, versions, future, money, draftplan]),
+            (S6, "", [start, examples, failures, obstacles, decade, limits, decision])]
+DESC = [t("Five signs of a healthy basin and the official state", "Pět znaků zdravého povodí a úřední stav"), t("What is wrong and why: water, purity, shape, soil", "Co je špatně a proč: voda, čistota, tvar, půda"),
+        t("How the measures were chosen for each catchment", "Jak se vybírala opatření pro každé povodí"), t("Where and what: map, moves, recipes", "Kde a co: mapa, kroky, recepty"),
+        t("Results, doubts and costs", "Výsledky, pochybnosti a náklady"), t("First valleys, examples, obstacles, ten years, the decision", "První údolí, příklady, překážky, deset let, rozhodnutí")]
+ORDER, META = [], {}
+_section = L.section
+
+
+def tracked(id_, *a, **k):
+    ORDER.append(id_)
+    _section(id_, *a, **k)
+
+
+section = tracked
+for i, (name, _, fs) in enumerate(SECTIONS):
+    start_at = len(ORDER)
+    for f in fs:
+        f()
+    META[f"s{i + 1}"] = dict(description=f"{name}: {DESC[i]}", start=ORDER[start_at])
+base = json.load(open(HERE + ("deck.json" if LANG == "en" else "cs/deck.json")))
+base.update(title=t("How to make the Morava basin healthy", "Jak uzdravit povodí Moravy"), cover="cover", order=ORDER, sections=META)
+json.dump(base, open(OUTDIR + "/project/deck.json", "w"), ensure_ascii=False, indent=1)
+shutil.copy(HERE + "deck.css", OUTDIR + "/project/deck.css")
+if LANG == "cs":                                                      # the language of the words, for screen readers and hyphens
+    for f in os.listdir(OUTDIR + "/project/slides"):
+        q = OUTDIR + "/project/slides/" + f
+        x = open(q).read()
+        open(q, "w").write(x.replace("<section id=", '<section lang="cs" id=', 1))
+print(LANG, len(ORDER), "slides;", "untranslated:", L.MISSING)
