@@ -100,6 +100,13 @@ def siting():
     km = np.zeros(len(pot))
     km[order] = np.clip(LOWTECH_KM + REBUILT_KM - before, 0, room[order])
     tree = np.where((bare > 0) & (rt <= TREE_LOSS), bare, 0.0)
+    # focus catchments: no more trees than the return of 90 % of the lost days can bear (the plan stops just at that mark)
+    p, a = np.load(OUT / "plan_plan.npz"), np.load(OUT / "bank_trees.npz")
+    F = np.load(OUT / "plan_focus.npy")
+    spare, drink = (p["today"] - p["dry"]) - p["need"], a["1.0|dry"] - a["0.0|dry"]
+    fit = np.where(F, np.clip(np.nan_to_num(spare) / np.maximum(np.nan_to_num(drink), 1e-6), 0, 1), 1.0)
+    print("focus catchments: trees", tree[F].sum().round(), "km, of it kept", (tree * fit)[F].sum().round(), "| dry days they would cost there", round(float(np.nansum((drink * tree)[F]) / tree[F].sum()), 2))
+    tree = tree * fit
     for name, x, full, lost in (("streams", km, room, ls), ("trees", tree, bare, lt)):
         l_ = (lost * np.where(full > 0, x / np.maximum(full, 1e-9), 0)).sum(1)
         print(name, "km", x.sum().round(), "in", int((x > 0).sum()), "catchments; living km lost by climate", l_.round(1))

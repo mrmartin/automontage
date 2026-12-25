@@ -48,10 +48,34 @@ and results (`data/results/`).
 | reservoir operation | Povodí Moravy water-balance reports and press releases; MŽP Dunaj-Dyje study; ČHMÚ gauges at dams | Vranov dispatch graph; level and volume on the first of each month 2020-2025 for 26 reservoirs; daily inflow and outflow at dams; extraordinary operations by year (`data/human/README_operation.md`) | public documents |
 | cross-check sets | CAMELS-CZ, LamaH-CE, Caravan/GRDC, EStreams | catchment forcing and flow for comparison | CAMELS-CZ licence unclear (treated as non-commercial), EStreams CC BY-NC |
 
+## Used for the health plan (December 2026)
+
+Tables are in `data/health/<folder>/`, each with a README that lists links, units and gaps. Raw files are not in git.
+
+| what | source | content | licence / note |
+|---|---|---|---|
+| official state of 279 water bodies, goals, money | Ministry of Agriculture: Danube plan 2021-2027, draft 2027-2033; HEIS VÚV outlines; draft plans of the Morava and Dyje sub-basins on pop.pmo.cz (`status`) | classes, reasons, exceptions, programme | public documents; pop.pmo.cz asks AI crawlers to stay out: eight single files were taken, nothing more will be |
+| water quality | ČHMÚ open data 1963-2008; Povodí Moravy open data 2002-2025; Zenodo 4915815, discharges of sewage works 2002-2018 (`quality`) | phosphorus, nitrogen, oxygen, soot compounds, temperature | CC BY 4.0; Povodí Moravy open data |
+| weirs, dams, fish passes | ZABAGED, DIBAVOD (`barriers`) | 6,333 points; under half of all barriers | free with source named |
+| shape of streams, flood plain, bank trees | ČÚZK DMR5G lidar terrain, ZABAGED, ESA WorldCover (`channels`) | straightness, cut-off flood plain, 749 of 798 lidar windows | free with source named; about 830 MB were read from the ČÚZK service |
+| landslides, protected land, springs, forest owners | Czech Geological Survey, ZABAGED, NLI (`constraints`) | where a measure must not go | open map services, licence partly not stated |
+| field blocks, drainage, erosion | LPIS and drainage register of the Ministry of Agriculture; SoilGrids; Zenodo 3660940, 20825203 (`soils`) | 98,426 blocks, soil loss on 25 m | open data; C factors of crops typed from memory of the Czech handbook |
+| unit prices | Czech subsidy catalogues, tenders, studies (`costs`) | low, usual, high in 2024 crowns | quoted with source |
+| effects of measures | studies and data sets, open ones stored under `data/raw/evidence` (`evidence`) | ranges used in `voda/model/health.py` | 27 rows read as search extracts only |
+| finished restorations | reports, articles, press (`examples`) | 68 rows, 48 read as search extracts only | quoted with source |
+| home heating | ČSÚ census 2021, per municipality (`air`) | homes on coal, wood, gas | open data of the ČSÚ |
+| soot deposition | VÚV report SS01010231 on heis.vuv.cz; ČHMÚ emission share of homes (`air`) | background to the test of soot compounds | public report, cite |
+| places seen without flow 2000-2023 | map in the EKOSVÝST report, VÚV and Masaryk University 2026 (`drying`) | 152 places in the basin read off the picture, error about 500 m | our reading of a published figure; cite the report |
+| effect of bank trees on drying streams | "Dry and Exposed", Freshwater Biology 2026, doi 10.1111/fwb.70212 | 16 Czech streams | CC BY |
+| value of lost soil | Ministry of Agriculture, report on soil 2018, p. 30 | 201 + 655 CZK per tonne | public document |
+
 ## Not obtained, and what stands in
 
 | wanted | why not | stand-in |
 |---|---|---|
+| point data of the EKOSVÝST map of drying places; loggers of small streams | only the picture is published | points read off the picture |
+| critical load and home heating by water body from the authorities | not published by body | census 2021 against failing bodies (own test) |
+| yields and side costs of soil care on Czech farms | no public series | range from foreign trials and Czech subsidy catalogues |
 | OpenStreetMap waterways abroad (Overpass, Geofabrik) | connections reset by the network proxy even after allow-listing | DEM-derived streams with density matched to Czech neighbours |
 | Slovak gauges and stations (SHMÚ) | host not reachable | E-OBS pseudo-stations; no Slovak discharge used |
 | Austrian open-data portal (data.gv.at) | host not reachable | eHYD directly |

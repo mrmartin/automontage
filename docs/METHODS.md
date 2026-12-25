@@ -479,6 +479,37 @@ undone; catchments with 5 or fewer extra days are left out. Catchments are score
 effort ladder scales all levers of the maximum by 25, 50, 75 and 100 %. The core is the set brought back at 50 % both with low effects and, in
 another run, without saved pumping. Causes: `voda/model/attribution.py` scales the monthly means of 1996-2025 to those of 1961-1970.
 
+### A healthy basin (December 2026)
+
+Goal: water, purity, room for rivers, soil and life at once, at the lowest cost. Code: `voda/model/health.py` (the search), `voda/health/*.py`
+(data and the parts outside the water model). Results: `data/results/health/`. Inputs with sources: `data/health/*/README.md`.
+
+**Correction, 25 December 2026.** Up to then dry days were counted on streams without any pumping, today and in the 1960s, while a plan that saved
+pumping was credited with water "today" had never lost. Now the wells of each time are taken out of the base flow that feeds the small streams in every run
+(`fast.net_base`): the wells of 1961-1970 in the reference, today's wells today. Dry days became 71.9 (1961-1970), 88.9 (1961-1990) and 120.3 (2011-2025).
+
+* **One run is 2,918 experiments.** Small streams depend on their own catchment only (403 of 23,140 km receive water from another unit), so a run with
+  one measure everywhere tests it in every catchment. Eleven measures at three to five sizes give the gain and cost of every step in every catchment.
+* **Effects** have a low, central and high value (`EFFECT` in `health.py`), from published studies (`data/health/evidence`). Room for each measure comes from maps
+  (`potential.py`): landslides, protected land, slopes, forest age, drained land, valley floors.
+* **Prices**: Czech programmes, tenders and studies, in 2024 crowns, investment turned into yearly cost at 3 % over the life of the work (`data/health/costs`).
+* **Choice.** (1) *Focus*: cheapest steps until 90 % of the days lost since 1961-1970 are won back; a catchment is taken if that costs at most 320,700 CZK
+  a year per km of small stream, the yearly price of rebuilding one km of stream. (2) *Living streams*: elsewhere, of ten settings per catchment the one that gives most
+  km dry on at most 30 days a year (mean of the 30- and 50-day limits), at a value of 1.5 million CZK a year per living km. (3) Spring barley for winter wheat
+  wherever it helps. After each pick the mix is run and the catchment's factor (mix over sum of single effects) corrected, six rounds.
+* **What is added** (`whole.py`): soil care on every field losing over 9 t/ha a year (RUSLE on 25 m, field blocks), 30 % of drain outlets held back,
+  2,300 km of straightened streams reshaped, trees on bare banks, 5,000 ha of flood plain, ten weirs, phosphorus dosing in places under 20,000 people.
+* **Reshaped streams and bank trees drink.** A reshaped stream has a wetter strip (`v_wet`), new trees reach the groundwater (`trees`: 0, 88 or 170 mm a year more
+  than grass; German lysimeters: beech about 100, pine about 150; 16 Czech streams showed no more drying with trees). Both are run everywhere, today and in six
+  future climates, and then placed first where no living stream is lost (`whole.py siting`); banks that cost more than 0.01 km of living stream per km are left out.
+* **Outside the water model**: phosphorus and nitrate (`nutrients.py`, relation from 253 monitored streams, error factor 2 and 1.6 for one stream; shares are expected values with
+  that error), ponds that release a trickle on dry days (`ponds.py`), winter river water in gravel plains (`winterwater.py`), weirs and network length (`data/health/barriers`).
+* **Tests.** Four parameter sets (`robust.py`); low, central and high effects; six climate-model runs for 2041-2070; the phosphorus relation against the
+  fall of 2002-2008 it never saw (`phosphorus_test.py`); dry days against 150 places seen without flow (`drysites.py`: driest quarter of the streams holds 47 % of them);
+  measured low-flow days at 75 gauges without large dams (`lowdays.py`).
+* **Known limits.** On streams over 3 km² the model shows far too little drying (6 % of 102 places seen dry). Shares of land treated and effects of mixes in single
+  catchments are uncertain; sums are firmer. Benefits other than soil are not valued in money.
+
 ## 9. Groundwater model (MODFLOW 6)
 
 The groundwater side of the surface model is conceptual (two linear stores per unit).

@@ -76,6 +76,10 @@ floods"), except where a section says otherwise.
   precipitation than 1981-2010; only 3 % of model runs are that dry in those years. If
   precipitation stays where it is now, runoff in 2041-2070 is 23-27 % below 1981-2010, not
   6-15 %. The ensemble median should be read as the optimistic half.
+* **A healthy basin (section 6, "A healthy basin", 25 December 2026).** The ten lowest days of a year have become 37 at gauges without large dams (measured). Of 48 dry days a year that small
+  streams gained since 1961-1970, 47 come from the weather. The basin as a whole cannot return to the 1960s, but 2,173 km of its small streams can, about 600 km more can be kept alive, half of the lost soil can stay on the
+  fields and the area over the phosphorus limit can fall from 51 to 41 %, for 2.4-4.5 billion CZK a year. This replaces the earlier claim of 306 catchments. The
+  numbers of dry days in the next point count streams without pumping (corrected: 120 today, 72 in 1961-1970, 89 in 1961-1990).
 * **Measures, scored on two goals: more water held in the basin, and small streams no
   drier than in 1961-1990.** The basin holds 627 mil. m³ less than in 1961-1990 (9 %) and
   small streams are dry 100 days a year instead of 77. No single measure at its tested size
@@ -84,9 +88,7 @@ floods"), except where a section says otherwise.
   at its technical maximum, broadleaved forest in place of conifers, small retention in the
   flysch, sealed runoff soaked into the ground, closed drains and a different crop mix close
   89 % of the stream gap and 80 % of the stored-water gap; half of that programme closes 54 %
-  and 44 % (corrected on 23 December 2026). Against the stricter target of 1961-1970 the basin as a whole cannot be brought back by
-  feasible means (39 % of the stream gap); concentrated work can bring back 306 catchments with 2,944 km of small streams in
-  today's climate. Reservoirs on all 28 protected sites would
+  and 44 % (corrected on 23 December 2026). Reservoirs on all 28 protected sites would
   hold 391 mil. m³ (62 % of the loss) and reach no small stream. Soil care holds 263 mil. m³
   in the soil for crops and leaves small streams slightly drier. Mixed forest on the beetle
   clearings and closed drains help both goals by a few per cent. On the large rivers only
@@ -1437,106 +1439,81 @@ Tables: `levers_effects.csv`, `levers_portfolios.csv`, `levers_runs.csv` (all 16
 `levers_surrogate_fit.csv`, `levers_reference.csv`. Code: `voda/model/levers.py`,
 `voda/model/leveropt.py`.
 
-### Back to the 1960s: what is feasible
+### A healthy basin: what is wrong, what helps, what it costs
 
-The question here is stricter: bring groundwater and small streams back to **1961-1970**, with measures that can
-really be carried out. Small streams were then without groundwater-fed flow 70.5 days a year, against 117.5 in
-2011-2025; groundwater held 1,719 mil. m³, against 1,251.
+*Written 25 December 2026. It replaces the earlier section "Back to the 1960s: what is feasible". Its numbers were wrong in three ways: dry days ignored all pumping while
+the plans were credited with saved pumping; pools were given the runoff of land that does not drain to them; and 5.4 billion CZK for 306 catchments paid for the digging only.
+Earlier sections still give the count without pumping (117.5 days today, 70.5 in 1961-1970, 100 and 77 in the older tables); the corrected counts are 120.3 and 71.9.
+How it was done: [METHODS.md](METHODS.md), section 8, "A healthy basin".*
 
-**The loss came from the climate, so it has to be offset; undoing old damage is not enough.** Today's land and
-water use were run with the climate of 1961-1970:
+A healthy basin needs water, purity, room for its rivers, soil that stays and the life that belongs there. The official assessment finds 33 of 279 water
+bodies in good ecological state. 218 of the 279 need at least three different repairs at once, so no single measure can do it.
 
-| | recharge, mm a year | groundwater, mil. m³ | dry days |
-|---|---|---|---|
-| today | 84 | 1,251 | 118 |
-| with the rain of 1961-1970 | 98 | 1,489 | 100 |
-| with the evaporative demand of 1961-1970 | 105 | 1,567 | 86 |
-| with both | 121 | 1,839 | 72 |
-| the 1960s themselves | 122 | 1,719 | 71 |
+**Measured, without any model: the ten lowest days of a year have become 37.** At 75 gauges without large dams above them, the flow undercut on ten days a year in 1961-1990
+was undercut on 37 days a year in 2011-2025 (middle half 27-50); it at least doubled at 69 of them. 12 gauges ran dry at least once in the old
+30 years, 16 in the new 15. (`voda/health/lowdays.py`)
 
-The model does not contain soil compaction or straightened headwater channels, so their part may be missed.
+**The model points at the right catchments and misses larger streams.** 150 places in the basin where a stream was seen to stop flowing in 2000-2023 were read off a published map
+(EKOSVÝST 2026): 47 % lie in the driest quarter of small-stream length in the model, 13 % in the wettest (AUC 0.66). On streams with 3-300 km² of catchment, however, the model lets only
+6 % of the places seen dry fall dry. The real loss there is larger than stated here. (`voda/health/drysites.py`, `data/health/drying`)
 
-**Two programmes, basin-wide.** *Feasible* is what might be done by about 2050; *maximum* is the technical end.
+**Why the streams dry.** Today's land and wells under the weather of the 1960s give 73.3 dry days, the 1960s themselves 71.9: 47 of the 48 extra days are weather, the evaporative demand more than
+the rain (today with the rain of the 1960s 102, with their evaporation 88). Pumping costs 5.6 days a year, about as much as in the 1960s. The model does not hold soil compaction or straightened headwater channels as causes.
 
-| lever | feasible | maximum | effect assumed (low / central / high) |
-|---|---|---|---|
-| conifers to broadleaved or mixed | 35 % | 100 % | evaporation -0 / 8 / 15 % |
-| forest kept open by repeated thinning | 35 % | 100 % | evaporation -2 / 5 / 8 % |
-| residue cover on arable land | 60 % | 95 % | FAO-56 mulch rule times 0.25 / 0.6 / 1 |
-| arable land in the shelter of windbreaks | 20 % | 80 % | crop demand -2 / 5 / 10 % |
-| small retention | 2 mm (51 mil. m³) | 6 mm (152 mil. m³) | meets 25 / 50 / 75 % of the fast runoff |
-| sealed surfaces drained into the ground | 35 % | 80 % | |
-| drains closed | 30 % | 100 % | |
-| groundwater pumping stopped | 25 % | 50 % | |
+**What one more day of flow costs** (first third of each measure, usual price, CZK a year per km of small stream and dry day won): spring barley 0, water let out of ponds 1,600, repeated thinning 12,000,
+small pools in valley floors 15,000, hedges 16,000, forest roads 21,000, then soil care, sealed ground, drains and saved groundwater at 30,000-40,000 and mixed forest at 56,000. Reshaping
+streams costs dry days, because the wet strip drinks. (`prices.csv`)
 
-Why 35 % of the conifers: in the small-owner stands 57 % of the conifer area is 60 years or older and comes up for
-felling in the coming decades; not all of it will be replanted with broadleaves.
+**The plan.**
 
-| programme | dry days | stream gap closed (low to high effects) | groundwater gap closed |
-|---|---|---|---|
-| feasible, everywhere | 99 | 39 % (24 to 55 %) | 35 % |
-| half of the maximum, everywhere | 96 | 45 % (27 to 64 %) | 41 % |
-| maximum, everywhere | 82 | 75 % (44 to 108 %) | 72 % |
-
-**So the whole basin cannot be brought back to the 1960s by feasible means.** Even the technical maximum does it
-only if every effect is at its high end.
-
-**Part of it can.** The effort needed differs from catchment to catchment. A catchment counts as brought back when 90 % of the
-extra dry days of its small streams are undone. 2,128 of 2,478 catchments with small streams have a gap of over 5 days.
-
-![effort by catchment](fig/feasible_catchments.png)
-
-| effort, share of the maximum | catchments brought back | small streams, km | area, km² |
-|---|---|---|---|
-| a quarter | 122 | 1,081 | 994 |
-| half | 306 | 2,944 | 2,715 |
-| three quarters | 540 | 5,212 | 5,151 |
-| full | 740 | 7,275 | 7,348 |
-| *feasible programme, spread over the basin* | *216* | *2,040* | *25,379* |
-
-* **Half effort in 306 catchments (11 % of the basin) brings back more streams than the feasible programme spread over all
-  of it.** Their streams go from 88 dry days to 58 (1960s: 65) and their groundwater from 142 to 166 mil. m³ (1960s: 162).
-* **They are the easier part.** They have lost 24 days since the 1960s, the basin as a whole 47. The centre, the
-  Highlands and the south-west have lost most and are out of reach of these measures.
-* **What does the work there is retention and less pumping.** At full size, alone, retention closes 78 % of the gap of
-  these catchments, less pumping 74 %, conversion 24 %, thinning 23 %, sealed surfaces 16 %, residues 10 %.
-* **The core is 108 catchments (958 km², 1,088 km of small streams).** They come back at half effort even if all effects are at their
-  low end, and also (tested separately) if no pumping is saved. 77 of them lie in the flysch: Rožnovská and Vsetínská Bečva, Senice,
-  Bystřička, Vlára, Brumovka, Velička.
-
-**What half effort means in the 306 catchments:** 8 mil. m³ of small retention (16 km² of pools and wet valley floors at half a
-metre; about 5.4 billion CZK at the ministry's 2024 price of 330 CZK/m² without VAT), 440 km² of conifers converted, 700 km² of
-forest thinned repeatedly, 280 km² of fields under residues, 40 % of sealed ground disconnected, half the drains closed,
-a quarter less groundwater pumped. In the core: 2.9 mil. m³, 6 km², 1.9 billion CZK. Only retention is priced. 14 % of the area of
-the 306 (22 % of the core) lies outside Czechia.
-
-**Will it last?** Six climate-model runs, 2041-2070, median and range:
-
-| | dry days, 306 catchments | their streams at the 1960s level |
+| step | amount | mil. CZK a year |
 |---|---|---|
-| no measures | 106 (60 to 158) | 1 % (0 to 70 %) |
-| half effort | 76 (40 to 121) | 30 % (4 to 100 %) |
-| full effort | 59 (30 to 99) | 64 % (12 to 100 %) |
-| *1961-1970* | *65* | |
+| repeated thinning, forest roads and ditches that no longer drain, conifers to mixed | 98,500 ha thinned, 104,300 ha of forest with roads treated, 3,020 ha converted | 204 |
+| hedges; spring barley for winter wheat | 29,000 ha sheltered; 66,000 ha | 44 |
+| small pools in valley floors; rain from sealed ground into the soil | 3.79 mil. m³; 0.8 km² | 247 |
+| winter river water into gravel plains; trickle from 244 ponds; less pumping | 48.8 mil. m³ a year; 0.7 l/s each; 1.5 mil. m³ a year | 310 |
+| phosphorus dosing at works in places under 20,000 people | 1.51 mil. people | 315 |
+| soil care on every field over 9 t/ha a year; 30 % of drains held back | 345,200 ha; 34,300 ha | 882 |
+| streams reshaped, ten weirs passable, flood plain opened | 2,300 km; +274 km joined to the Danube; 5,000 ha | 517 |
+| trees on bare banks | 3,720 km, both sides | 131 |
+| **sum of usual prices** | | **2,650** |
 
-Half effort is enough for today's climate and not for that of mid-century. Holding the level then takes more than half effort,
-and full effort includes converting all conifers, which the age of the stands does not allow before about 2065. Retention and
-pumping can be raised sooner.
+The simple sums of low and high prices are 670 and 6,740; with independent errors the sum lies between 2,380 and 4,450 (5-95 %), so the sum of usual prices is near the lower end.
+Investment 22.7 billion (22-35); the yearly cost already contains it. Quantities cover the whole basin, abroad too.
 
-**Read with care.**
+Where: 197 catchments (*focus*, 2,173 km of small streams, 336 mil. a year) get what brings them back to 1961-1970; 472 others (*living*, 245 mil.) get what keeps most streams alive for the money. Soil care goes to the worst fields wherever they are.
 
-* Saved pumping is added evenly to the streams of a catchment, and pumping of the 1960s is not in the reference. Without any
-  saved pumping, half effort brings back 217 catchments (2,331 km) instead of 306.
-* Beech against spruce is disputed. A paired study in western Germany found spruce evaporating about 135 mm a year more; the Liz catchment in
-  Šumava found beech drying the soil more in summer. The low case sets the effect to zero.
-* Residue cover gives 10 mm a year more seepage and runoff per mulched field in the model. A seven-year Swiss
-  lysimeter trial of no-till found 8 % more seepage, not significant.
-* Papers were read as search extracts, not in full; the journal sites were not reachable.
-* Retention in the flysch belongs on valley floors. Its slopes slide when wetted; the model does not know this.
-* Single catchments are indicative; the list needs a field check before anything is built.
+**What it brings** (climate of 2011-2025; range: all effects weak to all strong).
 
-Tables: `feasible_programmes.csv`, `feasible_catchments.csv` (all catchments with effort and core flag), `feasible_future.csv`,
-`feasible_attribution.csv`. Code: `voda/model/feasible.py`, `voda/model/attribution.py`.
+| | 1960s | today | with the plan | weak to strong |
+|---|---|---|---|---|
+| dry days a year, all small streams | 71.9 | 120.3 | 116.7 | 120.6 - 112.8 |
+| dry days, focus catchments | 66.3 | 82.4 | 67.4 | 76.0 - 60.4 |
+| living small streams (dry 30 days or less), km; with pond releases | 10,989 | 7,398 | 8,017 | 7,501 - 8,309 |
+| area over the phosphorus limit (expected share) | | 50.9 % | 41.0 % | 46.8 - 35.9 % |
+| area over the nitrate limit | | 27.0 % | 21.7 % | 23.8 - 20.2 % |
+| soil lost from arable land | | 100 % | 51 % | 73 - 36 % |
+| usual yearly flood peak at the mouth, m³/s | | 412 | 409 | no change |
+
+* **The basin as a whole does not return to the 1960s.** All measures at their technical end would leave about 94 dry days. The plan brings part of the streams back and keeps
+  619 km more alive.
+* **Four versions of the model agree on the gain, not on the full return.** The focus catchments win 13-15 days in all four. At least 90 % of the loss is undone on 2,173 km in the main version,
+  1,754, 594 and 743 km in the others.
+* **Future climates.** In six climate-model runs for 2041-2070 dry days are 66-185 without the plan; it wins 2.2-3.7 days and 111-263 km of living streams.
+  Where the climate takes much, the plan slows the loss and does not stop it.
+* **Reshaped streams and trees must be placed with care.** Both drink. Spread evenly, reshaping 2,300 km would cost 227 km of living streams; placed where streams still flow well, 18 km. Trees on every bare bank would cost 211 km; on
+  3,720 of 5,860 km they cost 1 km (up to 3 in the future climates). Whether trees really drink more than reeds and grass is open: in 16 Czech streams shaded ones dried 40 days a year, bare ones 82 (not significant), and had 18 % more kinds of animals.
+* **Soil care pays for itself, but not to the one who pays.** It keeps 4.2 mil. t of soil a year on the fields. With the ministry's value of topsoil (201 CZK/t) that is 852 mil. CZK a year against a cost of 848; with the repairs down the slope (655 CZK/t) 3,620.
+* **Phosphorus is the fix with the best evidence.** Between 2002-2004 and 2007-2008 sewage works cut their phosphorus from 400 to 226 t a year and the concentration fell at 54 of 58 river sites, by a median 32 %; the model, never fitted to this, gives 18 %. Even with every works at 0.3 mg/l and every home connected,
+  about a third of the area would stay over the limit; the rest comes from fields and from low flow.
+* **Soot.** 131 of 279 water bodies fail on compounds from burning (PAH), 77 on no other poison. The share rises from 36 % where few homes burn coal and wood to 72 % where most do (own test with the census of 2021; a link, not a proof). Home heating is not in the costs.
+* **The official draft plan 2027-2033** puts 77 % of its 59 billion CZK (whole Czech Danube basin) into sewage, 20 % into one reservoir and 3 % into rivers and fish passes, sets a lower goal for 231 of the 279 bodies and names measures on farmland without money. It is open for comments until 28 February 2027.
+
+**Where to begin.** Six groups of neighbouring valleys hold 53 % of the focus streams: Olšava-Velička, Vsetínská Bečva-Senice, Rožnovská Bečva-Bystřice, Svratka-Nedvědička, Rožnovská Bečva-Zašovský potok, Březná-Sázavský potok (`start_valleys.csv`).
+Rule for stopping: if the treated streams do not flow at least ten days a year longer than untreated ones by 2033, the plan is wrong and has to change.
+
+**Read with care.** Effects were mostly measured in other countries. "Dry" is a day without water from the ground, not a dry bed. Weak effects would leave little more than half of the gain. Single catchments are indicative. Sources are in `data/health/*/README.md`; 48 of 68 rows of the example list and
+27 rows of the evidence list were read as search extracts, not in full.
 
 ### Flow in the large rivers
 
@@ -1640,10 +1617,10 @@ baseline itself, because the model's bias affects both sides of each comparison.
 
 | reliable | use with care | indicative only |
 |---|---|---|
-| mean flow and its year-to-year course above 100 km² | low flow on small catchments (factor of 2) | dry days of a particular brook |
+| mean flow and its year-to-year course above 100 km² | low flow on small catchments (factor of 2) | dry days of a particular brook; drying of streams over 3 km² (far too little in the model) |
 | low flow on the large rivers since 1990 | size of change over decades (matched for 1961-1990 to 2011-2025, partly by errors that cancel; a step in 1991 not explained) | local groundwater levels |
 | | flow in large summer floods (40-75 % of the measured volume when heavy rain falls on dry soil, with the heavy-rain path now in the model; less in the future runs, where rain is smoothed over zones of about 1000 km²) and from August to January since 2021 (10-30 % too high) | |
-| ranking of measures | flow day by day below large dams (rules fitted to records; only Vranov's is documented) | effect of closing drains (many old drains no longer work) |
+| ranking of measures; sums over many catchments | flow day by day below large dams (rules fitted to records; only Vranov's is documented) | effect of closing drains (many old drains no longer work) |
 | direction of future change in summer and low flow | future mean flow (depends on precipitation, where models disagree and missed the last 15 years) | effect of a well field on one spring |
 
 Estimated or missing, with the stand-in used (details in [DATA.md](DATA.md)): reservoir
@@ -1666,8 +1643,9 @@ model in MODFLOW 6 runs for the whole basin with rock properties from textbook r
 3. **A second calibration round with regions**: the model is 5-7 % short of water west of
    Brno and about 17 % over in the east, which one parameter set for the whole basin cannot
    fix. This is also behind the low flow that is too low below Dalešice.
-4. **Observations of drying streams** (ČHMÚ and Intersucho drought monitoring, the
-   BIODROUGHT stream surveys, satellite) to fit the small-stream rule.
+4. **Observations of drying streams.** A first test against 150 places seen without flow (EKOSVÝST map) is in section 6: the model ranks catchments
+   better than chance (AUC 0.66) and misses drying on streams over 3 km². Water-level loggers in about 60 small streams, or the original
+   point data instead of a map picture, would allow a fit of the small-stream rule.
 5. **Regional climate projections** (EURO-CORDEX, or the Czech reference scenarios
    PERUN) beside the global models, to see whether they reproduce the recent dry years.
 6. **Running the groundwater model** for the Cretaceous and Neogene basins, where the

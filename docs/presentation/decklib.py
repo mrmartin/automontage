@@ -1,11 +1,13 @@
 """Helpers for the slides, in two languages from one source. set_lang('en'|'cs') first; t(en, cs) picks the text."""
+import re
+
 import numpy as np
 
 INK, PAPER, BODY, MUTED, RULE = '#0E2433', '#F4F2EC', '#3D4C59', '#62707B', '#C9D2D6'
 BLUE, BLUE_L, ORANGE, ORANGE_L, DEEP = '#2B6FA6', '#8CC0E4', '#C8641E', '#F0A765', '#1D4F78'
 GREY = '#8FA3AE'
 SERIF = "font-family:'Fraunces',Georgia,serif"
-NB = ' '
+NB = '\u00a0'                                                  # space that does not break
 LANG = 'en'
 OUT = None
 MISSING = []
@@ -27,7 +29,7 @@ def n(v, d=0, sign=False):
     """A number the way the language writes it: 1,234.5 / 1 234,5, true minus sign."""
     v = float(v)
     r = round(v, d)
-    s = f'{abs(r):,.{d}f}'
+    s = f'{abs(r):,.{max(d, 0)}f}'
     if LANG == 'cs':
         s = s.replace(',', NB).replace('.', ',')
     return ('−' if r < 0 else ('+' if sign and r > 0 else '')) + s
@@ -103,6 +105,19 @@ def img(src, alt, x, y, w, h, i=1):
     return (f'<img class="fadein" src="{src}" alt="{alt}" style="position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{h:.0f}px;object-fit:contain;--i:{i}">\n')
 
 
+UNIT = r'(?:%|km²|km|m³/s|m³|mm|mg/l|t/ha|t|ha|l/s|°C|CZK|Kč|mil\.|mld\.|million|billion|days?|dn[íyů]|years?|let)(?![\w])'
+
+
+def bind(html):
+    """Keeps numbers with their units, and in Czech one-letter prepositions with the next word, on one line (text nodes only)."""
+    def fix(x):
+        x = re.sub(r'(?<=\d) (?=\d{3}(?!\d))', NB, x) if LANG == 'cs' else x
+        x = re.sub(r'(?<=\d) (?=' + UNIT + ')', NB, x)
+        x = re.sub(r'(?<=mil\.|mld\.) (?=Kč|m³|CZK|lidí|people)', NB, x)
+        return re.sub(r'(?<![\w])([ksvzouaiKSVZOUAI]) (?=\w)', lambda m: m.group(1) + NB, x) if LANG == 'cs' else x
+    return ''.join(q if q.startswith('<') else fix(q) for q in re.split(r'(<[^>]*>)', html))
+
+
 def section(id_, body, cls='', notes='', transition='fade', source=None):
     c = cls + (' foot' if source else '')
     s = f'<section id="{id_}" class="{c.strip()}" data-transition="{transition}">\n{body}\n'
@@ -112,7 +127,7 @@ def section(id_, body, cls='', notes='', transition='fade', source=None):
         s += f'<aside>{notes}</aside>\n'
     s += '</section>\n'
     with open(OUT + id_ + '.html', 'w') as f:
-        f.write(s)
+        f.write(bind(s))
 
 
 class Axis:

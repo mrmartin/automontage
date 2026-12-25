@@ -1,19 +1,13 @@
-# Presentation: bringing the water back
+# Presentation: how to make the Morava basin healthy
 
-Builds the 28-slide deck: the two goals (water held in the basin, small streams as in 1961-1990), the
-levers and the optimiser, and the plan to bring part of the small streams back to 1961-1970.
+Builds the 40-slide deck in English and Czech from the result tables.
 
-* `deck_maps.py` renders the three maps (basin drying, rock groups) from the model's reaches and units.
-* `deck_map_plan.py OUT.png` renders the map of the plan (effort by catchment) in the same frame.
-* `deck_build.py` writes one HTML file per slide from the tables in `data/results/tables/`; charts are
-  drawn as SVG with their labels as editable text. Image addresses in it point to the uploaded maps.
-  Numbers in the text of the result slides are read from the tables too.
-* `deck.json`, `deck.css`, `cover.html`: the deck's index, shared styles and cover (written by hand).
+    PYTHONPATH=. python docs/presentation/health_deck.py en OUTDIR      # OUTDIR/project: one HTML file per slide, deck.json, deck.css
+    PYTHONPATH=. python docs/presentation/health_deck.py cs OUTDIR
+    PYTHONPATH=. python docs/presentation/health_maps.py OUTDIR         # the maps (uploaded to the decks as pictures)
 
-Output paths in the scripts point to a scratch folder; change `OUT` to rebuild elsewhere.
+* `health_deck.py`: every slide with both languages side by side; the numbers come from `data/results/health` and `data/health`.
+* `decklib.py`: text, table, chart and number helpers. `health_maps.json`: addresses of the uploaded maps.
+* `deck.json`, `cs/deck.json`, `deck.css`: the base of each index and the shared styles.
 
-## Czech version
-
-* `deck_cs_make.py` makes `deck_build_cs.py` from the English builder by replacing every text
-  (Czech number format: decimal comma, space between thousands; `lang="cs"` on each slide).
-* `cs/deck.json` and `cs/cover.html` are the Czech index and cover, written by hand.
+The earlier decks (two goals, 28 slides) are in the git history up to commit 7cbde3e.
